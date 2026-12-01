@@ -85,6 +85,7 @@ const LOADERS: Partial<Record<Language, CatalogueLoader>> = {
   da: () => import("@/lib/messages.da").then((module) => module.MESSAGES_DA),
   es: () => import("@/lib/messages.es").then((module) => module.MESSAGES_ES),
   fr: () => import("@/lib/messages.fr").then((module) => module.MESSAGES_FR),
+  ms: () => import("@/lib/messages.ms").then((module) => module.MESSAGES_MS),
   // Polish is a separate chunk: only browsers that pick Polish download it.
   pl: () => import("@/lib/messages.pl").then((module) => module.MESSAGES_PL),
   "pt-br": () => import("@/lib/messages.pt-br").then((module) => module.MESSAGES_PT_BR),
@@ -96,6 +97,7 @@ const LOADERS: Partial<Record<Language, CatalogueLoader>> = {
   tr: () => import("@/lib/messages.tr").then((module) => module.MESSAGES_TR),
   hu: () => import("@/lib/messages.hu").then((module) => module.MESSAGES_HU),
   it: () => import("@/lib/messages.it").then((module) => module.MESSAGES_IT),
+  he: () => import("@/lib/messages.he").then((module) => module.MESSAGES_HE),
   ar: () => import("@/lib/messages.ar").then((module) => module.MESSAGES_AR),
   ja: () => import("@/lib/messages.ja").then((module) => module.MESSAGES_JA),
   "zh-cn": () => import("@/lib/messages.zh-cn").then((module) => module.MESSAGES_ZH_CN),

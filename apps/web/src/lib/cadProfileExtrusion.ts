@@ -10,7 +10,7 @@ import { cadTransformFromMatrix } from "@/lib/cadBakeMetadata";
 import { CAD_MODIFIER_EXACT_SEGMENT_LIMIT } from "@/lib/cadModifierRuntime";
 import { deformsAboutOrigin, extrudeTwistPivot, meshYawDegrees, mirrorSign, shapeDepth, shapeHasExtrudeDeform, shapeHasShapeDeform, shapeHasTaper, shapeTaperDimensions, shapeWidth } from "@/lib/workplaneShapes";
 import { alongLevels, LYING_ALONG_KINDS, narrowCurveForShape, narrowHalfWidthAt, normalizeSlopeSide, shapeHasAlongDeform, shapeHasNarrow, shapeHasSymmetricDeform, shapeHasSlope, slopeAlongWidth, slopeCurveForShape, slopeLengths, slopeScaleAt, slopeSectionCount } from "@/lib/slopeAlong";
-import { regularPolygonFootprintScale } from "@/lib/regularPolygonFootprint";
+import { polygonFlatAngle, regularPolygonFootprintScale } from "@/lib/regularPolygonFootprint";
 import { roundSideCount } from "@/lib/roundSideCount";
 import { drawnRound, ROUND_FROM_BENT_TUBE_QUALITY, ROUND_FROM_HALF_SPHERE_STEPS, ROUND_FROM_ROOF_SIDES, ROUND_FROM_SIDES, ROUND_FROM_SPHERE_STEPS } from "@/lib/roundness";
 import { bentTubeLocalPlacement, bentTubePathPieces, bentTubeProfileRadii, bentTubeSelfIntersects, bentTubeSettings, profilePoints as bentTubeProfilePoints } from "@/lib/bentTubeGeometry";
@@ -22,6 +22,7 @@ import { buildHoneycombHoles, normalizeHoneycombCellSize, normalizeHoneycombFram
 import { dovetailOutlineForShape } from "@/lib/dovetailGeometry";
 import { loftProfileLoops } from "@/lib/loftGeometry";
 import { teardropExactSection } from "@/lib/teardropGeometry";
+import { coveArc, coveLand } from "@/lib/coveGeometry";
 import { isPolygonPortProfile, normalizePortCorner, portChamfer, portPolygonCorners } from "@/lib/portGeometry";
 import { normalizePyramidTop, pyramidOutline } from "@/lib/pyramidGeometry";
 import { screwHoleProfile, screwHoleSlotMeasures } from "@/lib/screwHoleGeometry";
@@ -55,7 +56,7 @@ type Point = { x: number; z: number };
 type Arc = { cx: number; cz: number; rx: number; rz: number; start: number; end: number };
 type Corner = { start: Point; end: Point; arc?: Arc };
 
-export const CAD_PROFILE_SHAPE_KINDS = new Set<WorkplaneShape["kind"]>(["polygon", "star", "heart", "crescent", "slot", "honeycomb", "gear", "pulley", "knurl", "dovetail", "teardrop", "port", "counterbore", "countersink", "doubleCountersink", "finishingWasher", "ellipse", "cylinder", "tube", "ring", "halfSphere", "paraboloid", "curvedCone", "sphere", "cone", "pyramid", "wedge", "roundRoof", "roundedBox", "text", "bentTube", "loft", "spring"]);
+export const CAD_PROFILE_SHAPE_KINDS = new Set<WorkplaneShape["kind"]>(["polygon", "star", "heart", "crescent", "slot", "honeycomb", "gear", "pulley", "knurl", "dovetail", "teardrop", "port", "counterbore", "countersink", "doubleCountersink", "finishingWasher", "ellipse", "cylinder", "tube", "ring", "halfSphere", "paraboloid", "curvedCone", "sphere", "cone", "pyramid", "wedge", "cove", "roundRoof", "roundedBox", "text", "bentTube", "loft", "spring"]);
 
 function shortestAngleDelta(from: number, to: number) {
   let delta = to - from;
@@ -162,15 +163,17 @@ function fitLoop(loop: CadModifierProfileLoop, width: number, depth: number) {
 }
 
 /** createPrismGeometry: THREE.CylinderGeometry corners (sin, cos) fitted with regularPolygonFootprintScale. */
-export function polygonProfileLoops(width: number, depth: number, sides = 6, cornerRadius = 0) {
+export function polygonProfileLoops(width: number, depth: number, sides = 6, cornerRadius = 0, flat = false) {
   const count = Math.max(3, Math.round(sides));
-  const fit = regularPolygonFootprintScale(width, depth, count);
+  // A flat side in front (#1787): the corners half a side step further round, as the mesh has them.
+  const offset = polygonFlatAngle(count, flat);
+  const fit = regularPolygonFootprintScale(width, depth, count, offset);
   const points = Array.from({ length: count }, (_, index) => {
-    const angle = (index / count) * Math.PI * 2;
+    const angle = (index / count) * Math.PI * 2 + offset;
     return { x: Math.sin(angle) * fit.x + fit.offsetX, z: Math.cos(angle) * fit.z + fit.offsetZ };
   });
   // Rounded corners (roundedPolygonGeometry.ts) as true arcs, one radius for every corner.
-  const radius = normalizePolygonCornerRadius(cornerRadius, width, depth, count);
+  const radius = normalizePolygonCornerRadius(cornerRadius, width, depth, count, flat);
   if (radius <= 1e-4) return [polygonLoop(points)];
   const corners = points.map((corner, index): Corner => {
     const previous = points[(index - 1 + count) % count];
@@ -849,6 +852,10 @@ export function textGlyphProfiles(shape: WorkplaneShape) {
   if (bevel > 0) return null;
   // The letters' rounded or chamfered top edge (#225) is part of the display mesh only.
   if (textHasEdge(shape)) return null;
+  // A name tag layer laid in flush (#215) has a pocket in its top, which only its display mesh carries.
+  if (shape.textFlush?.pocket) return null;
+  // Text on a tag's back, sunk into its underside or filling it, is the display mesh's alone too.
+  if (shape.textBack) return null;
   const width = shapeWidth(shape);
   const depth = shapeDepth(shape);
   if (![width, depth, shape.height].every((value) => Number.isFinite(value) && value > 0)) return null;
@@ -1056,7 +1063,7 @@ export function cadProfileForShapeKind(shape: WorkplaneShape, designedRound = fa
     case "bentTube":
       return bentTubeSweep(shape, width, depth, designedRound);
     case "polygon":
-      return { loops: polygonProfileLoops(width, depth, shape.sides ?? 6, shape.cornerFillet ?? 0) };
+      return { loops: polygonProfileLoops(width, depth, shape.sides ?? 6, shape.cornerFillet ?? 0, Boolean(shape.polygonFlat)) };
     case "star":
       return { loops: starProfileLoops(width, depth, shape) };
     case "heart":
@@ -1096,6 +1103,21 @@ export function cadProfileForShapeKind(shape: WorkplaneShape, designedRound = fa
       // A right triangle in the front view, its right angle at the bottom of +x (createBooleanWedgeGeometry), pushed along the depth.
       const half = width / 2;
       return { loops: [polygonLoop([{ x: -half, z: 0 }, { x: half, z: 0 }, { x: half, z: shape.height }])], frame: alongDepthFrame(depth) };
+    }
+    case "cove": {
+      // The wedge's triangle with its slope hollowed out by one arc (coveGeometry): the arc from the top of the upright side down to the end of the bottom side, then the corner.
+      const half = width / 2;
+      // With an edge thickness the arc ends short of both sides, and the two thin ends are cut square.
+      const land = coveLand(width, shape.height, shape.coveLand);
+      const arc = coveArc(width, shape.height, shape.coveRadius, land);
+      const point = (x: number, z: number): Corner => ({ start: { x, z }, end: { x, z } });
+      const corners: Corner[] = [
+        { start: { x: half - land, z: shape.height }, end: { x: -half, z: land }, arc: { cx: arc.cx, cz: arc.cz, rx: arc.radius, rz: arc.radius, start: arc.start, end: arc.end } },
+        ...(land > 0 ? [point(-half, 0)] : []),
+        point(half, 0),
+        ...(land > 0 ? [point(half, shape.height)] : []),
+      ];
+      return { loops: [loopFromCorners(corners)], frame: alongDepthFrame(depth) };
     }
     case "ellipse":
     case "cylinder": {
@@ -1793,8 +1815,8 @@ export function cadModifierGridfinityForShape(shape: WorkplaneShape): CadModifie
   const width = shapeWidth(shape);
   const depth = shapeDepth(shape);
   if (![width, depth, shape.height].every((value) => Number.isFinite(value) && value > 0)) return null;
-  const plan = gridfinityPlan({ width, depth, height: shape.height, gridfinityType: shape.gridfinityType, gridfinityLip: shape.gridfinityLip, gridfinityMagnets: shape.gridfinityMagnets, gridfinityHalfGrid: shape.gridfinityHalfGrid, gridfinityLargePlate: shape.gridfinityLargePlate, gridfinitySwallowtail: shape.gridfinitySwallowtail, gridfinityPaddingBack: shape.gridfinityPaddingBack, gridfinityPaddingFront: shape.gridfinityPaddingFront, gridfinityPaddingLeft: shape.gridfinityPaddingLeft, gridfinityPaddingRight: shape.gridfinityPaddingRight, gridfinityOverhangBack: shape.gridfinityOverhangBack, gridfinityOverhangFront: shape.gridfinityOverhangFront, gridfinityOverhangLeft: shape.gridfinityOverhangLeft, gridfinityOverhangRight: shape.gridfinityOverhangRight, gridfinityOverhangChamfer: shape.gridfinityOverhangChamfer, gridfinityOverhangSolid: shape.gridfinityOverhangSolid, gridfinityOverhangLipOnGrid: shape.gridfinityOverhangLipOnGrid, gridfinityOutline: shape.gridfinityOutline });
-  // Label shelves, finger scoops and dividers, an outline plate's sockets and a Swallowtail plate's pockets, are in the display mesh only once Manifold has loaded; until then the body would not match it (#455, #554, #1061).
+  const plan = gridfinityPlan({ width, depth, height: shape.height, gridfinityType: shape.gridfinityType, gridfinityLip: shape.gridfinityLip, gridfinityMagnets: shape.gridfinityMagnets, gridfinityHalfGrid: shape.gridfinityHalfGrid, gridfinityLargePlate: shape.gridfinityLargePlate, gridfinitySwallowtail: shape.gridfinitySwallowtail, gridfinityClipNotches: shape.gridfinityClipNotches, gridfinityHalfCells: shape.gridfinityHalfCells, gridfinityPuzzle: shape.gridfinityPuzzle, gridfinityPuzzleSides: shape.gridfinityPuzzleSides, gridfinityPuzzleFit: shape.gridfinityPuzzleFit, gridfinityPaddingBack: shape.gridfinityPaddingBack, gridfinityPaddingFront: shape.gridfinityPaddingFront, gridfinityPaddingLeft: shape.gridfinityPaddingLeft, gridfinityPaddingRight: shape.gridfinityPaddingRight, gridfinityOverhangBack: shape.gridfinityOverhangBack, gridfinityOverhangFront: shape.gridfinityOverhangFront, gridfinityOverhangLeft: shape.gridfinityOverhangLeft, gridfinityOverhangRight: shape.gridfinityOverhangRight, gridfinityOverhangChamfer: shape.gridfinityOverhangChamfer, gridfinityOverhangSolid: shape.gridfinityOverhangSolid, gridfinityOverhangLipOnGrid: shape.gridfinityOverhangLipOnGrid, gridfinityOutline: shape.gridfinityOutline });
+  // Label shelves, finger scoops and dividers, an outline plate's sockets, a Swallowtail plate's pockets and half cells in a plate's padding, are in the display mesh only once Manifold has loaded; until then the body would not match it (#455, #554, #1061, Discussion #2078).
   if (!loadedManifoldRuntime() && gridfinityHasPieces({ ...shape, width, depth })) return null;
   // The letters on the shelves (#1308) with the font's own curves, laid out where the display mesh has them.
   const letters = gridfinityLabelGlyphs({ ...shape, width, depth }).map(({ place, layout, map }) => ({
@@ -1809,9 +1831,11 @@ export function cadModifierGridfinityForShape(shape: WorkplaneShape): CadModifie
     }),
   }));
   // An overhang built as a ring (solid, or the lip kept on the grid) plans the bin without it: the part is the whole box.
+  // A plate with the GridFlock puzzle is its box, the tabs in it.
+  const box = plan.overhang?.outer ?? plan.box;
   return {
-    width: plan.overhang?.outer.width ?? plan.size.width,
-    depth: plan.overhang?.outer.depth ?? plan.size.depth,
+    width: box.width,
+    depth: box.depth,
     height: plan.size.height,
     gridfinityType: plan.type,
     gridfinityLip: plan.lip,
@@ -1819,6 +1843,12 @@ export function cadModifierGridfinityForShape(shape: WorkplaneShape): CadModifie
     gridfinityHalfGrid: plan.halfGrid,
     gridfinityLargePlate: plan.largePlate,
     gridfinitySwallowtail: plan.swallowtail,
+    gridfinitySwallowtailCorners: shape.gridfinitySwallowtailCorners,
+    gridfinityClipNotches: plan.clipNotches,
+    gridfinityHalfCells: plan.halfCells.length > 0,
+    gridfinityPuzzle: shape.gridfinityPuzzle,
+    gridfinityPuzzleSides: shape.gridfinityPuzzleSides,
+    gridfinityPuzzleFit: shape.gridfinityPuzzleFit,
     gridfinityLabelBack: shape.gridfinityLabelBack,
     gridfinityLabelFront: shape.gridfinityLabelFront,
     gridfinityLabelLeft: shape.gridfinityLabelLeft,
@@ -1874,6 +1904,7 @@ export function cadModifierGridfinityForShape(shape: WorkplaneShape): CadModifie
     gridfinityDividerPositionsX: shape.gridfinityDividerPositionsX,
     gridfinityDividerPositionsZ: shape.gridfinityDividerPositionsZ,
     gridfinityCompartmentLabels: shape.gridfinityCompartmentLabels,
+    gridfinityCompartmentSplits: shape.gridfinityCompartmentSplits,
     gridfinityOpenings: shape.gridfinityOpenings,
     gridfinityOpeningCorner: shape.gridfinityOpeningCorner,
     gridfinityOpeningCornerSize: shape.gridfinityOpeningCornerSize,
@@ -1881,8 +1912,9 @@ export function cadModifierGridfinityForShape(shape: WorkplaneShape): CadModifie
     ...(letters.length > 0 ? { gridfinityLetters: letters } : {}),
     // Mesh and body are built at the size of the grid units, which canonicalizeShape
     // keeps the shape's box at; a box that differs anyway stretches the body to it. A
-    // solid overhang's plan is the bin on the grid, and the box is its whole outline.
-    transform: profileTransformForShape(shape, new THREE.Matrix4().makeScale(width / (plan.overhang?.outer.width ?? plan.size.width), shape.height / plan.size.height, depth / (plan.overhang?.outer.depth ?? plan.size.depth))),
+    // solid overhang's plan is the bin on the grid, and the box is its whole outline, as a
+    // puzzle plate's box is with its tabs (Discussion #2232).
+    transform: profileTransformForShape(shape, new THREE.Matrix4().makeScale(width / box.width, shape.height / plan.size.height, depth / box.depth)),
   };
 }
 
@@ -2147,18 +2179,51 @@ export function closedMeshFaceOrientation(vertices: ReadonlyArray<readonly [numb
   });
   const quantum = Math.max(1e-9, extent * 1e-7);
   // Numbers, not text keys: the print estimate of a 300,000-triangle import spent over a second on them.
-  const { ids, count } = weldOnGrid(vertices, quantum);
-  const weldedCount = Math.max(1, count);
-  const edgeFaces = new Map<number, number[]>();
-  const edgeKey = (a: number, b: number) => (a < b ? a * weldedCount + b : b * weldedCount + a);
-  faces.forEach((face, index) => {
+  const { ids } = weldOnGrid(vertices, quantum);
+  const faceCount = faces.length;
+  /*
+   * The faces at each edge, in a flat table instead of a list per edge: a million triangles made one and a half million
+   * small lists and took 400 MB for them. An edge is its two welded corners, the smaller first; the table holds the
+   * first two faces at it, in the order the faces come, and the rare edge with more (where bodies touch along an edge)
+   * keeps the rest in `more`, in that order too. The walk below depends on the order, so it must stay.
+   */
+  let capacity = 4;
+  while (capacity < faceCount * 4) capacity <<= 1;
+  const mask = capacity - 1;
+  const edgeLow = new Int32Array(capacity).fill(-1);
+  const edgeHigh = new Int32Array(capacity);
+  const edgeFirst = new Int32Array(capacity);
+  const edgeSecond = new Int32Array(capacity).fill(-1);
+  const more = new Map<number, number[]>();
+  /** The edge's place in the table, or the free place where it belongs. */
+  const slotOf = (a: number, b: number) => {
+    const low = a < b ? a : b;
+    const high = a < b ? b : a;
+    let slot = (Math.imul(low, 73856093) ^ Math.imul(high, 19349663)) & mask;
+    while (edgeLow[slot] !== -1 && (edgeLow[slot] !== low || edgeHigh[slot] !== high)) slot = (slot + 1) & mask;
+    return slot;
+  };
+  for (let index = 0; index < faceCount; index += 1) {
+    const face = faces[index];
     for (let corner = 0; corner < 3; corner += 1) {
-      const key = edgeKey(ids[face[corner]], ids[face[(corner + 1) % 3]]);
-      const list = edgeFaces.get(key);
-      if (list) list.push(index);
-      else edgeFaces.set(key, [index]);
+      const a = ids[face[corner]];
+      const b = ids[face[(corner + 1) % 3]];
+      // An edge from a corner to itself is never walked across.
+      if (a === b) continue;
+      const slot = slotOf(a, b);
+      if (edgeLow[slot] === -1) {
+        edgeLow[slot] = a < b ? a : b;
+        edgeHigh[slot] = a < b ? b : a;
+        edgeFirst[slot] = index;
+      } else if (edgeSecond[slot] === -1) {
+        edgeSecond[slot] = index;
+      } else {
+        const rest = more.get(slot);
+        if (rest) rest.push(index);
+        else more.set(slot, [index]);
+      }
     }
-  });
+  }
   /** +1 when the face runs a -> b along one of its edges, -1 when b -> a, 0 when it has no such edge. */
   const runs = (faceIndex: number, a: number, b: number) => {
     const face = faces[faceIndex];
@@ -2176,38 +2241,46 @@ export function closedMeshFaceOrientation(vertices: ReadonlyArray<readonly [numb
     const [cx, cy, cz] = vertices[faces[faceIndex][2]];
     return (ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx)) / 6;
   };
-  const orientation = new Array<number>(faces.length).fill(0);
-  const pieceOf = new Array<number>(faces.length).fill(-1);
+  const orientation = new Int8Array(faceCount);
+  const pieceOf = new Int32Array(faceCount).fill(-1);
   const pieceVolume: number[] = [];
-  for (let seed = 0; seed < faces.length; seed += 1) {
+  // Each face is put on the stack once, when it gets its orientation.
+  const stack = new Int32Array(faceCount);
+  for (let seed = 0; seed < faceCount; seed += 1) {
     if (orientation[seed] !== 0) continue;
     const pieceIndex = pieceVolume.length;
     orientation[seed] = 1;
     pieceOf[seed] = pieceIndex;
-    const queue = [seed];
+    let height = 0;
+    stack[height++] = seed;
     let piece = 0;
-    while (queue.length) {
-      const current = queue.pop() as number;
+    while (height > 0) {
+      const current = stack[--height];
       piece += orientation[current] * signedVolume(current);
       const face = faces[current];
       for (let corner = 0; corner < 3; corner += 1) {
         const a = ids[face[corner]];
         const b = ids[face[(corner + 1) % 3]];
         if (a === b) continue;
-        (edgeFaces.get(edgeKey(a, b)) ?? []).forEach((neighbour) => {
-          if (orientation[neighbour] !== 0) return;
+        const slot = slotOf(a, b);
+        const rest = edgeSecond[slot] === -1 ? undefined : more.get(slot);
+        const around = 2 + (rest ? rest.length : 0);
+        for (let place = 0; place < around; place += 1) {
+          const neighbour = place === 0 ? edgeFirst[slot] : place === 1 ? edgeSecond[slot] : (rest as number[])[place - 2];
+          if (neighbour < 0 || orientation[neighbour] !== 0) continue;
           // Agreeing neighbours run a shared edge in opposite directions.
           const direction = runs(neighbour, a, b);
-          if (direction === 0) return;
+          if (direction === 0) continue;
           orientation[neighbour] = -direction * orientation[current];
           pieceOf[neighbour] = pieceIndex;
-          queue.push(neighbour);
-        });
+          stack[height++] = neighbour;
+        }
       }
     }
     pieceVolume.push(piece);
   }
-  const flip = orientation.map((value, index) => (pieceVolume[pieceOf[index]] < 0 ? -value : value));
+  const flip = new Int8Array(faceCount);
+  for (let index = 0; index < faceCount; index += 1) flip[index] = pieceVolume[pieceOf[index]] < 0 ? -orientation[index] : orientation[index];
   return { flip, pieceVolume: pieceVolume.map(Math.abs) };
 }
 

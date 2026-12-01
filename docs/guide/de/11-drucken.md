@@ -46,13 +46,13 @@ Ein paar Faustregeln für die Richtung:
 
 Im Menü neben dem Auge ({{ui:editor.group.visibility}}) schaltet **Überhänge zeigen** die Überhänge ein. Jede Fläche, die steiler als 45° nach unten zeigt, erscheint dann rot-weiß schraffiert – dort bräuchte der Drucker Stützen. Was auf der Platte aufliegt, bleibt frei. So siehst du schon beim Konstruieren, ob eine Kugel, ein Bogen oder eine waagerechte Bohrung ohne Stützen geht; die [Tropfenbohrung](chapter:gewinde-und-mechanik) ist genau dafür da. Drehst du das Teil oder legst es mit {{ui:editor.tool.layFlat}} anders hin, wandert die Schraffur sofort mit.
 
-Wie steil dein Drucker schafft, stellst du in den Einstellungen unter {{ui:workspace.appearance}} ein: von 30° (vorsichtig) bis 70° (für Drucker mit guter Bauteilkühlung). Eine Fläche, die auf einem anderen Körper aufliegt, wird trotzdem markiert – layerling sieht nur die Fläche selbst.
+Wie steil dein Drucker schafft, stellst du in den Einstellungen unter {{ui:workspace.appearance}} ein: von 30° (vorsichtig) bis 70° (für Drucker mit guter Bauteilkühlung). Eine Fläche, die in einem anderen Körper liegt oder auf ihm aufliegt, kann noch schraffiert sein, zählt aber nicht in den Zahlen unter der Ansicht und nicht in der Druck-Prüfung: Sie wird als das Innere des anderen Körpers gedruckt.
 
 ## Stützrippen für ein schräges Teil
 
 Ein Teil, das schräg auf einer Kante gedruckt wird, etwa mit 45°, braucht oft gar keine Stützen: Seine Flächen sind steil genug. Es steht aber auf einer schmalen Kante und kann umkippen. Die {{ui:supportRib.title}} hält es: Unter seiner unteren Fläche steht mit etwas Abstand eine dünne Rippe auf einem ovalen Fuß, und winzige Brücken halten das Teil an ihr fest. Dreh das Teil vorher auf seine Kante und lass es auf der Platte stehen.
 
-1. Wähle das Teil und klicke im Menüband in der Gruppe {{ui:editor.section.splitShape}} auf {{ui:supportRib.title}}, mach einen Rechtsklick auf das Teil oder finde es mit [[Ctrl]]+[[K]].
+1. Wähle das Teil und klicke im Menüband in der Gruppe {{ui:editor.section.splitShape}} auf {{ui:supportRib.title}}, mach einen Rechtsklick auf das Teil oder finde es mit [[Strg]]+[[K]].
 2. Klicke die untere Fläche dort an, wo die Rippe stehen soll. Die Fläche muss nach unten zeigen, zwischen 15° und 75° geneigt sein und bis zur Platte hinunterreichen; die Rippe steht von deinem Klick aus gerade die Fläche hinunter. Ist die Unterkante des Teils gerundet oder gefast, darf die Fläche bis zu 3 mm über der Platte enden: Klicke die ebene Fläche über der Rundung an.
 3. Stelle {{ui:supportRib.nozzle}}, {{ui:supportRib.layerHeight}} und {{ui:supportRib.firstLayer}} so ein wie in deinem Slicer. Die Rippe ist zwei Düsenbahnen dick, der Spalt zum Teil eine halbe Bahn; jede Brücke ist eine Bahn breit und genau eine Schicht hoch und liegt auf einer Schicht des Drucks, damit der Slicer sie als eine dünne Bahn druckt, die sich sauber abbrechen lässt. {{ui:supportRib.height}} sagt, wie weit die Rippe an der Fläche hinaufreicht (zu Beginn bis zur Hälfte), {{ui:supportRib.bridgeSpacing}}, wie weit die Brücken auseinanderliegen, in ganzen Schichten.
 4. Unter {{ui:supportRib.more}} lassen sich Dicke, Spalt, Breite der Brücken und Dicke des Fußes von Hand einstellen (bis dahin folgen sie Düse und Schichten), dazu die Breite des Fußes und die Rundungen am Fuß und oben an der Rippe. Mit {{ui:supportRib.bridgeGap}} über 0 reichen die Brücken nicht mehr ins Teil, sondern enden so weit davor, gemessen in der Schicht: Der Slicer druckt dann jede als eigene Bahn, die das Teil über die gequetschte Linie hält und sich ohne Spur löst (eine halbe Linie, 0,2 mm bei einer 0,4-mm-Düse, ist ein guter Anfang). Mach dazu den {{ui:supportRib.gap}} breiter, damit die Brücken noch ein Stück davon überspannen.
@@ -78,6 +78,17 @@ Druck sie, wie sie liegt, und steck dann den Stift mit der Fase voran in die Lö
 Mit mehreren Druckern wähle zuerst unter {{ui:workspace.printer}} den, auf dem du druckst: Jeder Drucker behält sein eigenes Spiel, und Neues startet vom Spiel des Druckers, auf den der Entwurf eingestellt ist. Ein Drucker ohne eigenes Spiel nimmt das Spiel, das ohne gewählten Drucker eingestellt wurde.
 
 Von da an beginnen neue Verwendungen mit dem Spiel statt mit dem eingebauten Wert: {{ui:lid.gap}} und {{ui:lid.hingePinPlay}} im Werkzeug {{ui:editor.tool.lid}}, das Spiel neuer Formen {{ui:shape.dovetail}} und {{ui:shape.snapFit}}, {{ui:prop.clearance}} einer neuen Mutter oder eines neuen Gewindelochs – das doppelte Spiel, denn das ist der Raum über den ganzen Durchmesser – und {{ui:clearance.threshold}} bei {{ui:editor.tool.clearance}}. Ebenso das {{ui:split.connectorClearance}} der Dübel, Zapfen und Schwalbenschwänze im Werkzeug {{ui:editor.tool.split}}. Solange so ein Feld noch diesen Wert hat, sagt „{{ui:printerPlay.fromFitTest}}“ daneben, woher die Zahl kommt. Ein Scharnier, das in einem Stück gedruckt wird, und die Gelenke des Werkzeugs {{ui:editor.tool.flexi}} behalten ihre 0,4 mm: In einem Stück gedruckt, müssen ihre Spalte auch zwischen den Schichten offen bleiben, und das misst ein einzeln gedruckter Stift nicht. Raum zum Einpressen eines Magneten oder eines Gridfinity-Schlüssels und Raum für eine gekaufte Buchse oder Platine behalten ebenfalls ihre eigenen Werte. Körper, die schon in einem Entwurf sind, ändern sich nie, und ein Entwurf, den du öffnest, auch nicht.
+
+## Maße auf Papier prüfen
+
+Ein Teil, das zu etwas passen muss - einem Lüfter, einer Platine, einem Lochbild -, ist auf Papier schnell geprüft, bevor du es in 3D druckst. Ein Blatt Papier dauert Sekunden; ein Probedruck kostet Zeit und Filament, und stimmt ein Maß nicht, muss er noch einmal gedruckt werden.
+
+1. Wähle das Teil aus, klicke auf {{ui:editor.export}} und nimm das Format **2D**, dann PDF.
+2. Wähle unter {{ui:export.drawing.paper}} das Papier in deinem Drucker, A4, A3, US Letter oder US Tabloid. Eine größere Zeichnung wird auf mehrere Seiten davon verteilt.
+3. Drucke mit 100 % oder „tatsächlicher Größe“, nie mit „an Seite anpassen“.
+4. Miss ein Gesamtmaß auf dem Blatt mit dem Lineal nach. Stimmt es mit der Zahl daneben überein, ist der Ausdruck maßstabsgetreu: Lege das echte Teil darauf.
+
+Was das Papier nicht zeigt, sind die Abweichungen deines 3D-Druckers: Der Kunststoff schrumpft ein wenig, und Löcher werden enger. Das zeigt der Passungstest weiter oben. Mehr zur Zeichnung steht unter [Dateien, Speichern und Weitergeben](chapter:dateien-und-speichern).
 
 ## Druck prüfen
 

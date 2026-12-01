@@ -1,6 +1,6 @@
 import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
-import { backupDesignAlreadyThere, backupEntryNames, backupFileName, backupNamePrefix, backupThumbnailPath, createBackupWriter, packBackup, SETTINGS_BACKUP_FILE, unpackBackup, unpackBackupFolders, unpackBackupSettingsText, zipHoldsDesigns } from "@/lib/projectBackup";
+import { backupDesignAlreadyThere, backupRefillsDesign, backupEntryNames, backupFileName, backupNamePrefix, backupThumbnailPath, createBackupWriter, listBackupDesigns, packBackup, readBackupDesign, SETTINGS_BACKUP_FILE, unpackBackup, unpackBackupFolders, unpackBackupSettingsText, zipHoldsDesigns } from "@/lib/projectBackup";
 import { buildSettingsFile, parseSettingsFile, readBrowserSettings, settingsFileText } from "@/lib/settingsFile";
 import { DEFAULT_WORKPLANE_WORKSPACE } from "@/lib/workplaneSettings";
 
@@ -57,6 +57,20 @@ describe("restoring a backup twice (#407)", () => {
     expect(backupDesignAlreadyThere(here, { name: "Halter", createdAt: 1001 })).toBe(false);
     expect(backupDesignAlreadyThere(here, { name: "Halter 2", createdAt: 1000 })).toBe(false);
     expect(backupDesignAlreadyThere([], { name: "Halter", createdAt: 1000 })).toBe(false);
+  });
+});
+
+describe("restoring into cards a crash left empty (forum, RalphD05)", () => {
+  it("fills a card whose content is gone, empty or unreadable from the backup", () => {
+    expect(backupRefillsDesign(null, 13)).toBe(true);
+    expect(backupRefillsDesign({ shapes: [] }, 13)).toBe(true);
+    expect(backupRefillsDesign("unreadable", 13)).toBe(true);
+  });
+
+  it("keeps a card that still has its shapes, and takes nothing from an empty design in the backup", () => {
+    expect(backupRefillsDesign({ shapes: [{}] }, 13)).toBe(false);
+    expect(backupRefillsDesign({ shapes: [] }, 0)).toBe(false);
+    expect(backupRefillsDesign(null, 0)).toBe(false);
   });
 });
 
@@ -124,5 +138,30 @@ describe("the settings in a backup of all designs (Discussion #1678)", () => {
   it("only count at the top of the ZIP, not a file of that name in a folder", () => {
     const bytes = packBackup([{ name: `Folders/Mine/${SETTINGS_BACKUP_FILE}`, bytes: strToU8("{}") }]);
     expect(unpackBackupSettingsText(bytes)).toBeNull();
+  });
+});
+
+describe("a backup read one design at a time", () => {
+  const picture = new Uint8Array([137, 80, 78, 71]);
+  const zip = packBackup([
+    { name: "Folders/Werkstatt/Halter.lyl", bytes: strToU8("a") },
+    { name: "Folders/Werkstatt/Halter.png", bytes: picture },
+    { name: "Ohne.lyl", bytes: strToU8("b") },
+    { name: "Custom shapes/Form.lyl", bytes: strToU8("c") },
+    { name: "liesmich.txt", bytes: strToU8("hallo") },
+  ]);
+
+  it("lists the same designs in the same order as unpacking all of them, and reads each the same", () => {
+    const listed = listBackupDesigns(zip);
+    expect(listed).toEqual([
+      { path: "Folders/Werkstatt/Halter.lyl", name: "Halter.lyl", folder: ["Werkstatt"] },
+      { path: "Ohne.lyl", name: "Ohne.lyl", folder: [] },
+    ]);
+    expect(listed.map((entry) => readBackupDesign(zip, entry))).toEqual(unpackBackup(zip));
+    expect("thumbnail" in readBackupDesign(zip, listed[1])).toBe(false);
+  });
+
+  it("fails for a ZIP that is none, as unpacking all of it does", () => {
+    expect(() => listBackupDesigns(strToU8("kein zip"))).toThrow();
   });
 });

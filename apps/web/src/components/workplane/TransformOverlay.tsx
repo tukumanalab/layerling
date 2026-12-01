@@ -1,4 +1,4 @@
-import { useRef, type CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import { Lock } from "lucide-react";
 import { t } from "@/lib/i18n";
 import * as THREE from "three";
@@ -45,6 +45,8 @@ export {
 } from "@/components/workplane/transformOverlayTypes";
 import { sizeDimensionAxis } from "@/lib/dimensionAxisColors";
 import { selectWholeValue } from "@/lib/numberField";
+import { focusLinkedField, isHandleClick, linkedFieldsForHandle, linkedFieldsForMeasure, linkedFieldsForRotateHandle, setLinkedFields, type LinkedFieldId } from "@/lib/linkedInspectorFields";
+import { angleBadgePoint } from "@/lib/rotateArrowSpacing";
 import { touchModeShowsHandle } from "@/lib/touchHandleMode";
 import { useTouchSecondTap } from "@/lib/touchSecondTap";
 import { visibleWorkArea, type VisibleWorkArea } from "@/lib/visibleWorkArea";
@@ -61,6 +63,18 @@ function overlayPoint(area: VisibleWorkArea, x: number, y: number): CSSPropertie
     "--overlay-x": `${clampInto(x, area.left + halfWidth, area.right - halfWidth)}px`,
     "--overlay-y": `${clampInto(y, area.top + halfHeight, area.bottom - halfHeight)}px`,
   } as CSSProperties;
+}
+
+/** The arrow of the X, Y and lift handles, drawn pointing right; the handle turns it. */
+function MoveArrowIcon() {
+  return (
+    <svg className="slide-handle-icon" viewBox="-16 -8 32 16" aria-hidden="true" focusable="false">
+      {/* A light rim under the arrow: the red one has to show on a red body too. */}
+      <path className="slide-arrow-rim" d="M-14 0 H4 M2 -5.5 L14 0 L2 5.5 Z" />
+      <path className="slide-arrow-shaft" d="M-14 0 H4" />
+      <path className="slide-arrow-head" d="M2 -5.5 L14 0 L2 5.5 Z" />
+    </svg>
+  );
 }
 
 export function TransformOverlay({
@@ -114,6 +128,45 @@ export function TransformOverlay({
     : box.alwaysVisibleDimensionKeys.flatMap((key) => (box.dimensions[key] ?? []).filter((mark) => !mark.labelOnly));
   const visibleMarks = (hideDimensionMarks ? [] : marks).filter((mark) => mark.key !== editingDimension?.key && !editingCorner?.entries.some((entry) => entry.key === mark.key));
   const handleMeasureKey = (handle: TransformOverlayState["handles"][number]) => measureKeyForHandle(handle.kind, handle.key, box);
+  // The field on the right that belongs to the number being typed beside the body (Discussion #2219).
+  const editedFields = editingDimension
+    ? linkedFieldsForMeasure(editingDimension.axis)
+    : editingCorner
+      ? [...new Set(editingCorner.entries.flatMap((entry) => linkedFieldsForMeasure(entry.axis)))]
+      : editingRotation
+        ? linkedFieldsForRotateHandle(editingRotation.handleKey)
+        : [];
+  const editedFieldsKey = editedFields.join(" ");
+  useEffect(() => {
+    // The number that was hovered goes away when it opens, without telling the pointer it left.
+    if (editedFieldsKey) setLinkedFields("hover", []);
+    setLinkedFields("edit", editedFieldsKey ? (editedFieldsKey.split(" ") as typeof editedFields) : [], true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editedFieldsKey]);
+  // Nothing stays framed once the handles are gone.
+  useEffect(() => () => {
+    setLinkedFields("hover", []);
+    setLinkedFields("drag", []);
+    setLinkedFields("edit", []);
+  }, []);
+  // A press on a handle whose click opens nothing beside the body (an edge, the top, an X or Y arrow): let go where it
+  // was taken, it puts the cursor into the matching field on the right (Discussion #2231).
+  const handlePressRef = useRef<{ x: number; y: number; time: number; fields: LinkedFieldId[] } | null>(null);
+  const rememberHandlePress = (event: { clientX: number; clientY: number; timeStamp: number }, fields: LinkedFieldId[]) => {
+    handlePressRef.current = fields.length ? { x: event.clientX, y: event.clientY, time: event.timeStamp, fields } : null;
+  };
+  const finishTransform = (event: Parameters<typeof onFinishTransform>[0]) => {
+    // A handle can be drawn anew under the pointer while it is dragged, so its hover is let go too.
+    setLinkedFields("hover", []);
+    setLinkedFields("drag", []);
+    const press = handlePressRef.current;
+    handlePressRef.current = null;
+    onFinishTransform(event);
+    if (press && event.type === "pointerup" && isHandleClick(press, { x: event.clientX, y: event.clientY, time: event.timeStamp })) {
+      // After the click that follows, so nothing gives the focus back to the button or the view.
+      window.setTimeout(() => focusLinkedField(press.fields), 0);
+    }
+  };
   // A tick for every step the turn snaps to: 22.5°, and 11.25° while Shift is held inside the wheel.
   const tickStep = rotationReadout?.fine ? ROTATION_WHEEL_SHIFT_SNAP_DEGREES : ROTATION_WHEEL_SNAP_DEGREES;
   const protractorTicks = Array.from({ length: Math.round(360 / tickStep) }, (_, index) => {
@@ -134,6 +187,7 @@ export function TransformOverlay({
       y2: Math.sin(radians) * outer,
     };
   });
+  const badgePoint = angleBadgePoint(box.handles, touchModeShowsHandle(handleMode, "rotate") ? box.rotateHandles : []);
   const activeAngle = rotationReadout?.angle ?? 0;
   const activeRadians = rotationReadout?.pointerAngle === undefined
     ? THREE.MathUtils.degToRad(activeAngle - 90)
@@ -233,6 +287,8 @@ export function TransformOverlay({
           style={overlayPoint(keepVisible, mark.labelX, mark.labelY)}
           disabled={locked || sizeLocked}
           onPointerDown={(event) => event.stopPropagation()}
+          onPointerEnter={() => setLinkedFields("hover", linkedFieldsForMeasure(mark.axis))}
+          onPointerLeave={() => setLinkedFields("hover", [])}
           onClick={() => { if (accept(mark.key)) onBeginDimensionEdit(mark); }}
         >
           {mark.label}
@@ -329,18 +385,26 @@ export function TransformOverlay({
               return;
             }
             onHoverMeasure(handle.kind === "lift" ? null : handleMeasureKey(handle));
+            setLinkedFields("hover", linkedFieldsForHandle(handle.kind, handle.key, handle.className));
           }}
-          onPointerLeave={() => onHoverMeasure(null)}
+          onPointerLeave={() => {
+            onHoverMeasure(null);
+            setLinkedFields("hover", []);
+          }}
           onPointerDown={(event) => {
             if (event.button !== 0 || locked) {
               return;
             }
             onPinMeasure(handleMeasureKey(handle));
+            const fields = linkedFieldsForHandle(handle.kind, handle.key, handle.className);
+            setLinkedFields("drag", fields, true);
+            // The lift arrow and a corner open their numbers beside the body on a click; the others hand it to the field.
+            rememberHandlePress(event, handle.kind === "lift" || handle.className.split(/\s+/).includes("corner") ? [] : fields);
             onBeginTransform(handle.kind, handle.key, event);
           }}
           onPointerMove={(event) => onMoveTransform(event.clientX, event.clientY, event.shiftKey, event.altKey)}
-          onPointerUp={onFinishTransform}
-          onPointerCancel={onFinishTransform}
+          onPointerUp={finishTransform}
+          onPointerCancel={finishTransform}
           onClick={(event) => {
             if (locked) {
               event.stopPropagation();
@@ -352,7 +416,9 @@ export function TransformOverlay({
               onBeginCornerEdit(handle.key);
             }
           }}
-        />
+        >
+          {handle.kind === "lift" ? <MoveArrowIcon /> : null}
+        </button>
       ))}
       {touchModeShowsHandle(handleMode, "rotate") ? box.rotateHandles.map((handle) => (
         <button
@@ -361,16 +427,20 @@ export function TransformOverlay({
           style={{
             "--overlay-x": `${handle.x}px`,
             "--overlay-y": `${handle.y}px`,
+            "--rotate-room": `${handle.room}px`,
           } as CSSProperties}
           title={locked ? t("status.objectLocked") : t("transform.rotateHandle")}
+          onPointerEnter={() => setLinkedFields("hover", linkedFieldsForHandle("rotate", handle.key, handle.className))}
+          onPointerLeave={() => setLinkedFields("hover", [])}
           onPointerDown={(event) => {
             if (event.button === 0 && !locked) {
+              setLinkedFields("drag", linkedFieldsForHandle("rotate", handle.key, handle.className), true);
               onBeginTransform("rotate", handle.key, event);
             }
           }}
           onPointerMove={(event) => onMoveTransform(event.clientX, event.clientY, event.shiftKey, event.altKey)}
-          onPointerUp={onFinishTransform}
-          onPointerCancel={onFinishTransform}
+          onPointerUp={finishTransform}
+          onPointerCancel={finishTransform}
           onClick={(event) => {
             event.stopPropagation();
             if (!locked) {
@@ -398,23 +468,25 @@ export function TransformOverlay({
           } as CSSProperties}
           title={handle.title}
           aria-label={handle.title}
-          onPointerEnter={() => onHoverMeasure(null)}
+          onPointerEnter={() => {
+            onHoverMeasure(null);
+            setLinkedFields("hover", linkedFieldsForHandle("slide", handle.key, handle.className));
+          }}
+          onPointerLeave={() => setLinkedFields("hover", [])}
           onPointerDown={(event) => {
             if (event.button === 0) {
+              const fields = linkedFieldsForHandle("slide", handle.key, handle.className);
+              setLinkedFields("drag", fields, true);
+              rememberHandlePress(event, fields);
               onBeginTransform("slide", handle.key, event);
             }
           }}
           onPointerMove={(event) => onMoveTransform(event.clientX, event.clientY, event.shiftKey, event.altKey)}
-          onPointerUp={onFinishTransform}
-          onPointerCancel={onFinishTransform}
+          onPointerUp={finishTransform}
+          onPointerCancel={finishTransform}
           onClick={(event) => event.stopPropagation()}
         >
-          <svg className="slide-handle-icon" viewBox="-16 -8 32 16" aria-hidden="true" focusable="false">
-            {/* A light rim under the arrow: the red one has to show on a red body too. */}
-            <path className="slide-arrow-rim" d="M-14 0 H4 M2 -5.5 L14 0 L2 5.5 Z" />
-            <path className="slide-arrow-shaft" d="M-14 0 H4" />
-            <path className="slide-arrow-head" d="M2 -5.5 L14 0 L2 5.5 Z" />
-          </svg>
+          <MoveArrowIcon />
         </button>
       ))}
       {liftHandle ? (
@@ -436,13 +508,10 @@ export function TransformOverlay({
         />
       ) : null}
       {!hideDimensionMarks && !rotationReadout && angleBadge && box.handles.length > 0 ? (
-        // Below the lowest handle, centred under the selection.
+        // Below the lowest handle, centred under the selection, clear of the rotate arrows (#2020).
         <div
           className="rotation-angle-badge"
-          style={{
-            "--overlay-x": `${box.handles.reduce((sum, handle) => sum + handle.x, 0) / box.handles.length}px`,
-            "--overlay-y": `${Math.max(...box.handles.map((handle) => handle.y)) + 30}px`,
-          } as CSSProperties}
+          style={{ "--overlay-x": `${badgePoint.x}px`, "--overlay-y": `${badgePoint.y}px` } as CSSProperties}
         >
           {angleBadge}
         </div>

@@ -1,15 +1,18 @@
 import { BUILT_IN_FONTS, builtInFontName } from "@/lib/textFonts";
 import { DEFAULT_OVERHANG_ANGLE, normalizeOverhangAngle } from "@/lib/overhangLimits";
+import { latchPlan, MAX_LATCH_GRIP, MAX_LATCH_SPACING, MAX_LATCH_WIDTH, MIN_LATCH_GRIP, MIN_LATCH_WIDTH } from "@/lib/latchShape";
+import { MIN_SLOT_END_RATIO } from "@/lib/slotGeometry";
 import type { CustomSnapGrid, CustomSnapGridSize, GridSize, HistoryRetentionLimit, MeasurementAccuracy, ShapeCustomization, ShapeCustomizationMap, ShapeKind, WorkplaneWorkspaceSettings } from "@/types/layerling";
 import { normalizeScaleForUnits } from "@/lib/measurementUnits";
 import { DEFAULT_IMPERIAL_GRID_BLOCK_PRESET, DEFAULT_METRIC_GRID_BLOCK_PRESET, DEFAULT_EDGE_LINE_COLOR, DEFAULT_LIGHT_AZIMUTH, DEFAULT_LIGHT_ELEVATION, DEFAULT_SKETCH_BACKGROUND, DEFAULT_SKETCH_GRID_COLOR, DEFAULT_SKETCH_PLATE_COLOR, DEFAULT_WORKPLANE_BACKGROUND, DEFAULT_WORKPLANE_GRID_COLOR, DEFAULT_WORKPLANE_SURFACE_COLOR, inchGridPresetMm } from "@/lib/workplaneGrid";
 import { isThreadProfile } from "@/lib/threadProfiles";
 import { MAX_TEXT_LENGTH } from "@/lib/textLength";
 import { normalizeHexColor } from "@/lib/coloredImport";
-import { normalizePlateNames } from "@/lib/buildPlateNames";
+import { normalizePlateNames, normalizePlatesPerRow } from "@/lib/buildPlateNames";
 import { TORUS_MAX_TUBE_RATIO, TORUS_MIN_TUBE_RATIO } from "@/lib/torusShape";
 import { MAX_PULLEY_BELT_WIDTH, MAX_PULLEY_FLANGE, MAX_PULLEY_FLANGE_RISE, MAX_PULLEY_HUB_HEIGHT, MAX_PULLEY_TEETH, MIN_PULLEY_BELT_WIDTH, MIN_PULLEY_FLANGE_RISE, MIN_PULLEY_TEETH } from "@/lib/pulleyGeometry";
 import { MAX_HIRTH_STEEP_FLANK, MAX_HIRTH_TEETH, MIN_HIRTH_STEEP_FLANK, MIN_HIRTH_TEETH, MIN_HIRTH_TOOTH_HEIGHT } from "@/lib/hirthGeometry";
+import { pattiesSettingsInput, normalizePatties } from "@/lib/pattiesPattern";
 import { PORT_PROFILES } from "@/lib/portGeometry";
 import { MAX_DRILL_POINT_ANGLE, MIN_DRILL_POINT_ANGLE } from "@/lib/drillPoint";
 import { MAX_GEAR_TEETH, MIN_GEAR_TEETH } from "@/lib/gearGeometry";
@@ -91,6 +94,7 @@ export const DEFAULT_WORKPLANE_WORKSPACE: WorkplaneWorkspaceSettings = {
   lightElevation: DEFAULT_LIGHT_ELEVATION,
   sketchBackground: DEFAULT_SKETCH_BACKGROUND,
   sketchGridColor: DEFAULT_SKETCH_GRID_COLOR,
+  sketchGridMajorColor: "",
   sketchPlateColor: DEFAULT_SKETCH_PLATE_COLOR,
   overhangAngle: DEFAULT_OVERHANG_ANGLE,
   showGrid: true,
@@ -98,6 +102,8 @@ export const DEFAULT_WORKPLANE_WORKSPACE: WorkplaneWorkspaceSettings = {
   selectBeforeMove: false,
   frameByDirection: false,
   pasteCentered: false,
+  moveAlongShapeAxes: false,
+  showShapeWorkplaneWhileMoving: false,
   doubleClickOpensSketch: true,
   doubleClickOpensGroup: true,
   doubleClickCentersView: true,
@@ -112,6 +118,7 @@ export const DEFAULT_WORKPLANE_WORKSPACE: WorkplaneWorkspaceSettings = {
   startWithScrollbars: false,
   viewBarOpensOnHover: false,
   showStepNotices: true,
+  viewCubeKeepsTurn: false,
   zoomSpeed: 5,
   panSpeed: 5,
   mouseScheme: "layerling",
@@ -238,6 +245,23 @@ export function normalizeCustomSnapGrids(value: unknown, fallback: CustomSnapGri
   return grids;
 }
 
+/**
+ * The custom measures with the one at `from` moved to `to`. Their order is the order the snap menu lists them in,
+ * after the fixed steps (Discussion #2122).
+ */
+export function moveCustomSnapGrid<T>(grids: readonly T[], from: number, to: number): T[] {
+  const moved = [...grids];
+  if (from < 0 || from >= moved.length) return moved;
+  const [grid] = moved.splice(from, 1);
+  moved.splice(Math.max(0, Math.min(to, moved.length)), 0, grid);
+  return moved;
+}
+
+/** The custom measures from small to large, once, as "Sort by size" does (Discussion #2122); equal sizes keep their order. */
+export function sortCustomSnapGridsBySize(grids: readonly CustomSnapGrid[]): CustomSnapGrid[] {
+  return [...grids].sort((a, b) => a.size - b.size);
+}
+
 /** The snap steps offered for a unit system: inch fractions for Imperial, millimetres otherwise. */
 export function snapGridOptionsForUnits(units: string): GridSize[] {
   return units === "Imperial" ? IMPERIAL_SNAP_GRIDS : METRIC_SNAP_GRIDS;
@@ -336,7 +360,7 @@ export function snapGridForUnits(units: string, snap: GridSize): GridSize {
 }
 const customizableShapeKinds: ShapeKind[] = [
   "box", "roundedBox", "cylinder", "slot", "ellipse", "sphere", "sketch", "scribble", "cone", "pyramid", "roof", "text", "roundRoof",
-  "halfSphere", "paraboloid", "curvedCone", "torus", "tube", "bentTube", "star", "heart", "crescent", "sector", "gear", "hirth", "pulley", "honeycomb", "hinge", "knurl", "dovetail", "screwBoss", "snapFit", "rib", "counterbore", "countersink", "doubleCountersink", "finishingWasher", "teardrop", "port", "loft", "vase", "thread", "spring", "gridfinity", "ring", "wedge", "polygon", "icosahedron", "ruler", "mesh",
+  "halfSphere", "paraboloid", "curvedCone", "torus", "tube", "bentTube", "star", "heart", "crescent", "sector", "gear", "hirth", "pulley", "patties", "honeycomb", "hinge", "knurl", "dovetail", "screwBoss", "snapFit", "latch", "rib", "counterbore", "countersink", "doubleCountersink", "finishingWasher", "teardrop", "port", "loft", "vase", "thread", "spring", "gridfinity", "ring", "wedge", "cove", "polygon", "icosahedron", "ruler", "mesh",
 ];
 
 function numberOrDefault(value: unknown, fallback: number) {
@@ -422,6 +446,8 @@ export function normalizeShapeCustomizations(value: unknown, fallback: ShapeCust
       entry.sides = optionalShapeNumber(source.sides, fallbackEntry?.sides, 3, 24, true);
       // A polygon's rounded corners (roundedPolygonGeometry.ts), one radius for all.
       if (kind === "polygon") entry.cornerFillet = optionalShapeNumber(source.cornerFillet, fallbackEntry?.cornerFillet, 0, MAX_CUSTOM_SHAPE_DIMENSION / 2);
+      // A flat side in front (Discussion #1787), so a polygon made through the AI bridge or saved as default keeps it.
+      if (kind === "polygon") entry.polygonFlat = typeof source.polygonFlat === "boolean" ? source.polygonFlat : fallbackEntry?.polygonFlat;
       if (kind === "pyramid") {
         entry.topWidth = optionalShapeNumber(source.topWidth, fallbackEntry?.topWidth, 0, MAX_CUSTOM_SHAPE_DIMENSION);
         entry.topDepth = optionalShapeNumber(source.topDepth, fallbackEntry?.topDepth, 0, MAX_CUSTOM_SHAPE_DIMENSION);
@@ -454,6 +480,15 @@ export function normalizeShapeCustomizations(value: unknown, fallback: ShapeCust
     if (kind === "heart") {
       entry.heartTipFillet = optionalShapeNumber(source.heartTipFillet, fallbackEntry?.heartTipFillet, 0, MAX_CUSTOM_SHAPE_DIMENSION);
       entry.heartQuality = optionalShapeNumber(source.heartQuality, fallbackEntry?.heartQuality, 16, 64, true);
+    }
+    // A capsule's smaller end and a cove's radius and edge thickness: "Save as default" kept them, and they were dropped here.
+    if (kind === "slot") {
+      entry.slotEndRatio = optionalShapeNumber(source.slotEndRatio, fallbackEntry?.slotEndRatio, MIN_SLOT_END_RATIO, 1);
+    }
+    if (kind === "cove") {
+      // In mm; makeShapeFromAsset fits them to the sides the new strip gets.
+      entry.coveRadius = optionalShapeNumber(source.coveRadius, fallbackEntry?.coveRadius, 0, MAX_CUSTOM_SHAPE_DIMENSION);
+      entry.coveLand = optionalShapeNumber(source.coveLand, fallbackEntry?.coveLand, 0, MAX_CUSTOM_SHAPE_DIMENSION);
     }
     if (kind === "sector") {
       entry.sectorAngle = optionalShapeNumber(source.sectorAngle, fallbackEntry?.sectorAngle, 1, 360);
@@ -520,7 +555,13 @@ export function normalizeShapeCustomizations(value: unknown, fallback: ShapeCust
       entry.gridfinityHalfGrid = typeof source.gridfinityHalfGrid === "boolean" ? source.gridfinityHalfGrid : fallbackEntry?.gridfinityHalfGrid;
       entry.gridfinityLargePlate = typeof source.gridfinityLargePlate === "boolean" ? source.gridfinityLargePlate : fallbackEntry?.gridfinityLargePlate;
       entry.gridfinitySwallowtail = typeof source.gridfinitySwallowtail === "boolean" ? source.gridfinitySwallowtail : fallbackEntry?.gridfinitySwallowtail;
+      entry.gridfinityClipNotches = typeof source.gridfinityClipNotches === "boolean" ? source.gridfinityClipNotches : fallbackEntry?.gridfinityClipNotches;
+      entry.gridfinityHalfCells = typeof source.gridfinityHalfCells === "boolean" ? source.gridfinityHalfCells : fallbackEntry?.gridfinityHalfCells;
+      entry.gridfinityPuzzle = typeof source.gridfinityPuzzle === "boolean" ? source.gridfinityPuzzle : fallbackEntry?.gridfinityPuzzle;
+      entry.gridfinityPuzzleFit = typeof source.gridfinityPuzzleFit === "number" && Number.isFinite(source.gridfinityPuzzleFit) ? Math.min(1, Math.max(0, source.gridfinityPuzzleFit)) : fallbackEntry?.gridfinityPuzzleFit;
+      entry.gridfinityClipCount = optionalShapeNumber(source.gridfinityClipCount, fallbackEntry?.gridfinityClipCount, 1, MAX_CUSTOM_SHAPE_DIMENSION);
       entry.gridfinitySwallowtailClearance = optionalShapeNumber(source.gridfinitySwallowtailClearance, fallbackEntry?.gridfinitySwallowtailClearance, 0, MAX_CUSTOM_SHAPE_DIMENSION);
+      entry.gridfinitySwallowtailCorners = typeof source.gridfinitySwallowtailCorners === "boolean" ? source.gridfinitySwallowtailCorners : fallbackEntry?.gridfinitySwallowtailCorners;
       entry.gridfinityLabelBack = typeof source.gridfinityLabelBack === "boolean" ? source.gridfinityLabelBack : fallbackEntry?.gridfinityLabelBack;
       entry.gridfinityLabelFront = typeof source.gridfinityLabelFront === "boolean" ? source.gridfinityLabelFront : fallbackEntry?.gridfinityLabelFront;
       entry.gridfinityLabelLeft = typeof source.gridfinityLabelLeft === "boolean" ? source.gridfinityLabelLeft : fallbackEntry?.gridfinityLabelLeft;
@@ -625,6 +666,14 @@ export function normalizeShapeCustomizations(value: unknown, fallback: ShapeCust
       entry.snapFitRetainAngle = optionalShapeNumber(source.snapFitRetainAngle, fallbackEntry?.snapFitRetainAngle, 30, 90);
       entry.snapFitFoot = optionalShapeNumber(source.snapFitFoot, fallbackEntry?.snapFitFoot, 0, 20);
     }
+    if (kind === "latch") {
+      entry.latchPart = source.latchPart === "both" || source.latchPart === "pins" || source.latchPart === "clip" ? source.latchPart : fallbackEntry?.latchPart;
+      entry.latchWidth = optionalShapeNumber(source.latchWidth, fallbackEntry?.latchWidth, MIN_LATCH_WIDTH, MAX_LATCH_WIDTH);
+      entry.latchGrip = optionalShapeNumber(source.latchGrip, fallbackEntry?.latchGrip, MIN_LATCH_GRIP, MAX_LATCH_GRIP);
+      // The pins are never nearer than this width and grip allow: a smaller spacing kept would be reported, not built.
+      const latchSpacing = optionalShapeNumber(source.latchSpacing, fallbackEntry?.latchSpacing, 1, MAX_LATCH_SPACING);
+      entry.latchSpacing = latchSpacing === undefined ? undefined : Math.max(latchSpacing, latchPlan({ latchPart: entry.latchPart, latchWidth: entry.latchWidth, latchGrip: entry.latchGrip }).minSpacing);
+    }
     if (kind === "rib") {
       entry.ribStyle = source.ribStyle === "straight" || source.ribStyle === "gusset" ? source.ribStyle : fallbackEntry?.ribStyle;
       entry.ribTop = source.ribTop === "flat" || source.ribTop === "round" || source.ribTop === "chamfer" ? source.ribTop : fallbackEntry?.ribTop;
@@ -691,7 +740,8 @@ export function normalizeShapeCustomizations(value: unknown, fallback: ShapeCust
           ? source.springHand
           : fallbackEntry?.springHand;
       entry.springForm = source.springForm === "coil" || source.springForm === "flat" ? source.springForm : fallbackEntry?.springForm;
-      entry.springPattern = source.springPattern === "round" || source.springPattern === "zigzag" || source.springPattern === "square" ? source.springPattern : fallbackEntry?.springPattern;
+      entry.springPattern = source.springPattern === "round" || source.springPattern === "zigzag" || source.springPattern === "square" || source.springPattern === "spiral" ? source.springPattern : fallbackEntry?.springPattern;
+      entry.springInner = optionalShapeNumber(source.springInner, fallbackEntry?.springInner, 0.4, 480);
       entry.springEnds = source.springEnds === "eye" || source.springEnds === "tab" || source.springEnds === "none" ? source.springEnds : fallbackEntry?.springEnds;
     }
     if (kind === "thread") {
@@ -775,7 +825,14 @@ export function normalizeShapeCustomizations(value: unknown, fallback: ShapeCust
         ? 0
         : optionalShapeNumber(source.hirthSteepFlank, fallbackEntry?.hirthSteepFlank, MIN_HIRTH_STEEP_FLANK, MAX_HIRTH_STEEP_FLANK);
       entry.hirthReverse = typeof source.hirthReverse === "boolean" ? source.hirthReverse || undefined : fallbackEntry?.hirthReverse;
-    }    if (kind === "pulley") {
+    }
+    if (kind === "patties") {
+      // The pattern plate's settings travel as one object; what is given is laid over what was there, and every
+      // setting comes out within its range.
+      const given = pattiesSettingsInput(source.patties);
+      entry.patties = given ? normalizePatties({ ...fallbackEntry?.patties, ...given }) : fallbackEntry?.patties;
+    }
+    if (kind === "pulley") {
       entry.teeth = optionalShapeNumber(source.teeth, fallbackEntry?.teeth, MIN_PULLEY_TEETH, MAX_PULLEY_TEETH, true);
       entry.centerHoleSize = optionalShapeNumber(source.centerHoleSize, fallbackEntry?.centerHoleSize, 0, MAX_CUSTOM_SHAPE_DIMENSION);
       entry.pulleyBeltWidth = optionalShapeNumber(source.pulleyBeltWidth, fallbackEntry?.pulleyBeltWidth, MIN_PULLEY_BELT_WIDTH, MAX_PULLEY_BELT_WIDTH);
@@ -943,6 +1000,7 @@ export function normalizeWorkspaceSettings(value: unknown, fallback: WorkplaneWo
     printer: typeof candidate.printer === "string" ? candidate.printer : candidate.sizePreset === undefined ? fallback.printer : "",
     // The plates belong to the design: they come only from its own settings, never from a fallback (#456).
     ...(normalizePlateNames(candidate.plates) ? { plates: normalizePlateNames(candidate.plates) } : {}),
+    ...(normalizePlatesPerRow(candidate.platesPerRow) ? { platesPerRow: normalizePlatesPerRow(candidate.platesPerRow) } : {}),
     ...gridBlockForUnits(
       units,
       stringOrDefault(candidate.gridBlockPreset, fallback.gridBlockPreset),
@@ -972,6 +1030,7 @@ export function normalizeWorkspaceSettings(value: unknown, fallback: WorkplaneWo
     lightElevation: Math.round(Math.max(10, Math.min(90, numberOrDefault(candidate.lightElevation, fallback.lightElevation)))),
     sketchBackground: colorOrDefault(candidate.sketchBackground, fallback.sketchBackground),
     sketchGridColor: colorOrDefault(candidate.sketchGridColor, fallback.sketchGridColor),
+    sketchGridMajorColor: candidate.sketchGridMajorColor === "" ? "" : colorOrDefault(candidate.sketchGridMajorColor, fallback.sketchGridMajorColor),
     sketchPlateColor: colorOrDefault(candidate.sketchPlateColor, fallback.sketchPlateColor),
     overhangAngle: normalizeOverhangAngle(candidate.overhangAngle, fallback.overhangAngle),
     showGrid: booleanOrDefault(candidate.showGrid, fallback.showGrid),
@@ -984,6 +1043,8 @@ export function normalizeWorkspaceSettings(value: unknown, fallback: WorkplaneWo
     selectBeforeMove: booleanOrDefault(candidate.selectBeforeMove, fallback.selectBeforeMove),
     frameByDirection: booleanOrDefault(candidate.frameByDirection, fallback.frameByDirection),
     pasteCentered: booleanOrDefault(candidate.pasteCentered, fallback.pasteCentered),
+    moveAlongShapeAxes: booleanOrDefault(candidate.moveAlongShapeAxes, fallback.moveAlongShapeAxes),
+    showShapeWorkplaneWhileMoving: booleanOrDefault(candidate.showShapeWorkplaneWhileMoving, fallback.showShapeWorkplaneWhileMoving),
     doubleClickOpensSketch: booleanOrDefault(candidate.doubleClickOpensSketch, fallback.doubleClickOpensSketch),
     doubleClickOpensGroup: booleanOrDefault(candidate.doubleClickOpensGroup, fallback.doubleClickOpensGroup),
     doubleClickCentersView: booleanOrDefault(candidate.doubleClickCentersView, fallback.doubleClickCentersView),
@@ -998,6 +1059,7 @@ export function normalizeWorkspaceSettings(value: unknown, fallback: WorkplaneWo
     startWithScrollbars: booleanOrDefault(candidate.startWithScrollbars, fallback.startWithScrollbars),
     viewBarOpensOnHover: booleanOrDefault(candidate.viewBarOpensOnHover, fallback.viewBarOpensOnHover),
     showStepNotices: booleanOrDefault(candidate.showStepNotices, fallback.showStepNotices),
+    viewCubeKeepsTurn: booleanOrDefault(candidate.viewCubeKeepsTurn, fallback.viewCubeKeepsTurn),
     zoomSpeed: numberOrDefault(candidate.zoomSpeed, fallback.zoomSpeed),
     panSpeed: numberOrDefault(candidate.panSpeed, fallback.panSpeed),
     mouseScheme: candidate.mouseScheme === "slicer" ? "slicer" : candidate.mouseScheme === "layerling" ? "layerling" : fallback.mouseScheme,
@@ -1095,6 +1157,7 @@ export function workspaceWithSavedDefault(current: WorkplaneWorkspaceSettings, s
     printer: plate.printer,
     // The design keeps its plates (#456).
     plates: current.plates,
+    platesPerRow: current.platesPerRow,
     units: current.units,
     inchFormat: current.inchFormat,
     scale: current.scale,
@@ -1153,7 +1216,7 @@ export function saveWorkspaceDefault(
   try {
     storage.setItem(WORKSPACE_DEFAULT_STORAGE_KEY, JSON.stringify({
       // A design's plates are its own: the default workplane has one plate (#456).
-      workspace: { ...normalizeWorkspaceSettings(workspace), plates: undefined },
+      workspace: { ...normalizeWorkspaceSettings(workspace), plates: undefined, platesPerRow: undefined },
       snap: normalizeSnapGrid(snap, DEFAULT_SNAP_GRID),
     }));
     // The server store keeps a copy for every browser (serverWorkspaceDefault.ts).

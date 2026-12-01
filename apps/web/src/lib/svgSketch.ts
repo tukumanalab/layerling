@@ -4,6 +4,7 @@ import {
   parseSvgForImport,
   svgProfilePaths,
 } from "@/lib/svgImport";
+import type { ManifoldToplevel } from "manifold-3d";
 import type { SketchPoint, SketchProfile, SketchSegment, WorkplaneShape } from "@/types/layerling";
 
 /*
@@ -246,14 +247,107 @@ export function sketchFromPieceRings(
   return { points, segments };
 }
 
-/** Whether the sketch body came out as the mesh import would have: the same footprint and area. */
-export function svgSketchMatchesMesh(sketch: WorkplaneShape, mesh: WorkplaneShape) {
+/**
+ * Whether the sketch body came out as the mesh import would have: the same footprint and area. `area` holds the body
+ * to an area of its own instead of the mesh's: an untangled sketch's, which the mesh does not fill alike (Discussion #2210).
+ */
+export function svgSketchMatchesMesh(sketch: WorkplaneShape, mesh: WorkplaneShape, area?: number) {
   const sketchPositions = sketch.importedMesh?.positions;
   const meshPositions = mesh.importedMesh?.positions;
   if (!sketchPositions?.length || !meshPositions?.length) return false;
   const close = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.05, Math.max(a, b) * 0.01);
   if (!close(sketch.width, mesh.width) || !close(sketch.depth, mesh.depth)) return false;
   const sketchArea = Math.abs(analyzeTriangleSoup(sketchPositions).volume) / Math.max(1e-9, sketch.height);
-  const meshArea = Math.abs(analyzeTriangleSoup(meshPositions).volume) / Math.max(1e-9, mesh.height);
+  const meshArea = area ?? Math.abs(analyzeTriangleSoup(meshPositions).volume) / Math.max(1e-9, mesh.height);
   return Math.abs(sketchArea - meshArea) <= Math.max(meshArea * 0.03, 0.01);
+}
+
+/** Whether the sketch body's mesh is closed. A body with gaps is refused by every cut and by the SVG export as "Not manifold" (#2045). */
+export function svgSketchIsClosed(sketch: WorkplaneShape) {
+  const positions = sketch.importedMesh?.positions;
+  return Boolean(positions?.length) && analyzeTriangleSoup(positions!).boundaryEdges === 0;
+}
+
+/** A ring counts as a sliver when its mean width is below this share of half its length. */
+const SLIVER_SHARE = 0.01;
+
+/**
+ * The sketch without its slivers, or null when it has none (#2045): a curve that runs out and almost the same way back,
+ * left over from editing, is an outline the kernel cannot mesh. Only for a sketch that did not become a closed body.
+ */
+export function withoutSliverRings(profile: SketchProfile): SketchProfile | null {
+  const byId = new Map(profile.points.map((point) => [point.id, point]));
+  const ringOf = (id: string) => id.slice(0, id.lastIndexOf("-"));
+  const rings = new Map<string, { area: number; length: number }>();
+  const steps = 16;
+  for (const segment of profile.segments) {
+    const start = byId.get(segment.startId);
+    const end = byId.get(segment.endId);
+    if (!start || !end) return null;
+    const ring = rings.get(ringOf(start.id)) ?? { area: 0, length: 0 };
+    rings.set(ringOf(start.id), ring);
+    const c1 = segment.kind === "bezier" && start.handleOut ? start.handleOut : start;
+    const c2 = segment.kind === "bezier" && end.handleIn ? end.handleIn : end;
+    let from = { x: start.x, z: start.z };
+    for (let step = 1; step <= steps; step += 1) {
+      const t = step / steps;
+      const u = 1 - t;
+      const mix = (a: number, b: number, c: number, d: number) => u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d;
+      const to = { x: mix(start.x, c1.x, c2.x, end.x), z: mix(start.z, c1.z, c2.z, end.z) };
+      ring.area += (from.x * to.z - to.x * from.z) / 2;
+      ring.length += Math.hypot(to.x - from.x, to.z - from.z);
+      from = to;
+    }
+  }
+  const slivers = new Set([...rings].filter(([, { area, length }]) => Math.abs(area) * 4 < SLIVER_SHARE * length * length).map(([id]) => id));
+  if (!slivers.size || slivers.size === rings.size) return null;
+  return {
+    ...profile,
+    points: profile.points.filter((point) => !slivers.has(ringOf(point.id))),
+    segments: profile.segments.filter((segment) => !slivers.has(ringOf(segment.startId))),
+  };
+}
+
+/**
+ * The sketch with outlines that cross one another untangled, and the area it fills, or null when there is nothing to do it
+ * with (Discussion #2210). A traced picture can bring an outline that runs a hair across a hole in it, or two holes that
+ * overlap: the kernel refuses such a sketch, and the import fell back to the mesh, without the fill settings and without
+ * Make layers - and the mesh fills crossing outlines wrongly too, a whole ring as solid or hole, so a line drawing came in
+ * with some of its gaps filled. The outlines are filled even-odd, as the drawing says, and read back as outlines that do not
+ * cross. Only for a sketch of straight lines, as a traced picture is: curves would come back as lines.
+ */
+export function untangledSketchProfile(runtime: ManifoldToplevel, profile: SketchProfile): { profile: SketchProfile; area: number } | null {
+  if (!profile.segments.length || profile.segments.some((segment) => segment.kind !== "line")) return null;
+  const byId = new Map(profile.points.map((point) => [point.id, point]));
+  const next = new Map(profile.segments.map((segment) => [segment.startId, segment.endId]));
+  const seen = new Set<string>();
+  const loops: Array<Array<[number, number]>> = [];
+  for (const segment of profile.segments) {
+    if (seen.has(segment.startId)) continue;
+    const loop: Array<[number, number]> = [];
+    let id: string | undefined = segment.startId;
+    while (id !== undefined && !seen.has(id)) {
+      const point = byId.get(id);
+      if (!point) return null;
+      seen.add(id);
+      loop.push([point.x, point.z]);
+      id = next.get(id);
+    }
+    // An outline that does not run back to its start is no area to fill.
+    if (id !== segment.startId) return null;
+    if (loop.length >= 3) loops.push(loop);
+  }
+  if (!loops.length) return null;
+  const section = new runtime.CrossSection(loops, "EvenOdd");
+  try {
+    const polygons = section.toPolygons().filter((polygon) => polygon.length >= 3);
+    if (!polygons.length) return null;
+    const rings = polygons.map((polygon) => polygon.map(([x, y], index) => {
+      const [nx, ny] = polygon[(index + 1) % polygon.length];
+      return { start: { x, y }, end: { x: nx, y: ny } };
+    }));
+    return { profile: { ...profile, ...sketchFromPieceRings(rings, ({ x, y }) => ({ x, z: y })) }, area: section.area() };
+  } finally {
+    section.delete();
+  }
 }

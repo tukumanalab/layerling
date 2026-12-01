@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { toCreasedNormals } from "@/lib/creasedNormals";
 import type { CadModifierProfileLoop, CadModifierProfileSegment } from "@/lib/cadModifierTypes";
-import type { FlatSpringEnds, FlatSpringPattern, SpringForm } from "@/types/layerling";
+import { spiralSpringProfileLoops, spiralSpringSettings, spiralSpringTurnLimits, spiralSpringWireLimits } from "@/lib/spiralSpringGeometry";
+import type { FlatSpringEnds, FlatSpringPattern, SpringForm, ThreadHand } from "@/types/layerling";
 
 /*
  * The flat spring (#1076): a band that runs in waves across the plate and is
@@ -36,7 +37,7 @@ export function normalizeSpringForm(value?: string): SpringForm {
 }
 
 export function normalizeFlatSpringPattern(value?: string): FlatSpringPattern {
-  return value === "zigzag" || value === "square" ? value : DEFAULT_FLAT_SPRING_PATTERN;
+  return value === "zigzag" || value === "square" || value === "spiral" ? value : DEFAULT_FLAT_SPRING_PATTERN;
 }
 
 export function normalizeFlatSpringEnds(value?: string): FlatSpringEnds {
@@ -160,18 +161,40 @@ function fits(width: number, depth: number, wire: number, turns: number, pattern
   return layoutFits(centreLine(width, depth, wire, turns, pattern, ends), wire);
 }
 
+/**
+ * How many times larger the box must be for this band to fit; 1 where it does. A box too short or too shallow for
+ * even the thinnest band with one turn has no layout of its own: the zigzag's peaks ran off to no number at all and
+ * the eye's hole got a negative radius.
+ */
+function fittingScale(width: number, depth: number, wire: number, turns: number, pattern: FlatSpringPattern, ends: FlatSpringEnds) {
+  if (fits(width, depth, wire, turns, pattern, ends)) return 1;
+  let high = 2;
+  while (high < 2 ** 40 && !fits(width * high, depth * high, wire, turns, pattern, ends)) high *= 2;
+  let low = high / 2;
+  for (let pass = 0; pass < 40; pass += 1) {
+    const middle = (low + high) / 2;
+    if (fits(width * middle, depth * middle, wire, turns, pattern, ends)) high = middle;
+    else low = middle;
+  }
+  return high;
+}
+
 export type FlatSpringShapeFields = {
   springTurns?: number;
   springWire?: number;
   springQuality?: number;
   springPattern?: FlatSpringPattern;
   springEnds?: FlatSpringEnds;
+  /** The spiral (#412) only: its free inside and which way it winds. */
+  springInner?: number;
+  springHand?: ThreadHand;
 };
 
 /** The band width that still fits with a single turn - more turns only make it narrower. */
 export function flatSpringWireLimits(width: number, depth: number, pattern?: FlatSpringPattern, ends?: FlatSpringEnds) {
   const shape = normalizeFlatSpringPattern(pattern);
   const end = normalizeFlatSpringEnds(ends);
+  if (shape === "spiral") return spiralSpringWireLimits(width, end);
   let low = MIN_FLAT_SPRING_WIRE;
   let high = Math.max(low, depth / 3);
   if (fits(width, depth, high, 1, shape, end)) return { min: low, max: high };
@@ -194,6 +217,7 @@ export function flatSpringTurnLimits(width: number, depth: number, wire?: number
   const shape = normalizeFlatSpringPattern(pattern);
   const end = normalizeFlatSpringEnds(ends);
   const band = normalizeFlatSpringWire(wire, width, depth, shape, end);
+  if (shape === "spiral") return spiralSpringTurnLimits(width, band, end);
   let max = MAX_FLAT_SPRING_TURNS;
   while (max > 1 && !fits(width, depth, band, max, shape, end)) max -= 1;
   return { min: 1, max };
@@ -207,6 +231,7 @@ export function normalizeFlatSpringTurns(value: number | undefined, width: numbe
 export function flatSpringSettings(shape: FlatSpringShapeFields, width: number, depth: number) {
   const pattern = normalizeFlatSpringPattern(shape.springPattern);
   const ends = normalizeFlatSpringEnds(shape.springEnds);
+  if (pattern === "spiral") return { pattern, ...spiralSpringSettings(shape, width) };
   const wire = normalizeFlatSpringWire(shape.springWire, width, depth, pattern, ends);
   return { pattern, ends, wire, turns: normalizeFlatSpringTurns(shape.springTurns, width, depth, wire, pattern, ends) };
 }
@@ -299,10 +324,13 @@ export type FlatSpringGeometryOptions = FlatSpringShapeFields & { width: number;
 
 /** The band's outline (and the eyes' holes) in the plate's x/z plane, centred on the origin. */
 export function flatSpringProfileLoops(options: FlatSpringGeometryOptions): CadModifierProfileLoop[] {
-  const width = Math.max(0.2, options.width);
-  const depth = Math.max(0.2, options.depth);
-  const settings = flatSpringSettings(options, width, depth);
+  if (normalizeFlatSpringPattern(options.springPattern) === "spiral") return spiralSpringProfileLoops(options);
+  const settings = flatSpringSettings(options, Math.max(0.2, options.width), Math.max(0.2, options.depth));
   const { wire, turns, pattern, ends } = settings;
+  // Where the band does not fit the box, it is laid out in the smallest box of the same proportions that holds it and brought down to size below.
+  const grown = fittingScale(Math.max(0.2, options.width), Math.max(0.2, options.depth), wire, turns, pattern, ends);
+  const width = Math.max(0.2, options.width) * grown;
+  const depth = Math.max(0.2, options.depth) * grown;
   const half = wire / 2;
   const layout = centreLine(width, depth, wire, turns, pattern, ends);
   const left = bandSide(layout, half);
@@ -333,7 +361,14 @@ export function flatSpringProfileLoops(options: FlatSpringGeometryOptions): CadM
   }
   const loops = [builder.close()];
   if (ends === "eye") loops.push(circleLoop(start, eye - wire), circleLoop(end, eye - wire));
-  return loops;
+  if (grown === 1) return loops;
+  return loops.map((loop) => ({
+    x: loop.x / grown,
+    z: loop.z / grown,
+    segments: loop.segments.map((segment): CadModifierProfileSegment => segment.kind === "arc"
+      ? { ...segment, x: segment.x / grown, z: segment.z / grown, cx: segment.cx / grown, cz: segment.cz / grown, rx: segment.rx / grown, rz: segment.rz / grown }
+      : segment.kind === "line" ? { ...segment, x: segment.x / grown, z: segment.z / grown } : segment),
+  }));
 }
 
 /** Points along a loop, each arc in steps of at most a `quality`-th of a full turn. */
