@@ -46,7 +46,7 @@ A few rules of thumb for direction:
 
 In the menu next to the eye ({{ui:editor.group.visibility}}), **Show overhangs** switches the overhangs on. Every face that points down more steeply than 45° is then hatched red and white - that is where the printer would need supports. What rests on the plate stays clear. So you see while designing whether a sphere, an arch or a horizontal hole prints without supports; the [teardrop hole](chapter:threads-and-mechanics) is made for exactly that. Turn the part or lay it on another face with {{ui:editor.tool.layFlat}}, and the hatching follows at once.
 
-How steep your printer manages is set in the settings under {{ui:workspace.appearance}}: from 30° (careful) to 70° (for printers with good part cooling). A face resting on another body is still marked - layerling only looks at the face itself.
+How steep your printer manages is set in the settings under {{ui:workspace.appearance}}: from 30° (careful) to 70° (for printers with good part cooling). A face that lies inside another body or rests on one may still be hatched, but it does not count in the figures under the view or in the print check: it prints as the inside of that body.
 
 ## Support ribs for a tilted part
 
@@ -78,6 +78,17 @@ Print it as it lies, then push the pin, chamfered end first, into the holes from
 With several printers, choose the one you print on under {{ui:workspace.printer}} first: each printer keeps a play of its own, and new uses start from the play of the printer the design is set to. A printer without one uses the play set while no printer was chosen.
 
 From then on, new uses start from the play instead of the built-in value: {{ui:lid.gap}} and {{ui:lid.hingePinPlay}} in the {{ui:editor.tool.lid}} tool, the clearance of a new {{ui:shape.dovetail}} and {{ui:shape.snapFit}}, {{ui:prop.clearance}} of a new nut or tapped hole - twice the play, as that is the room across the whole diameter - and {{ui:clearance.threshold}} in {{ui:editor.tool.clearance}}. The same goes for {{ui:split.connectorClearance}} of the dowels, plugs and dovetails in {{ui:editor.tool.split}}. While such a field still holds that value, "{{ui:printerPlay.fromFitTest}}" beside it says where the number comes from. A hinge printed in place and the joints of the {{ui:editor.tool.flexi}} tool keep their 0.4 mm: printed in one piece, their gaps also have to stay open between the layers, which a pin printed apart does not measure. Room for pressing in a magnet or a Gridfinity key, and room for a bought socket or board, keep their own values too. Bodies already in a design never change, nor does a design you open.
+
+## Checking the size on paper
+
+A part that has to fit something - a fan, a circuit board, a pattern of screw holes - is quickly checked on paper before you print it in 3D. A sheet of paper takes seconds; a test print costs time and filament, and if a measure is off, it has to be printed again.
+
+1. Select the part, click {{ui:editor.export}} and choose the format **2D**, then PDF.
+2. Under {{ui:export.drawing.paper}} pick the paper in your printer, A4, A3, US Letter or US Tabloid. A bigger drawing is split over several pages of it.
+3. Print at 100 % or "actual size", never "fit to page".
+4. Measure one overall size on the sheet with a ruler. When it matches the number beside it, the print is at its true size: lay the real part on it.
+
+What the paper cannot show is how your printer deviates: the plastic shrinks a little and holes come out tighter. The fit test above shows that. More about the drawing in [Files, saving and sharing](chapter:files-and-saving).
 
 ## Checking the print
 

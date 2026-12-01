@@ -1,6 +1,8 @@
 // The polygon triangulation alone (mapbox/earcut), not three: the CAD workers load this file.
 import { Earcut } from "three/src/extras/Earcut.js";
+import { DirectedEdgeTable, EdgeTable } from "@/lib/edgeTable";
 import type { MeshData, Vec3 } from "@/lib/editorMeshCore";
+import { weldFlatScaled, weldScaled } from "@/lib/gridWeld";
 
 /**
  * Which openings are closed on their own: a small one, its rim at most this share of the mesh's
@@ -36,6 +38,10 @@ type MeshHoleCaps = { vertices: Vec3[]; faces: [number, number, number][]; caps:
  */
 export function closeSmallMeshHoles(mesh: MeshData, maxRimShare = HOLE_FILL_MAX_RIM_SHARE): MeshHoleFill {
   const found = meshHoleCaps(mesh, maxRimShare);
+  if (!found || found.open > 0) {
+    const sliver = closeSliverGaps(mesh);
+    if (sliver) return { mesh: { name: mesh.name, vertices: sliver.vertices, faces: [...sliver.faces, ...sliver.caps.flatMap((cap) => cap.faces)] }, closed: sliver.caps.length, open: 0 };
+  }
   if (!found || found.caps.length === 0) return { mesh, closed: 0, open: found?.open ?? 0 };
   return {
     mesh: { name: mesh.name, vertices: found.vertices, faces: [...found.faces, ...found.caps.flatMap((cap) => cap.faces)] },
@@ -57,6 +63,8 @@ export type IndexedMesh = { positions: Float32Array; normals: Float32Array; indi
  */
 export function closeFlatMeshGaps(mesh: IndexedMesh): IndexedMesh {
   if (mesh.triangleCount === 0) return mesh;
+  // Nearly every mesh is whole, and then it comes back as it is: found out on the flat lists, before anything is built.
+  if (everyEdgeTwice(mesh)) return mesh;
   const vertices: Vec3[] = [];
   for (let vertex = 0; vertex < mesh.vertexCount; vertex += 1) {
     vertices.push([mesh.positions[vertex * 3], mesh.positions[vertex * 3 + 1], mesh.positions[vertex * 3 + 2]]);
@@ -66,7 +74,50 @@ export function closeFlatMeshGaps(mesh: IndexedMesh): IndexedMesh {
     faces.push([mesh.indices[triangle * 3], mesh.indices[triangle * 3 + 1], mesh.indices[triangle * 3 + 2]]);
   }
   const found = meshHoleCaps({ name: "", vertices, faces }, 0);
+  if (!found || found.open > 0) {
+    const sliver = closeSliverGaps({ name: "", vertices, faces });
+    if (sliver) {
+      const positions = new Float32Array(sliver.remap.length * 3);
+      for (let corner = 0; corner < sliver.remap.length; corner += 1) positions.set(sliver.vertices[sliver.remap[corner]], corner * 3);
+      const indices = new Uint32Array(sliver.kept.length * 3);
+      for (let face = 0; face < sliver.kept.length; face += 1) indices.set(faces[sliver.kept[face]], face * 3);
+      return withCaps({ ...mesh, positions, indices }, sliver);
+    }
+  }
   if (!found || found.caps.length === 0) return mesh;
+  return withCaps(mesh, found);
+}
+
+/**
+ * Whether every edge of the mesh is used by exactly two triangles, corners welded as `meshHoleCaps` welds them and
+ * triangles with two corners on one point left out as it leaves them out: the case in which it finds nothing to cap
+ * and the mesh is whole. It is asked for every edge preview and every sketch body, and building the corner and face
+ * lists and three text maps to find that out took 0.4 s for 200,000 triangles.
+ */
+function everyEdgeTwice(mesh: IndexedMesh) {
+  const { ids } = weldFlatScaled(mesh.positions, 1e5, mesh.vertexCount);
+  const table = new EdgeTable(mesh.triangleCount * 3);
+  const uses = new Uint8Array(table.capacity);
+  // How many edges are not used twice so far.
+  let odd = 0;
+  for (let triangle = 0; triangle < mesh.triangleCount; triangle += 1) {
+    const a = ids[mesh.indices[triangle * 3]];
+    const b = ids[mesh.indices[triangle * 3 + 1]];
+    const c = ids[mesh.indices[triangle * 3 + 2]];
+    if (a === b || b === c || c === a) continue;
+    for (let corner = 0; corner < 3; corner += 1) {
+      const slot = corner === 0 ? table.slot(a, b) : corner === 1 ? table.slot(b, c) : table.slot(c, a);
+      const count = uses[slot];
+      if (count === 3) continue;
+      uses[slot] = count + 1;
+      odd += count === 1 ? -1 : 1;
+    }
+  }
+  return odd === 0;
+}
+
+/** The kernel's mesh with caps of their own corners added, facing out. */
+function withCaps(mesh: IndexedMesh, found: { vertices: Vec3[]; caps: MeshHoleCap[] }): IndexedMesh {
   const added = found.caps.reduce((sum, cap) => sum + cap.faces.length, 0);
   const positions = new Float32Array(mesh.positions.length + added * 9);
   const normals = new Float32Array(mesh.normals.length + added * 9);
@@ -93,45 +144,311 @@ export function closeFlatMeshGaps(mesh: IndexedMesh): IndexedMesh {
   return { positions, normals, indices, vertexCount: vertex, triangleCount: indices.length / 3 };
 }
 
+/** How wide a sliver gap may be, in mm: far below a printed line, far above the rounding of sizes typed and dragged. */
+const SLIVER_WIDTH = 0.15;
+/** In the plane of this many bad edges, a triangle on them is a stray one of a sliver face and not a wall beside it. */
+const STRAY_RIM_EDGES = 6;
+/** The longest rim a sliver's width is measured on: each of its corners is measured against the other side. */
+const SLIVER_MAX_RIM = 4000;
+
+/**
+ * A mesh whose only trouble are slivers, closed (#2053): where two parts of a group end almost on one another - a tube
+ * 0.015 mm beside the middle of a loft of nearly its size - the exact body has crescent faces a few hundredths of a
+ * millimetre wide between the two edges, and OpenCascade leaves them without triangles, or with stray ones on edges two
+ * walls share already. The stray ones go (a triangle in the plane of a whole rim of bad edges), and each gap left is closed by a strip
+ * between its two sides. Null unless the mesh is whole afterwards, so nothing half repaired is kept.
+ */
+function closeSliverGaps(mesh: MeshData) {
+  // First only strays with all their corners on bad edges; then, as a sliver can also be filled from one side alone, any with a bad edge.
+  const edges = sliverEdges(mesh);
+  return sliverGapsClosed(edges, false) ?? sliverGapsClosed(edges, true);
+}
+
+/**
+ * What both tries read and neither changes: the corners welded, the triangles on them, and every edge of the triangles
+ * with three corners of their own, numbered in the order the triangles first run them. All of it in flat lists: a text
+ * per corner and per edge took most of a second for 200,000 triangles, twice over for the two tries.
+ */
+function sliverEdges(mesh: MeshData) {
+  // Coarser than elsewhere: the edges two faces share come out of a sliver up to a ten-thousandth apart.
+  const { ids: remap, first } = weldScaled(mesh.vertices, 1e4);
+  const vertices = first.map((index) => mesh.vertices[index]);
+  const welds = mesh.faces.map((face): [number, number, number] => [remap[face[0]], remap[face[1]], remap[face[2]]]);
+  const whole: number[] = [];
+  for (let index = 0; index < welds.length; index += 1) {
+    const [a, b, c] = welds[index];
+    if (a !== b && b !== c && c !== a) whole.push(index);
+  }
+  // An edge is looked up as (lower corner, higher corner); `edgeAt` gives its number at its place in the table.
+  const table = new DirectedEdgeTable(whole.length * 3);
+  const edgeAt = new Int32Array(table.capacity);
+  // The numbers of a triangle's three edges: a to b, b to c, c to a.
+  const faceEdges = new Int32Array(welds.length * 3);
+  const low = new Int32Array(whole.length * 3);
+  const high = new Int32Array(whole.length * 3);
+  const uses = new Int32Array(whole.length * 3);
+  let edgeCount = 0;
+  for (const index of whole) {
+    const face = welds[index];
+    for (let corner = 0; corner < 3; corner += 1) {
+      const a = face[corner];
+      const b = face[corner === 2 ? 0 : corner + 1];
+      const slot = a < b ? table.slot(a, b) : table.slot(b, a);
+      if (table.added) {
+        edgeAt[slot] = edgeCount;
+        low[edgeCount] = a < b ? a : b;
+        high[edgeCount] = a < b ? b : a;
+        edgeCount += 1;
+      }
+      const edge = edgeAt[slot];
+      faceEdges[index * 3 + corner] = edge;
+      uses[edge] += 1;
+    }
+  }
+  // The triangles on each edge, in the order they come: those of edge e lie from aroundStart[e] up to aroundStart[e + 1].
+  const aroundStart = new Int32Array(edgeCount + 1);
+  for (let edge = 0; edge < edgeCount; edge += 1) aroundStart[edge + 1] = aroundStart[edge] + uses[edge];
+  const filled = aroundStart.slice(0, edgeCount);
+  const around = new Int32Array(aroundStart[edgeCount]);
+  for (const index of whole) {
+    for (let corner = 0; corner < 3; corner += 1) {
+      const edge = faceEdges[index * 3 + corner];
+      around[filled[edge]] = index;
+      filled[edge] += 1;
+    }
+  }
+  return { vertices, remap, welds, whole, table, edgeAt, faceEdges, low, high, uses, edgeCount, aroundStart, around };
+}
+
+function sliverGapsClosed(shared: ReturnType<typeof sliverEdges>, anyCorner: boolean): (MeshHoleCaps & { kept: number[]; remap: Int32Array }) | null {
+  const { vertices, remap, welds, whole, table, edgeAt, faceEdges, low, high, edgeCount, aroundStart, around } = shared;
+  // How many triangles still use each edge: the one list a try changes, so each try has its own.
+  const uses = shared.uses.slice(0, edgeCount);
+
+  // The stray triangles, round by round: taking one away bares the next. What was bad in an earlier round counts on:
+  // a stray one's corner is whole again once its neighbour is gone.
+  const gone = new Set<number>();
+  const beside = new Set<number>();
+  const bad = new Set<number>();
+  const badEdges: [number, number][] = [];
+  const seen = new Uint8Array(edgeCount);
+  const noteBad = (edge: number) => {
+    if (seen[edge]) return;
+    seen[edge] = 1;
+    const a = low[edge];
+    const b = high[edge];
+    badEdges.push([a, b]);
+    bad.add(a).add(b);
+    for (let at = aroundStart[edge]; at < aroundStart[edge + 1]; at += 1) beside.add(around[at]);
+  };
+  for (let edge = 0; edge < edgeCount; edge += 1) if (uses[edge] !== 2) noteBad(edge);
+  const asked = new Set<number>();
+  const isStray = (index: number) => {
+    const [a, b, c] = welds[index];
+    if (!anyCorner && (!bad.has(a) || !bad.has(b) || !bad.has(c))) return false;
+    if (uses[faceEdges[index * 3]] === 2 && uses[faceEdges[index * 3 + 1]] === 2 && uses[faceEdges[index * 3 + 2]] === 2) return false;
+    // Its plane is asked once: a round adds only a few bad edges.
+    if (asked.has(index)) return false;
+    asked.add(index);
+    const [from, to, third] = [vertices[a], vertices[b], vertices[c]];
+    const normal = cross(from, to, third);
+    const length = Math.hypot(...normal);
+    // A triangle without any width lies in no plane of its own.
+    if (length <= Math.max(apart(from, to), apart(to, third), apart(third, from)) * 1e-3) return true;
+    const off = ([x, y, z]: Vec3) => Math.abs((x - from[0]) * normal[0] + (y - from[1]) * normal[1] + (z - from[2]) * normal[2]) / length;
+    // A wall beside the sliver has only an edge or two of it in its plane.
+    let inPlane = 0;
+    for (const [start, end] of badEdges) if (off(vertices[start]) <= 1e-3 && off(vertices[end]) <= 1e-3 && (inPlane += 1) >= STRAY_RIM_EDGES) return true;
+    return false;
+  };
+  for (;;) {
+    if (badEdges.length === 0 || badEdges.length > SLIVER_MAX_RIM) return null;
+    const stray = [...beside].filter(isStray);
+    if (stray.length === 0) break;
+    for (const index of stray) {
+      gone.add(index);
+      beside.delete(index);
+      for (let corner = 0; corner < 3; corner += 1) uses[faceEdges[index * 3 + corner]] -= 1;
+    }
+    for (const index of stray) for (let corner = 0; corner < 3; corner += 1) {
+      const edge = faceEdges[index * 3 + corner];
+      if (uses[edge] !== 0 && uses[edge] !== 2) noteBad(edge);
+    }
+    for (const index of gone) beside.delete(index);
+  }
+  const kept = whole.filter((index) => !gone.has(index));
+
+  // Each open edge as its triangle runs it; at a tip two crescents meet in, a corner has two ways on.
+  const next = new Map<number, number[]>();
+  const arriving = new Map<number, number>();
+  for (let edge = 0; edge < edgeCount; edge += 1) if (uses[edge] > 2) return null;
+  for (const index of kept) {
+    const face = welds[index];
+    for (let corner = 0; corner < 3; corner += 1) {
+      if (uses[faceEdges[index * 3 + corner]] !== 1) continue;
+      const from = face[corner];
+      const to = face[corner === 2 ? 0 : corner + 1];
+      next.set(from, [...(next.get(from) ?? []), to]);
+      arriving.set(to, (arriving.get(to) ?? 0) + 1);
+    }
+  }
+  for (const [corner, ways] of next) if (arriving.get(corner) !== ways.length) return null;
+
+  const caps: MeshHoleCap[] = [];
+  for (const start of [...next.keys()]) {
+    const path: number[] = [start];
+    for (;;) {
+      const current = path[path.length - 1];
+      const ways = next.get(current);
+      if (!ways?.length) {
+        if (path.length === 1) break;
+        return null;
+      }
+      // At a tip the way that turns back sharpest: round the same crescent, not on into the next one.
+      const before = path.length > 1 ? vertices[path[path.length - 2]] : null;
+      if (before && ways.length > 1) ways.sort((a, b) => turn(before, vertices[current], vertices[a]) - turn(before, vertices[current], vertices[b]));
+      const to = ways.shift()!;
+      const at = path.indexOf(to);
+      if (at < 0) {
+        path.push(to);
+        continue;
+      }
+      // Round one gap: it ends here, and the path goes on from the corner it closed at.
+      const rim = path.slice(at);
+      path.length = at + 1;
+      const cap = stripCap(rim, vertices);
+      if (!cap) return null;
+      caps.push(cap);
+    }
+  }
+  // Whole afterwards: every edge of the triangles kept and of the caps is used twice. `uses` holds the kept ones' count
+  // (none for an edge all of whose triangles went); the caps' edges come on top, new ones counted on their own, as the
+  // table is the other try's too and takes nothing in.
+  const fresh = new Map<number, number>();
+  for (const cap of caps) {
+    for (const [a, b, c] of cap.faces) {
+      for (const [from, to] of [[a, b], [b, c], [c, a]] as const) {
+        const slot = from < to ? table.find(from, to) : table.find(to, from);
+        if (slot >= 0) uses[edgeAt[slot]] += 1;
+        else {
+          const key = from < to ? from * vertices.length + to : to * vertices.length + from;
+          fresh.set(key, (fresh.get(key) ?? 0) + 1);
+        }
+      }
+    }
+  }
+  for (let edge = 0; edge < edgeCount; edge += 1) if (uses[edge] !== 0 && uses[edge] !== 2) return null;
+  for (const count of fresh.values()) if (count !== 2) return null;
+  return { vertices, faces: kept.map((index) => welds[index]), caps, open: 0, kept, remap };
+}
+
+/** Which way a path goes on at `at`: -1 straight back, 1 straight on. */
+function turn(before: Vec3, at: Vec3, after: Vec3) {
+  const [ux, uy, uz] = [at[0] - before[0], at[1] - before[1], at[2] - before[2]];
+  const [vx, vy, vz] = [after[0] - at[0], after[1] - at[1], after[2] - at[2]];
+  return (ux * vx + uy * vy + uz * vz) / (Math.hypot(ux, uy, uz) * Math.hypot(vx, vy, vz) || 1);
+}
+
+/**
+ * The strip between the two sides of a long thin rim, from tip to tip; null for a rim wider than a sliver. It uses every
+ * edge of the rim once whatever the two sides do: where their straight pieces cross, it only overlaps itself.
+ */
+function stripCap(rim: number[], vertices: Vec3[]): MeshHoleCap | null {
+  const count = rim.length;
+  if (count < 3 || count > SLIVER_MAX_RIM) return null;
+  // The tips: the two corners where the rim turns back sharpest.
+  const turns = rim.map((corner, i) => ({ i, back: turn(vertices[rim[(i + count - 1) % count]], vertices[corner], vertices[rim[(i + 1) % count]]) })).sort((a, b) => a.back - b.back);
+  const [first, second] = [turns[0].i, turns[1].i].sort((a, b) => a - b);
+  // Both sides from the first tip to the second: the one the rim runs, and the one it comes back on.
+  const side = rim.slice(first, second + 1);
+  const back = [...rim.slice(second), ...rim.slice(0, first + 1)].reverse();
+  const near = (corner: number, line: number[]) => line.some((from, i) => i + 1 < line.length && pointToSegment(vertices[corner], vertices[from], vertices[line[i + 1]]) <= SLIVER_WIDTH);
+  if (!side.every((corner) => near(corner, back)) || !back.every((corner) => near(corner, side))) return null;
+  const faces: [number, number, number][] = [];
+  const normal: Vec3 = [0, 0, 0];
+  let i = 0;
+  let j = 0;
+  while (i + 1 < side.length || j + 1 < back.length) {
+    const alongSide = j + 1 >= back.length || (i + 1 < side.length && apart(vertices[side[i + 1]], vertices[back[j]]) <= apart(vertices[side[i]], vertices[back[j + 1]]));
+    // The cap runs the rim's edges the other way round.
+    const face: [number, number, number] = alongSide ? [side[i + 1], side[i], back[j]] : [back[j], back[j + 1], side[i]];
+    if (alongSide) i += 1;
+    else j += 1;
+    if (new Set(face).size < 3) continue;
+    faces.push(face);
+    const [a, b, c] = face.map((corner) => vertices[corner]);
+    cross(a, b, c).forEach((value, axis) => { normal[axis] -= value; });
+  }
+  return { faces, normal: Math.hypot(...normal) > 0 ? normal : [0, 0, 1] };
+}
+
+function apart(a: Vec3, b: Vec3) {
+  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+}
+
+function cross(from: Vec3, to: Vec3, third: Vec3): Vec3 {
+  const [ux, uy, uz] = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+  const [vx, vy, vz] = [third[0] - from[0], third[1] - from[1], third[2] - from[2]];
+  return [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+}
+
+function pointToSegment(point: Vec3, from: Vec3, to: Vec3) {
+  const [dx, dy, dz] = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+  const t = Math.max(0, Math.min(1, ((point[0] - from[0]) * dx + (point[1] - from[1]) * dy + (point[2] - from[2]) * dz) / (dx * dx + dy * dy + dz * dz || 1)));
+  return Math.hypot(point[0] - from[0] - t * dx, point[1] - from[1] - t * dy, point[2] - from[2] - t * dz);
+}
+
 /** The caps of a mesh's openings, or null for a mesh with an edge three or more triangles share. */
 function meshHoleCaps(mesh: MeshData, maxRimShare: number): MeshHoleCaps | null {
   if (mesh.faces.length === 0) return { vertices: [], faces: [], caps: [], open: 0 };
 
-  const vertices: Vec3[] = [];
-  const welded = new Map<string, number>();
-  const remap = mesh.vertices.map(([x, y, z]) => {
-    const key = `${Math.round(x * 1e5)},${Math.round(y * 1e5)},${Math.round(z * 1e5)}`;
-    let index = welded.get(key);
-    if (index === undefined) {
-      index = vertices.length;
-      welded.set(key, index);
-      vertices.push([x, y, z]);
-    }
-    return index;
+  // Corners on one point of a hundred-thousandth's grid are one corner, the first of them. In flat lists, as the
+  // edges below: a text per corner and per edge took a third of a second for 200,000 triangles.
+  const { ids: remap, first } = weldScaled(mesh.vertices, 1e5);
+  const vertices: Vec3[] = first.map((index) => {
+    const [x, y, z] = mesh.vertices[index];
+    return [x, y, z];
   });
 
   const faces: [number, number, number][] = [];
-  // Every edge as "low,high" with how often it is used, and the direction a triangle runs along it.
-  const uses = new Map<string, number>();
-  const direction = new Map<string, [number, number]>();
+  // Every edge, numbered in the order the triangles first run it, with how often it is used (3 stands for more as
+  // well) and the direction the last triangle runs along it.
+  const table = new EdgeTable(mesh.faces.length * 3);
+  const edgeAt = new Int32Array(table.capacity);
+  const uses = new Uint8Array(mesh.faces.length * 3);
+  const runFrom = new Int32Array(mesh.faces.length * 3);
+  const runTo = new Int32Array(mesh.faces.length * 3);
+  let edgeCount = 0;
   for (const face of mesh.faces) {
-    const [a, b, c] = face.map((index) => remap[index]) as [number, number, number];
+    const a = remap[face[0]];
+    const b = remap[face[1]];
+    const c = remap[face[2]];
     if (a === b || b === c || c === a) continue;
     faces.push([a, b, c]);
-    for (const [from, to] of [[a, b], [b, c], [c, a]] as const) {
-      const key = from < to ? `${from},${to}` : `${to},${from}`;
-      uses.set(key, (uses.get(key) ?? 0) + 1);
-      direction.set(key, [from, to]);
+    for (let corner = 0; corner < 3; corner += 1) {
+      const from = corner === 0 ? a : corner === 1 ? b : c;
+      const to = corner === 0 ? b : corner === 1 ? c : a;
+      const slot = table.slot(from, to);
+      if (table.added) {
+        edgeAt[slot] = edgeCount;
+        edgeCount += 1;
+      }
+      const edge = edgeAt[slot];
+      if (uses[edge] < 3) uses[edge] += 1;
+      runFrom[edge] = from;
+      runTo[edge] = to;
     }
   }
 
   // Each open edge as its triangle runs it: from -> to.
   const next = new Map<number, number[]>();
   let openEdges = 0;
-  for (const [key, count] of uses) {
+  for (let edge = 0; edge < edgeCount; edge += 1) {
+    const count = uses[edge];
     if (count > 2) return null;
     if (count !== 1) continue;
-    const [from, to] = direction.get(key)!;
+    const from = runFrom[edge];
+    const to = runTo[edge];
     const list = next.get(from);
     if (list) list.push(to);
     else next.set(from, [to]);
@@ -190,7 +507,10 @@ function meshHoleCaps(mesh: MeshData, maxRimShare: number): MeshHoleCaps | null 
     });
     const normalLength = Math.hypot(normal[0], normal[1], normal[2]);
     if (normalLength === 0) { open += 1; continue; }
-    const warp = Math.max(...points.map(([x, y, z]) => Math.abs((x - centre[0]) * normal[0] + (y - centre[1]) * normal[1] + (z - centre[2]) * normal[2]))) / normalLength;
+    // The farthest any corner lies off the plane; in a loop, as a rim of a hundred thousand corners is too many to hand to one Math.max.
+    let farthest = -Infinity;
+    for (const [x, y, z] of points) farthest = Math.max(farthest, Math.abs((x - centre[0]) * normal[0] + (y - centre[1]) * normal[1] + (z - centre[2]) * normal[2]));
+    const warp = farthest / normalLength;
     const flat = warp <= HOLE_FILL_MAX_WARP * (length / (2 * Math.PI));
     if (length > maxRim && !flat) { open += 1; continue; }
     // The triangles beside the rim run it forwards, so the cap runs it backwards: every fan triangle faces against the rim's normal.

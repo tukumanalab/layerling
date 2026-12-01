@@ -46,7 +46,7 @@ Et par tommelfingerregler for retning:
 
 I menuen ved siden af øjet ({{ui:editor.group.visibility}}) slår **Vis overhæng** overhængene til. Hver flade der peger nedad stejlere end 45° skraveres så rød og hvid - det er der printeren ville have brug for støtte. Hvad der hviler på pladen forbliver klart. Så ser du mens du designer om en kugle, en bue eller et vandret hul printer uden støtte; [dråbehullet](chapter:threads-and-mechanics) er lavet netop til det. Vend delen eller læg den på en anden flade med {{ui:editor.tool.layFlat}}, og skraveringen følger med det samme.
 
-Hvor stejlt din printer klarer sættes i indstillingerne under {{ui:workspace.appearance}}: fra 30° (forsigtig) til 70° (for printere med god delkøling). En flade der hviler på en anden form markeres stadig - layerling kigger kun på selve fladen.
+Hvor stejlt din printer klarer sættes i indstillingerne under {{ui:workspace.appearance}}: fra 30° (forsigtig) til 70° (for printere med god delkøling). En flade, der ligger inde i en anden form eller hviler på den, kan stadig være skraveret, men den tæller ikke med i tallene under visningen eller i printtjekket: den printes som det indre af den anden form.
 
 ## Støtteribber til en skrå del
 
@@ -78,6 +78,17 @@ Print den, som den ligger, og stik så stiften med fasen forrest ind i hullerne,
 Med flere printere vælger du først den, du printer på, under {{ui:workspace.printer}}: hver printer har sit eget spillerum, og nye brug starter fra spillerummet for den printer, designet er sat til. En printer uden sit eget bruger spillerummet, der blev sat, mens ingen printer var valgt.
 
 Fra da af starter nye anvendelser med spillerummet i stedet for den indbyggede værdi: {{ui:lid.gap}} og {{ui:lid.hingePinPlay}} i værktøjet {{ui:editor.tool.lid}}, spillerummet for en ny {{ui:shape.dovetail}} og {{ui:shape.snapFit}}, {{ui:prop.clearance}} for en ny møtrik eller et nyt gevindhul – det dobbelte spillerum, da det er pladsen over hele diameteren – og {{ui:clearance.threshold}} i {{ui:editor.tool.clearance}}. Det samme gælder {{ui:split.connectorClearance}} for dyvler, tappe og svalehaler i {{ui:editor.tool.split}}. Så længe et sådant felt stadig har den værdi, siger "{{ui:printerPlay.fromFitTest}}" ved siden af, hvor tallet kommer fra. Et hængsel, der printes i ét stykke, og leddene fra værktøjet {{ui:editor.tool.flexi}} beholder deres 0,4 mm: printet i ét stykke skal deres spalter også holdes åbne mellem lagene, og det måler en stift, der er printet for sig, ikke. Plads til at presse en magnet eller en Gridfinity-nøgle i og plads til et købt stik eller print beholder også deres egne værdier. Legemer, der allerede er i et design, ændrer sig aldrig, og det gør et design, du åbner, heller ikke.
+
+## Kontrollér målene på papir
+
+En del, der skal passe til noget - en ventilator, et printkort, et hulmønster - kontrolleres hurtigt på papir, før du printer den i 3D. Et ark papir tager sekunder; et prøveprint koster tid og filament, og passer et mål ikke, skal det printes igen.
+
+1. Vælg delen, klik på {{ui:editor.export}}, og vælg formatet **2D** og derefter PDF.
+2. Vælg under {{ui:export.drawing.paper}} papiret i din printer, A4, A3, US Letter eller US Tabloid. En større tegning fordeles på flere sider.
+3. Print i 100 % eller "faktisk størrelse", aldrig "tilpas til side".
+4. Mål et samlet mål på arket med en lineal. Passer det med tallet ved siden af, er udskriften i sand størrelse: læg den rigtige del på.
+
+Papiret viser ikke, hvordan din 3D-printer afviger: plasten krymper lidt, og huller bliver snævrere. Det viser pasningstesten ovenfor. Mere om tegningen i [Filer, lagring og deling](chapter:files-and-saving).
 
 ## Tjek printet
 

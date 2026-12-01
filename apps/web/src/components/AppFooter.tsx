@@ -3,10 +3,11 @@
 import { Heart, Sparkles } from "lucide-react";
 import { withBasePath } from "@/lib/basePath";
 import { useEffect, useState, type ReactNode } from "react";
+import { guideHref } from "@/lib/guideLinks";
 import { LANGUAGE_INFO, t, type Language } from "@/lib/i18n";
 import { useLanguage } from "@/lib/useLanguage";
 import { useSimpleMode } from "@/lib/useSimpleMode";
-import { SOURCE_CODE_URL, releaseNotesUrl, type AppUpdateInfo } from "@/lib/appUpdate";
+import { SOURCE_CODE_URL, releaseNotesUrl, runsOnThisComputer, type AppUpdateInfo } from "@/lib/appUpdate";
 import { useAppUpdate } from "@/lib/useAppUpdate";
 import { SHOW_WHATS_NEW_EVENT } from "@/lib/useWhatsNew";
 import { InstallAppHint } from "@/components/InstallAppHint";
@@ -32,6 +33,9 @@ function communityUrl(language: Language) {
 
 /** The Layerling User Group on Facebook, for every language: many users meet there, not everyone is on GitHub. */
 export const FACEBOOK_GROUP_URL = "https://www.facebook.com/groups/1652302960025098/";
+
+/** NEXT_PUBLIC_COMMUNITY_LINKS=off: whoever runs an installation can leave out the forum and Facebook links. */
+const COMMUNITY_LINKS_OFF = process.env.NEXT_PUBLIC_COMMUNITY_LINKS?.trim().toLowerCase() === "off";
 
 // Whoever operates a layerling installation may be required to publish a legal
 // notice - in Germany every business site needs an Impressum. The pages differ
@@ -87,10 +91,6 @@ function joinWithDots(items: ReactNode[]) {
     );
 }
 
-// The anchor of the Windows quickstart section, which also explains updating.
-function updateStepsUrl(language: Language) {
-  return `${readmeUrl(language)}#${LANGUAGE_INFO[language].quickstartAnchor}`;
-}
 
 /**
  * Dieselbe Zeile auf der Startseite und unter dem Arbeitsbereich. Im Editor
@@ -125,7 +125,7 @@ export function AppFooter({
   // exported page cannot know where it will be opened.
   const [runsLocally, setRunsLocally] = useState(false);
   useEffect(() => {
-    setRunsLocally(["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname));
+    setRunsLocally(runsOnThisComputer());
   }, []);
 
   // The footer is all links out of the program: the project, the forum, the release notes, the support page (#695).
@@ -179,13 +179,21 @@ export function AppFooter({
           <a href={withBasePath(t("welcome.guideUrl"))} target="_blank" rel="noreferrer" key="guide">
             {t("dashboard.userGuide")}
           </a>,
-          <a href={communityUrl(language)} target="_blank" rel="noreferrer" key="community">
-            {t("dashboard.forum")}
+          // The frequent questions, between the guide and the places to ask: most of what is asked there is answered here.
+          <a href={guideHref(language, "faq")} target="_blank" rel="noreferrer" key="faq">
+            {t("dashboard.faq")}
           </a>,
+          COMMUNITY_LINKS_OFF ? null : (
+            <a href={communityUrl(language)} target="_blank" rel="noreferrer" key="community">
+              {t("dashboard.forum")}
+            </a>
+          ),
           // Short names keep both halves of the footer on one line: the longer wording is the tooltip.
-          <a href={FACEBOOK_GROUP_URL} target="_blank" rel="noreferrer" key="facebook" title={t("dashboard.facebookGroup")}>
-            Facebook
-          </a>,
+          COMMUNITY_LINKS_OFF ? null : (
+            <a href={FACEBOOK_GROUP_URL} target="_blank" rel="noreferrer" key="facebook" title={t("dashboard.facebookGroup")}>
+              Facebook
+            </a>
+          ),
           // Ein Link in Knopfrolle: so traegt er die Farben der Fusszeile in
           // jedem Thema, und die Werkzeugleiste wird nicht breiter.
           onBugReport ? (
@@ -232,7 +240,7 @@ export function AppFooter({
           update ? (
             <a
               className="dashboard-legal-update"
-              href={runsLocally ? updateStepsUrl(language) : update.releaseUrl}
+              href={runsLocally ? guideHref(language, undefined, "faqOwnCopyUpdates") : update.releaseUrl}
               target="_blank"
               rel="noreferrer"
               key="update-available"

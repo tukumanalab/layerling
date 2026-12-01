@@ -16,7 +16,7 @@
  * (Čeština, Dansk, Deutsch, Français, ...); then the others, by the name in their own script.
  * A new language goes in at its place, not at the end.
  */
-export const LANGUAGES = ["en", "cs", "da", "de", "es", "fr", "it", "hu", "nl", "pl", "pt-pt", "pt-br", "sl", "sv", "tr", "ru", "ar", "ja", "zh-cn", "zh-tw"] as const;
+export const LANGUAGES = ["en", "ms", "cs", "da", "de", "es", "fr", "it", "hu", "nl", "pl", "pt-pt", "pt-br", "sl", "sv", "tr", "ru", "he", "ar", "ja", "zh-cn", "zh-tw"] as const;
 export type Language = (typeof LANGUAGES)[number];
 export const DEFAULT_LANGUAGE: Language = "en";
 
@@ -172,6 +172,43 @@ export const LANGUAGE_INFO: Readonly<Record<Language, LanguageInfo>> = {
       printButton: "Print",
     },
   },
+  ms: {
+    name: "Bahasa Melayu",
+    htmlLang: "ms",
+    numberLocale: "ms-MY",
+    quotes: ["“", "”"],
+    guideDir: "guide-ms",
+    communityUrl: GITHUB_DISCUSSIONS,
+    readme: "README.md",
+    quickstartAnchor: "windows-quickstart",
+    legal: { imprint: "Imprint", privacy: "Privacy Policy" },
+    keyNames: { RightClick: "Klik kanan", MiddleClick: "Klik tengah" },
+    asciiUmlauts: false,
+    complete: false,
+    guide: {
+      site: "Panduan pengguna layerling",
+      home: "Panduan pengguna",
+      openEditor: "Buka editor",
+      backToEditor: "Kembali ke editor",
+      editorElsewhere: "Editor sudah dibuka dalam tab lain - sila beralih ke tab tersebut.",
+      chapters: "Bab",
+      onThisPage: "Pada halaman ini",
+      previous: "Bab sebelumnya",
+      next: "Bab seterusnya",
+      overviewLead: "Semua yang boleh dilakukan oleh layerling, langkah demi langkah.",
+      sourceNote: "Panduan ini dikemas kini bersama program. Jika ada yang hilang atau salah, maklumkan kepada kami dalam",
+      forum: "perbincangan",
+      notTranslated: "Bab ini belum diterjemahkan ke dalam bahasa anda. Teks Bahasa Inggeris dipaparkan.",
+      languageMenu: "Bahasa",
+      search: "Cari dalam panduan",
+      searchNothing: "Tiada padanan ditemui.",
+      printAll: "Seluruh panduan, untuk dicetak",
+      printAllTitle: "Seluruh panduan pada satu halaman",
+      printAllLead: "Semua bab satu demi satu, untuk dicetak atau disimpan sebagai PDF: tekan Ctrl+P dan matikan \"Pengepala dan pengaki\" dalam tetapan cetakan. Untuk mencetak sebahagian sahaja, pilih nombor halamannya di situ.",
+      printContents: "Kandungan",
+      printButton: "Cetak",
+    },
+  },
   de: {
     name: "Deutsch",
     htmlLang: "de",
@@ -182,7 +219,7 @@ export const LANGUAGE_INFO: Readonly<Record<Language, LanguageInfo>> = {
     readme: "README.de.md",
     quickstartAnchor: "schnellstart-unter-windows",
     legal: { imprint: "Impressum", privacy: "Datenschutz" },
-    keyNames: { Ctrl: "Strg", Shift: "Umschalt", Delete: "Entf", Backspace: "Rücktaste", Home: "Pos1", Click: "Klick", RightClick: "Rechtsklick", MiddleClick: "Mittelklick", Drag: "Ziehen" },
+    keyNames: { Ctrl: "Strg", Shift: "Umschalt", Delete: "Entf", Backspace: "Rücktaste", Home: "Pos1", End: "Ende", Click: "Klick", RightClick: "Rechtsklick", MiddleClick: "Mittelklick", Drag: "Ziehen" },
     asciiUmlauts: true,
     complete: true,
     guide: {
@@ -762,6 +799,46 @@ export const LANGUAGE_INFO: Readonly<Record<Language, LanguageInfo>> = {
       printButton: "Stampa",
     },
   }, 
+  // Hebrew: modern Israeli Hebrew, with the 3D-printing and CAD words Israeli makers use. Buttons
+  // are in the infinitive, the way Hebrew software speaks; the layout is not mirrored, as with Arabic.
+  he: {
+    name: "עברית",
+    htmlLang: "he",
+    // he-IL: Western digits and a decimal point, as measurements are typed in a CAD program.
+    numberLocale: "he-IL",
+    quotes: ["«", "»"],
+    guideDir: "madrich",
+    communityUrl: GITHUB_DISCUSSIONS,
+    readme: "README.md",
+    quickstartAnchor: "windows-quickstart",
+    legal: { imprint: "פרטי המפעיל", privacy: "מדיניות פרטיות" },
+    keyNames: { Click: "לחיצה", RightClick: "לחיצה ימנית", MiddleClick: "לחיצה אמצעית", Drag: "גרירה" },
+    asciiUmlauts: false,
+    complete: false,
+    guide: {
+      site: "מדריך המשתמש של layerling",
+      home: "מדריך למשתמש",
+      openEditor: "פתיחת העורך",
+      backToEditor: "חזרה לעורך",
+      editorElsewhere: "העורך כבר פתוח בכרטיסייה אחרת - פשוט לעבור אליה.",
+      chapters: "פרקים",
+      onThisPage: "בעמוד זה",
+      previous: "הפרק הקודם",
+      next: "הפרק הבא",
+      overviewLead: "כל מה ש-layerling יודע לעשות, צעד אחר צעד. התמונות צולמו מהתוכנה בזמן ריצה ומתחדשות בכל גרסה.",
+      sourceNote: "המדריך גדל יחד עם התוכנה. אם משהו חסר או שגוי, ספרו לנו ב",
+      forum: "דיונים",
+      notTranslated: "פרק זה עדיין לא תורגם לשפה שלך. הטקסט האנגלי מופיע להלן.",
+      languageMenu: "שפה",
+      search: "חיפוש במדריך",
+      searchNothing: "לא נמצא דבר.",
+      printAll: "המדריך המלא להדפסה",
+      printAllTitle: "המדריך המלא בעמוד אחד",
+      printAllLead: "כל הפרקים ברצף, להדפסה או לשמירה כ-PDF: יש ללחוץ Ctrl+P ולבטל את \"כותרות עליונות ותחתונות\" בהגדרות ההדפסה. להדפסת חלק בלבד, יש לבחור שם את מספרי העמודים.",
+      printContents: "תוכן העניינים",
+      printButton: "הדפסה",
+    },
+  },
   // Arabic (Modern Standard Arabic): in progress, not complete. The interface is not mirrored for
   // right-to-left yet; the sentences come first, the layout is a separate change.
   ar: {

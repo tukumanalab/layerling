@@ -70,6 +70,8 @@ import {
   gridfinityLipChamfer,
   gridfinityListPatch,
   gridfinityMaxUnits,
+  gridfinityBedReach,
+  gridfinityTrayMax,
   gridfinityOpenFits,
   gridfinityOpening,
   gridfinityOpeningCornerSize,
@@ -90,11 +92,14 @@ import {
   gridfinityOutlineToPlate,
   gridfinityPlateFlat,
   gridfinityPlatePieceKeys,
+  gridfinityPlatePieceClips,
+  gridfinityPlateSplitsWithClips,
   gridfinityPlatePieces,
   gridfinityPlateSplit,
   gridfinityPlateToWorld,
   gridfinityPadding,
   gridfinityPaddingPatch,
+  gridfinityPaddingToSidePatch,
   gridfinityPlan,
   gridfinityScoopFits,
   gridfinityScoopMaxRadius,
@@ -104,6 +109,15 @@ import {
   gridfinitySceneWithKeys,
   gridfinitySceneWithPieces,
   gridfinityShapePatch,
+  GRIDFINITY_CLIP_HEIGHT,
+  GRIDFINITY_CLIP_LENGTH,
+  gridfinityClipCount,
+  gridfinityClipCuts,
+  gridfinityClipOutline,
+  gridfinityClipProfile,
+  gridfinityClips,
+  gridfinitySceneWithClips,
+  gridfinityPlateCuts,
   gridfinitySwallowtailClearance,
   gridfinitySwallowtailKeyCount,
   gridfinitySwallowtailKeyOutline,
@@ -226,9 +240,9 @@ describe("gridfinity sizes", () => {
     expect(gridfinityUnits(bin({ width: 125.5, depth: 125.5, height: 42, gridfinityLip: false }))).toEqual({ x: 3, z: 3, y: 6 });
   });
 
-  it("snaps a dragged size to whole units and keeps them between 1 and 6 across", () => {
+  it("snaps a dragged size to whole units and keeps them between 1 and 12 across, the most any bed is offered (#1917)", () => {
     expect(gridfinityFootprintPatch(bin({ width: 100, depth: 30, height: 30 }))).toEqual({ width: 83.5, depth: 41.5, height: 28 + GRIDFINITY_LIP_HEIGHT });
-    expect(gridfinityFootprintPatch(bin({ width: 1000, depth: 1, height: 1 }))).toEqual({ width: 251.5, depth: 41.5, height: 7 + GRIDFINITY_LIP_HEIGHT });
+    expect(gridfinityFootprintPatch(bin({ width: 1000, depth: 1, height: 1 }))).toEqual({ width: 503.5, depth: 41.5, height: 7 + GRIDFINITY_LIP_HEIGHT });
     expect(gridfinityFootprintPatch(plate({ width: 130, depth: 40, height: 20 }))).toEqual({ width: 126, depth: 42, height: 5 });
   });
 
@@ -243,7 +257,8 @@ describe("gridfinity sizes", () => {
     expect(gridfinityShapePatch(bin(), { type: "baseplate" })).toMatchObject({ gridfinityType: "baseplate", width: 84, depth: 42, height: 5 });
     // A baseplate has no height units; turned into a bin it gets the default three.
     expect(gridfinityShapePatch(plate(), { type: "bin" })).toMatchObject({ gridfinityType: "bin", width: 83.5, depth: 41.5, height: 21 + GRIDFINITY_LIP_HEIGHT });
-    expect(gridfinityShapePatch(bin(), { x: 9, y: 0 })).toMatchObject({ width: 251.5, height: 7 + GRIDFINITY_LIP_HEIGHT });
+    expect(gridfinityShapePatch(bin(), { x: 9, y: 0 })).toMatchObject({ width: 377.5, height: 7 + GRIDFINITY_LIP_HEIGHT });
+    expect(gridfinityShapePatch(bin(), { x: 13 })).toMatchObject({ width: 503.5 });
   });
 
   it("keeps the height units when only the lip is switched", () => {
@@ -1004,20 +1019,20 @@ describe("gridfinity half-size grid", () => {
     expect(gridfinityPlan(plate({ gridfinityHalfGrid: true })).size).toEqual({ width: 84, depth: 42, height: 5 });
   });
 
-  it("counts cells of 21 mm, a bin 0.5 mm smaller, up to 12 of them: the 251.5 mm of 6 whole units", () => {
+  it("counts cells of 21 mm, a bin 0.5 mm smaller, up to 24 of them: the 503.5 mm of 12 whole units (#1917)", () => {
     expect(gridfinityPlan(half({ width: 20.5, depth: 62.5 })).size).toEqual({ width: 20.5, depth: 62.5, height: 25.4 });
     expect(gridfinityUnits(half({ width: 20.5, depth: 62.5 }))).toEqual({ x: 1, z: 3, y: 3 });
-    expect(gridfinityUnits(half({ width: 1000, depth: 1 }))).toMatchObject({ x: 12, z: 1 });
-    expect(gridfinityFootprintPatch(half({ width: 1000, depth: 1 }))).toMatchObject({ width: 251.5, depth: 20.5 });
+    expect(gridfinityUnits(half({ width: 1000, depth: 1 }))).toMatchObject({ x: 24, z: 1 });
+    expect(gridfinityFootprintPatch(half({ width: 1000, depth: 1 }))).toMatchObject({ width: 503.5, depth: 20.5 });
     // A drag snaps to 21 mm cells: 30 mm is 1.45 cells, 33 mm 1.6.
     expect(gridfinityFootprintPatch(half({ width: 30, depth: 33 }))).toMatchObject({ width: 20.5, depth: 41.5 });
   });
 
   it("keeps the outline when switched on, and rounds to whole units when switched off", () => {
-    // 2 x 1 whole units are 4 x 2 half units of the same 83.5 x 41.5; 6 x 6 are 12 x 12, and 12 is as many as there can be.
+    // 2 x 1 whole units are 4 x 2 half units of the same 83.5 x 41.5; 6 x 6 are 12 x 12.
     expect(gridfinityShapePatch(bin(), { halfGrid: true })).toMatchObject({ gridfinityHalfGrid: true, width: 83.5, depth: 41.5 });
     expect(gridfinityShapePatch(bin({ width: 251.5, depth: 251.5 }), { halfGrid: true })).toMatchObject({ width: 251.5, depth: 251.5 });
-    expect(gridfinityShapePatch(half(), { x: 12, z: 13 })).toMatchObject({ width: 251.5, depth: 251.5 });
+    expect(gridfinityShapePatch(half(), { x: 12, z: 13 })).toMatchObject({ width: 251.5, depth: 272.5 });
     // 3 half units (62.5) round to 2 whole ones, 1 half unit to 1.
     expect(gridfinityShapePatch(half({ width: 62.5, depth: 20.5 }), { halfGrid: false })).toMatchObject({ gridfinityHalfGrid: false, width: 83.5, depth: 41.5 });
     // A half bin turned into a baseplate keeps its outline in whole units, and back again; an odd count is read as the
@@ -2592,6 +2607,41 @@ describe("gridfinity baseplate padding", { timeout: 60_000 }, () => {
     expect(gridfinityPaddingPatch(six, { left: 0.004, right: 14.237 })).toEqual({ gridfinityPaddingLeft: 0, gridfinityPaddingRight: 14.24, width: 266.24, depth: 42 });
   });
 
+  it("moves the padding of one direction to one side in one patch, keeping the plate's size (Discussion #2078)", () => {
+    // A drawer 230 mm deep gave 5 units and 9.75 mm at the back and the front: 19.5 mm in all, the plate 229.5 deep.
+    const even = padded(6, 5, 9.75, 9.75, 0, 0);
+    expect(gridfinityPaddingToSidePatch(even, "front")).toEqual({ gridfinityPaddingFront: 19.5, gridfinityPaddingBack: 0, width: 252, depth: 229.5 });
+    expect(gridfinityPaddingToSidePatch(even, "back")).toEqual({ gridfinityPaddingBack: 19.5, gridfinityPaddingFront: 0, width: 252, depth: 229.5 });
+    // Nothing to move: a direction without padding, or a side that has it all already.
+    expect(gridfinityPaddingToSidePatch(even, "left")).toBeNull();
+    expect(gridfinityPaddingToSidePatch(padded(6, 5, 0, 19.5, 0, 0), "front")).toBeNull();
+  });
+
+  it("puts at most 41 mm on the side and leaves the rest on the other", () => {
+    // 22.98 + 22.97 = 45.95 mm: 41 on the right and 4.95 left on the left (rounded from 4.950000000000003, as the
+    // padding is stored); the plate stays 297.95 across.
+    expect(gridfinityPaddingToSidePatch(padded(6, 1, 0, 0, 22.98, 22.97), "right")).toEqual({ gridfinityPaddingRight: 41, gridfinityPaddingLeft: 4.95, width: 297.95, depth: 42 });
+    // 41 mm on both sides: nothing can move.
+    expect(gridfinityPaddingToSidePatch(padded(6, 1, 0, 0, 41, 41), "left")).toBeNull();
+  });
+
+  it("moves no padding onto or off a side with GridFlock's puzzle, which would change the plate's size", () => {
+    // A split piece with 10 mm on the left and the puzzle's tabs on its cut side at the right: padding the right
+    // would take the tabs away, and the box would shrink by their reach.
+    const piece = { ...padded(3, 1, 0, 0, 10, 0), gridfinityPuzzle: true, gridfinityPuzzleSides: ["right" as const] };
+    expect(gridfinityPaddingToSidePatch({ ...piece, width: gridfinityPaddingPatch(piece, {}).width }, "right")).toBeNull();
+    // From back to front alike: a piece padded at the back with the puzzle's fingers on its front keeps them.
+    const front = { ...padded(3, 1, 10, 0, 0, 0), gridfinityPuzzle: true, gridfinityPuzzleSides: ["front" as const] };
+    expect(gridfinityPaddingToSidePatch({ ...front, depth: gridfinityPaddingPatch(front, {}).depth }, "front")).toBeNull();
+  });
+
+  it("moves nothing on a plate fitted into an outline, whose box is the outline's", () => {
+    // Padding kept from before the fit is not built; moving it would size the box from it, 84 x 94 instead of 100 x 100.
+    const outline = [{ x: -50, z: -50 }, { x: 50, z: -50 }, { x: 50, z: 50 }, { x: -50, z: 50 }];
+    const fitted = plate({ width: 100, depth: 100, gridfinityOutline: outline, ...pad(4, 6, 0, 0) });
+    expect(gridfinityPaddingToSidePatch(fitted, "front")).toBeNull();
+  });
+
   it("pads a baseplate only: a bin keeps its settings and is built as before", () => {
     const fields = pad(5, 5, 5, 5);
     expect(gridfinityPadding(bin(fields))).toEqual({ back: 0, front: 0, left: 0, right: 0 });
@@ -3866,9 +3916,11 @@ describe("gridfinity tray", { timeout: 60_000 }, () => {
     [-40, -39.05, 39.05, 40].forEach((x, i) => expect(across[i]).toBeCloseTo(x, 9));
   });
 
-  it("keeps its size in mm and only clamps it to 10 to 252 mm across and deep and 3 to 140 mm high", () => {
+  it("keeps its size in mm and only clamps it to 10 to 504 mm across and deep and 3 to 140 mm high", () => {
     expect(gridfinityFootprintPatch(tray({ width: 80.3, depth: 40.7, height: 20.2 }))).toEqual({ width: 80.3, depth: 40.7, height: 20.2 });
-    expect(gridfinityFootprintPatch(tray({ width: 5, depth: 400, height: 1 }))).toEqual({ width: 10, depth: 252, height: 3 });
+    // A tray for 32 pill boxes, larger than 252 mm, keeps its size (#1917); past 504 mm it is kept to that.
+    expect(gridfinityFootprintPatch(tray({ width: 5, depth: 282.1, height: 1 }))).toEqual({ width: 10, depth: 282.1, height: 3 });
+    expect(gridfinityFootprintPatch(tray({ width: 600, depth: 400, height: 20 }))).toEqual({ width: 504, depth: 400, height: 20 });
     expect(gridfinityFootprintPatch(tray({ height: 200 }))).toEqual({ width: 80, depth: 40, height: 140 });
   });
 
@@ -3939,7 +3991,8 @@ describe("gridfinity tray", { timeout: 60_000 }, () => {
     expect(makeShapeFromAsset(asset, { x: 0, z: 0 }, { gridfinityType: "tray", width: 92.5 })).toMatchObject({ gridfinityType: "tray", width: 92.5, depth: 40, height: 20 });
     const shape = canonicalizeShape(binShape({ gridfinityType: "tray", width: 92.5, depth: 31.2, height: 17.3 }));
     expect(shape).toMatchObject({ width: 92.5, depth: 31.2, height: 17.3 });
-    expect(canonicalizeShape({ ...shape, width: 500 })).toMatchObject({ width: 252 });
+    expect(canonicalizeShape({ ...shape, width: 500 })).toMatchObject({ width: 500 });
+    expect(canonicalizeShape({ ...shape, width: 600 })).toMatchObject({ width: 504 });
     const save = (shapes: WorkplaneShape[]) => exportLylProject({ projectId: "tray", projectName: "Tray", createdAt: 1, modifiedAt: 2, shapes, history: [editorHistoryEntry(shapes, [])], historyIndex: 0, assets: [], workspace: DEFAULT_WORKPLANE_WORKSPACE, snapGrid: DEFAULT_SNAP_GRID, placementElevation: 0 });
     const [loaded] = (await importLylProject(await save([shape]))).shapes;
     expect(workplaneShapesEqual(loaded, shape)).toBe(true);
@@ -4405,6 +4458,61 @@ describe("gridfinity swallowtail", () => {
     expect(gridfinityPlan(plate()).pockets).toHaveLength(0);
   });
 
+  it("keeps a pocket only under the first and last cell of each side with Corner pockets only", () => {
+    const corners = (fields: Record<string, unknown> = {}) => sides({ gridfinitySwallowtailCorners: true, ...fields });
+    expect(corners({ width: 126, depth: 84 })).toEqual(["back -42 -42", "back 42 -42", "front -42 42", "front 42 42", "left -63 -21", "left -63 21", "right 63 -21", "right 63 21"]);
+    expect(corners({ width: 210, depth: 210 })).toEqual(["back -84 -105", "back 84 -105", "front -84 105", "front 84 105", "left -105 -84", "left -105 84", "right 105 -84", "right 105 84"]);
+    expect(gridfinityPlan(swallowtail({ width: 504, depth: 504, gridfinityLargePlate: true, gridfinitySwallowtailCorners: true })).pockets).toHaveLength(8);
+    // A side one or two cells long keeps the pockets it has.
+    expect(corners({ width: 42 })).toEqual(["back 0 -21", "front 0 21", "left -21 0", "right 21 0"]);
+    expect(corners()).toEqual(sides());
+    // A padded side still has none, and the first cell along the others is the one next to the padding.
+    expect(corners({ width: 229.5, depth: 229.5, gridfinityPaddingLeft: 19.5, gridfinityPaddingFront: 19.5 })).toEqual(["back -74.25 -114.75", "back 93.75 -114.75", "right 114.75 -93.75", "right 114.75 74.25"]);
+    expect(corners({ width: 168, depth: 136, gridfinityPaddingBack: 10 })).toEqual(["front -63 68", "front 63 68", "left -84 -37", "left -84 47", "right 84 -37", "right 84 47"]);
+    // Nothing without Swallowtail, nor on a plate fitted to an outline.
+    expect(gridfinityPlan(plate({ width: 126, depth: 84, gridfinitySwallowtailCorners: true })).pockets).toHaveLength(0);
+    const outline = [{ x: -60, z: -30 }, { x: 60, z: -30 }, { x: 60, z: 30 }, { x: -60, z: 30 }];
+    expect(gridfinityPlan({ width: 120, depth: 60, height: 5, gridfinityType: "baseplate" as const, gridfinityOutline: outline, gridfinitySwallowtail: true, gridfinitySwallowtailCorners: true }).pockets).toHaveLength(0);
+    // Clip notches stay at every cell.
+    const both = gridfinityPlan(swallowtail({ width: 126, depth: 84, gridfinitySwallowtailCorners: true, gridfinityClipNotches: true }));
+    expect([both.pockets.length, both.clips.length]).toEqual([8, 10]);
+  });
+
+  it("brings a key only for each corner pocket at its back and right with Corner pockets only, and keeps the plate's size", () => {
+    const count = (fields: Record<string, unknown>) => gridfinitySwallowtailKeyCount({ kind: "gridfinity", ...swallowtail({ gridfinitySwallowtailCorners: true, ...fields }) });
+    // 3 x 1 units: 2 of the 3 pockets at the back and the right side's one; 3 x 2: 2 and 2; padded at the back: the right side's 2.
+    expect(count({ width: 126 })).toBe(3);
+    expect(count({ width: 126, depth: 84 })).toBe(4);
+    expect(count({ width: 168, depth: 136, gridfinityPaddingBack: 10 })).toBe(2);
+    for (const fields of [{ width: 126, depth: 84 }, { width: 504, depth: 504, gridfinityLargePlate: true }, { width: 168, depth: 136, gridfinityPaddingBack: 10 }]) {
+      expect(gridfinityFootprintPatch(swallowtail({ ...fields, gridfinitySwallowtailCorners: true }))).toEqual(gridfinityFootprintPatch(swallowtail(fields)));
+    }
+  });
+
+  it("carries Corner pockets only to every place that builds or keeps the plate", async () => {
+    rememberManifoldRuntime(runtime);
+    const shape = canonicalizeShape(binShape(swallowtail({ width: 126, depth: 84, gridfinitySwallowtailCorners: true })));
+    const full = { ...shape, gridfinitySwallowtailCorners: undefined };
+    expect(workplaneShapesEqual(shape, full)).toBe(false);
+    expect(shapeGeometrySignature(shape)).not.toBe(shapeGeometrySignature(full));
+    expect(tapeShapeTopologyKey(shape)).not.toBe(tapeShapeTopologyKey(full));
+    expect(meshForShape(shape).faces.length).not.toBe(meshForShape(full).faces.length);
+    const positions = (s: WorkplaneShape) => { let n = 0; createShapeObject(s, false, undefined, false).traverse((object) => { if (object instanceof THREE.Mesh) n += object.geometry.getAttribute("position")?.count ?? 0; }); return n; };
+    expect(positions(shape)).not.toBe(positions(full));
+    expect(cadModifierGridfinityForShape(shape)).toMatchObject({ gridfinitySwallowtailCorners: true });
+    const settings = { gridfinitySwallowtail: true, gridfinitySwallowtailCorners: true };
+    expect(sceneShape(shape)).toMatchObject(settings);
+    expect(mcpShapeSummary(shape).settings).toMatchObject(settings);
+    expect(normalizeShapeCustomizations({ gridfinity: settings }, {})).toMatchObject({ gridfinity: settings });
+    expect(shapeDefaultsFromShape(shape)).toMatchObject(settings);
+    const asset = toolbarShapeAssets.find((entry) => entry.kind === "gridfinity")!;
+    expect(makeShapeFromAsset(asset, { x: 0, z: 0 }, { gridfinityType: "baseplate", ...settings })).toMatchObject(settings);
+    const save = (shapes: WorkplaneShape[]) => exportLylProject({ projectId: "corners", projectName: "Corners", createdAt: 1, modifiedAt: 2, shapes, history: [editorHistoryEntry(shapes, [])], historyIndex: 0, assets: [], workspace: DEFAULT_WORKPLANE_WORKSPACE, snapGrid: DEFAULT_SNAP_GRID, placementElevation: 0 });
+    const [loaded] = (await importLylProject(await save([shape]))).shapes;
+    expect(workplaneShapesEqual(loaded, shape)).toBe(true);
+    await expect(importLylProject(await save([{ ...shape, gridfinitySwallowtailCorners: "yes" } as unknown as WorkplaneShape]))).rejects.toThrow("gridfinitySwallowtailCorners must be true or false");
+  });
+
   it("carries the switch to every place that builds or keeps the plate", async () => {
     rememberManifoldRuntime(runtime);
     const shape = canonicalizeShape(binShape(swallowtail({ height: 5 })));
@@ -4413,6 +4521,10 @@ describe("gridfinity swallowtail", () => {
     expect(workplaneShapesEqual(shape, { ...shape, gridfinitySwallowtail: false })).toBe(false);
     expect(shapeGeometrySignature(shape)).not.toBe(shapeGeometrySignature({ ...shape, gridfinitySwallowtail: false }));
     expect(tapeShapeTopologyKey(shape)).not.toBe(tapeShapeTopologyKey({ ...shape, gridfinitySwallowtail: false }));
+    // Drawn as the plate on its floor until Manifold is there, the plate is drawn again when it is: its keys hold that revision.
+    expect(shapeGeometrySignature(shape)).toContain('"labelKernel":1');
+    expect(tapeShapeTopologyKey(shape)).toContain('"labelKernel":1');
+    expect(shapeGeometrySignature({ ...shape, gridfinitySwallowtail: false })).not.toContain('"labelKernel"');
     const drawn = new THREE.Box3().setFromObject(createShapeObject(shape, false, undefined, false));
     expect(drawn.max.y - drawn.min.y).toBeCloseTo(7.4, 3);
     expect(Math.max(...meshForShape(shape).vertices.map(([, y]) => y))).toBeCloseTo(7.4, 6);
@@ -4518,7 +4630,7 @@ describe("gridfinity swallowtail", () => {
   });
 
   it("cuts the pockets with Manifold: closed, one piece, the pockets' volume less", () => {
-    for (const fields of [{}, { width: 42 }, { gridfinityPaddingRight: 10, width: 94 }, { gridfinityCornerRadius: 0 }, { width: 126, depth: 84 }]) {
+    for (const fields of [{}, { width: 42 }, { gridfinityPaddingRight: 10, width: 94 }, { gridfinityCornerRadius: 0 }, { width: 126, depth: 84 }, { width: 126, depth: 84, gridfinitySwallowtailCorners: true }]) {
       const triangles = gridfinityLabelledTriangles(runtime, swallowtail(fields));
       expect(edgeProblems(triangles)).toBe(0);
       expect(components(triangles)).toBe(1);
@@ -4652,6 +4764,32 @@ describe("gridfinity baseplate split to fit the printer", () => {
     const mk4 = gridfinityPlateSplit(padded({ width: 460, depth: 418 }), printerPresetById("prusa-mk4")!)!;
     expect(mk4.map((piece) => piece.count)).toEqual([{ x: 3, z: 5 }, { x: 4, z: 5 }, { x: 3, z: 5 }, { x: 3, z: 4 }, { x: 4, z: 4 }, { x: 3, z: 4 }]);
     expect(mk4.reduce((sum, piece) => sum + piece.keys, 0)).toBe(28);
+    // With Corner pockets only a piece's side takes at most two keys: 4 x 7 units on a bed of 168 x 84 mm become 4 strips,
+    // three of 4 x 2 and one of 4 x 1, whose 3 seams take 2 keys each: 6, not 2 x 2 pieces whose seams take 4 + 4. Without
+    // it, 2 x 2 needs 11 keys and strips 12.
+    const tall = (fields: Record<string, unknown>) => gridfinityPlateSplit(plateShape({ width: 168, depth: 294, gridfinitySwallowtail: true, height: 7.4, ...fields }), { width: 168, depth: 84 })!;
+    expect(tall({ gridfinitySwallowtailCorners: true }).map((piece) => piece.count)).toEqual([{ x: 4, z: 2 }, { x: 4, z: 2 }, { x: 4, z: 2 }, { x: 4, z: 1 }]);
+    expect(tall({}).map((piece) => piece.count)).toEqual([{ x: 2, z: 4 }, { x: 2, z: 4 }, { x: 2, z: 3 }, { x: 2, z: 3 }]);
+    // Two keys on a side 3 cells long, one on a side 1 cell long: 5 x 6 units on a bed of 84 x 126 mm become 3 x 2 pieces,
+    // whose seams take 2 x (2 + 2) + (2 + 2 + 1) = 13 keys, not 2 x 3 pieces, which would take (2 + 2 + 2) + 2 x (2 + 2) = 14.
+    const five = plateShape({ width: 210, depth: 252, gridfinitySwallowtail: true, gridfinitySwallowtailCorners: true, height: 7.4 });
+    const fiveSplit = gridfinityPlateSplit(five, { width: 84, depth: 126 })!;
+    expect(fiveSplit.map((piece) => `${piece.count.x} x ${piece.count.z}`)).toEqual(["2 x 3", "2 x 3", "1 x 3", "2 x 3", "2 x 3", "1 x 3"]);
+    expect(gridfinityPlatePieceKeys(gridfinityPlatePieces(five, fiveSplit, "Gridfinity", ids("piece"), repaint(five)), fiveSplit, box, key, 10, "Swallowtail key", ids("key"))).toHaveLength(13);
+    // Where two cuts need as many corner keys, the one chosen without Corner pockets only stays: 10 x 9 units on the Prusa
+    // CORE One INDX (248 x 205 mm) take 14 keys as 2 x 3 pieces of 5 x 3 or as 3 x 2 pieces, and are cut 3 x 2 either way.
+    const indx = (fields: Record<string, unknown>) => gridfinityPlateSplit(plateShape({ width: 420, depth: 378, gridfinitySwallowtail: true, height: 7.4, ...fields }), printerPresetById("prusa-core-one-indx")!)!.map((piece) => piece.count);
+    expect(indx({ gridfinitySwallowtailCorners: true })).toEqual(indx({}));
+    expect(indx({})).toEqual([{ x: 4, z: 5 }, { x: 3, z: 5 }, { x: 3, z: 5 }, { x: 4, z: 4 }, { x: 3, z: 4 }, { x: 3, z: 4 }]);
+    // Left on without Swallowtail it is hidden, and the pieces get a key for every cell.
+    expect(tall({ gridfinitySwallowtail: undefined, height: 5, gridfinitySwallowtailCorners: true }).map((piece) => piece.count)).toEqual(tall({}).map((piece) => piece.count));
+    // Pieces joined by clips or by GridFlock's puzzle take a clip or a tab for every cell along a seam, so they are cut as
+    // without Corner pockets only: 2 x 2. The puzzle's tabs take a little more of the bed.
+    const twoByTwo = [{ x: 2, z: 4 }, { x: 2, z: 4 }, { x: 2, z: 3 }, { x: 2, z: 3 }];
+    expect(tall({ gridfinityClipNotches: true, gridfinitySwallowtailCorners: true }).map((piece) => piece.count)).toEqual(twoByTwo);
+    const puzzle = (fields: Record<string, unknown>) => gridfinityPlateSplit(plateShape({ width: 168, depth: 294, gridfinitySwallowtail: true, height: 7.4, gridfinityPuzzle: true, ...fields }), { width: 170, depth: 86 })!.map((piece) => piece.count);
+    expect(puzzle({ gridfinitySwallowtailCorners: true })).toEqual(twoByTwo);
+    expect(puzzle({})).toEqual(twoByTwo);
   });
 
   it("fits a round bed by how far the plate's rounded corners reach", () => {
@@ -4791,6 +4929,92 @@ describe("gridfinity baseplate split to fit the printer", () => {
     expect(gridfinitySceneWithPieces(scene, shape.id, pieces, keys).map((s) => s.id)).toEqual(["other", "piece1", "piece2", "piece3", "piece4", "kept", ...keys.map((k) => k.id)]);
   });
 
+  it("keeps Corner pockets only on the pieces, each with pockets at its own corners, and lays out keys only for those across a seam", () => {
+    const corners = { gridfinitySwallowtail: true, gridfinitySwallowtailCorners: true, height: 7.4 };
+    const splitOf = (shape: WorkplaneShape, bed: { width: number; depth: number }) => {
+      const split = gridfinityPlateSplit(shape, bed)!;
+      const pieces = gridfinityPlatePieces(shape, split, "Gridfinity", ids("piece"), repaint(shape));
+      return { pieces, owners: gridfinityPlatePieceKeys(pieces, split, box, key, 10, "Swallowtail key", ids("key")).map((made) => made.gridfinityKeyOf) };
+    };
+    // 10 x 6 units on a bed of 256 mm: two plates of 5 x 6, whose seam takes 2 keys instead of 6.
+    const wide = splitOf(plateShape({ width: 420, depth: 252, ...corners }), { width: 256, depth: 256 });
+    expect(wide.pieces.map((piece) => [piece.gridfinitySwallowtailCorners, gridfinityPlan(piece).pockets.length])).toEqual([[true, 8], [true, 8]]);
+    expect(wide.owners).toEqual(["piece1", "piece1"]);
+    // 12 x 12 units for a bed of 180 mm: 9 plates of 4 x 4, 24 keys instead of 48.
+    const large = splitOf(plateShape({ width: 504, depth: 504, ...corners }), a1Mini);
+    expect(large.pieces.map((piece) => large.owners.filter((owner) => owner === piece.id).length)).toEqual([2, 2, 0, 4, 4, 2, 4, 4, 2]);
+    // 7 x 3 units for a bed of 180 mm: 4 + 3 cells, 2 keys instead of 3.
+    expect(splitOf(plateShape({ width: 294, depth: 126, ...corners }), a1Mini).owners).toHaveLength(2);
+    // The padded 10 x 8 units on the CORE One: 8 keys instead of 18. Each piece has pockets only on its two cut sides, two
+    // a side, and each meets one across its seam.
+    const padded4 = splitOf(padded(corners), coreOne);
+    expect(padded4.owners).toEqual([...Array(2).fill("piece1"), ...Array(4).fill("piece3"), ...Array(2).fill("piece4")]);
+    const pockets = padded4.pieces.flatMap((piece) => world(piece, gridfinityPlan(piece).pockets));
+    expect(pockets).toHaveLength(16);
+    expect(new Set(pockets).size).toBe(8);
+  });
+
+  it("gives the pieces of a plate without Swallowtail a pocket under every cell, though Corner pockets only was left on", () => {
+    const shape = plateShape({ width: 420, depth: 252, gridfinitySwallowtailCorners: true });
+    const split = gridfinityPlateSplit(shape, { width: 256, depth: 256 })!;
+    const pieces = gridfinityPlatePieces(shape, split, "Gridfinity", ids("piece"), repaint(shape));
+    expect(pieces.map((piece) => [piece.gridfinitySwallowtail, piece.gridfinitySwallowtailCorners])).toEqual([[true, undefined], [true, undefined]]);
+    expect(gridfinityPlatePieceKeys(pieces, split, box, key, 10, "Swallowtail key", ids("key"))).toHaveLength(6);
+  });
+
+  it("lays out a key for every cell along a seam without Corner pockets only, also with clip notches or the GridFlock puzzle", () => {
+    const built = { ...binShape(plate()), width: 4.3, height: 10, hole: true };
+    const cases: Array<[WorkplaneShape, { width: number; depth: number }]> = [
+      [padded({ gridfinitySwallowtail: true, gridfinityClipNotches: true }), coreOne],
+      [plateShape({ width: 252, depth: 84, gridfinitySwallowtail: true, gridfinityPuzzle: true }), a1Mini],
+      [plateShape({ width: 504, depth: 504, gridfinitySwallowtail: true, gridfinityPuzzle: true }), a1Mini],
+    ];
+    for (const [shape, bed] of cases) {
+      const split = gridfinityPlateSplit(shape, bed)!;
+      const pieces = gridfinityPlatePieces(shape, split, "Gridfinity", ids("piece"), repaint(shape));
+      const owners = gridfinityPlatePieceKeys(pieces, split, box, key, 10, "Swallowtail key", ids("key")).map((made) => made.gridfinityKeyOf);
+      expect(owners, JSON.stringify(shape)).toEqual(pieces.flatMap((piece, k) => Array(split[k].keys).fill(piece.id)));
+    }
+    // With Corner pockets only as well, the clips still take every cell along a seam: 18 on the padded plate, and the keys 8.
+    const shape = padded({ gridfinitySwallowtail: true, gridfinitySwallowtailCorners: true, gridfinityClipNotches: true });
+    const split = gridfinityPlateSplit(shape, coreOne)!;
+    const pieces = gridfinityPlatePieces(shape, split, "Gridfinity", ids("piece"), repaint(shape));
+    expect(gridfinityPlatePieceKeys(pieces, split, box, key, 10, "Swallowtail key", ids("key"))).toHaveLength(8);
+    expect(gridfinityPlatePieceClips(pieces, split, box, built, 3.2, "Gridfinity clip", ids("clip"))).toHaveLength(18);
+  });
+
+  it("splits a plate with clip notches into pieces joined by clips: notches on the cut sides too, Swallowtail as the plate has it", () => {
+    const shape = padded({ color: "#123456", gridfinityClipNotches: true, gridfinityClipCount: 7 });
+    expect(gridfinityPlateSplitsWithClips(shape)).toBe(true);
+    expect(gridfinityPlateSplitsWithClips(padded())).toBe(false);
+    expect(gridfinityPlateSplitsWithClips({ ...shape, gridfinityType: "bin" })).toBe(false);
+    const split = gridfinityPlateSplit(shape, coreOne)!;
+    const pieces = gridfinityPlatePieces(shape, split, "Gridfinity", ids("piece"), repaint(shape));
+    // No Swallowtail forced on, and each piece set to the clips for the seams it owns, as the keys would be.
+    expect(pieces.map((piece) => [piece.gridfinitySwallowtail, piece.gridfinityClipNotches, piece.gridfinityClipCount])).toEqual([[undefined, true, 4], [undefined, true, 0], [undefined, true, 9], [undefined, true, 5]]);
+    for (const piece of pieces) expect(piece).toMatchObject({ width: 230, depth: 188, height: 5 });
+    // The notches are on the cut sides, which have no padding, and meet in pairs across each seam; the padded outer sides have none.
+    expect(gridfinityPlan(shape).clips).toHaveLength(0);
+    const notches = pieces.flatMap((piece) => world(piece, gridfinityPlan(piece).clips));
+    expect(notches).toHaveLength(36);
+    expect(new Set(notches).size).toBe(18);
+    expect(pieces.every((piece) => gridfinityPlan(piece).pockets.length === 0)).toBe(true);
+    // One clip for each pair across a seam, in a row in front of the plate, each the piece's that owns the seam.
+    const built = { ...binShape(plate()), width: 4.3, height: 10, hole: true };
+    const clips = gridfinityPlatePieceClips(pieces, split, box, built, 3.2, "Gridfinity clip", ids("clip"));
+    expect(clips.map((clip) => clip.gridfinityClipOf)).toEqual([...Array(4).fill("piece1"), ...Array(9).fill("piece3"), ...Array(5).fill("piece4")]);
+    expect(clips.map(({ name, color, hole, rotationX, z }) => ({ name, color, hole, rotationX, z }))).toEqual(clips.map(() => ({ name: "Gridfinity clip", color: "#123456", hole: false, rotationX: 90, z: 197 })));
+    expect(gridfinityClipCount(pieces[2])).toBe(clips.filter((clip) => clip.gridfinityClipOf === "piece3").length);
+    // The plate's clips and keys from before give way; another plate's stay.
+    const scene = [shape, { ...built, id: "oldClip", gridfinityClipOf: shape.id }, { ...key, id: "oldKey", gridfinityKeyOf: shape.id }, { ...built, id: "kept", gridfinityClipOf: "other" }];
+    expect(gridfinitySceneWithPieces(scene, shape.id, pieces, [], clips).map((s) => s.id)).toEqual(["piece1", "piece2", "piece3", "piece4", "kept", ...clips.map((clip) => clip.id)]);
+    // With Swallowtail on as well the pieces keep it and its pockets, and the clips lie behind the keys' row.
+    const both = gridfinityPlatePieces({ ...shape, gridfinitySwallowtail: true }, split, "Gridfinity", ids("piece"), repaint(shape));
+    expect(both.map((piece) => piece.gridfinitySwallowtail)).toEqual([true, true, true, true]);
+    expect(both.flatMap((piece) => gridfinityPlan(piece).pockets)).toHaveLength(36);
+    expect(gridfinityPlatePieceClips(both, split, box, built, 3.2, "Gridfinity clip", ids("clip"))[0].z).toBe(211);
+  });
+
   it("keeps the paint on the cells it lay on", () => {
     // 4 x 1 units, 168 x 42 mm, a red circle 20 mm across on the top at the far left, on a bed of 100 mm: two plates of 84.
     const painted = plateShape({ width: 168, depth: 42, paint: [{ mode: "circle", color: "#ff0000", size: [168, 5, 42], point: [-80, 5, 0], normal: [0, 1, 0], diameter: 20 }] });
@@ -4813,6 +5037,7 @@ describe("gridfinity baseplate split to fit the printer", () => {
     expect(() => mcpGridfinitySplitCheck(shape, split, coreOne)).not.toThrow();
     expect(() => mcpGridfinitySplitCheck({ ...shape, kind: "box" }, {}, null)).not.toThrow();
     expect(() => mcpGridfinitySplitCheck(shape, { ...split, gridfinityKeys: true }, coreOne)).toThrow(MCP_GRIDFINITY_SPLIT_ALONE);
+    expect(() => mcpGridfinitySplitCheck({ ...shape, gridfinityClipNotches: true }, { ...split, gridfinityClips: true }, coreOne)).toThrow(MCP_GRIDFINITY_SPLIT_ALONE);
     expect(() => mcpGridfinitySplitCheck({ ...shape, locked: true }, split, coreOne)).toThrow(MCP_GRIDFINITY_SPLIT_ALONE);
     expect(() => mcpGridfinitySplitCheck({ ...shape, shapeLocked: true }, split, coreOne)).toThrow(MCP_GRIDFINITY_SPLIT_ALONE);
     // Keys asked for on a plate that has no split: the refusal of keys with a split comes first.
@@ -4820,6 +5045,322 @@ describe("gridfinity baseplate split to fit the printer", () => {
     expect(() => mcpGridfinitySplitCheck(shape, split, null)).toThrow(MCP_GRIDFINITY_SPLIT_NEEDS);
     expect(() => mcpGridfinitySplitCheck(shape, split, { width: 500, depth: 500 })).toThrow(MCP_GRIDFINITY_SPLIT_NEEDS);
     expect(() => mcpGridfinitySplitCheck({ ...shape, hole: true }, split, coreOne)).toThrow(MCP_GRIDFINITY_SPLIT_NEEDS);
+  });
+});
+
+describe("gridfinity clip notches", () => {
+  let runtime: ManifoldToplevel;
+
+  beforeAll(async () => {
+    runtime = await manifoldModule();
+    runtime.setup();
+  });
+
+  const notched = (fields: Record<string, unknown> = {}) => plate({ gridfinityClipNotches: true, ...fields });
+  const sides = (fields: Record<string, unknown> = {}) => gridfinityPlan(notched(fields)).clips.map((p) => `${p.side} ${p.x} ${p.z}`).sort();
+  const volume = (triangles: V[][]) => triangles.reduce((sum, [a, b, c]) => sum + (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6, 0);
+
+  it("has a notch at the middle of each cell along every side without padding, and keeps the plate's box", () => {
+    expect(gridfinityPlan(plate()).clips).toHaveLength(0);
+    expect(sides()).toEqual(["back -21 -21", "back 21 -21", "front -21 21", "front 21 21", "left -42 0", "right 42 0"]);
+    expect(gridfinityPlan(notched()).size).toEqual({ width: 84, depth: 42, height: 5 });
+    expect(gridfinityFootprintPatch(notched())).toEqual({ width: 84, depth: 42, height: 5 });
+    expect(gridfinityPlan(notched({ width: 94, gridfinityPaddingRight: 10 })).clips.some((clip) => clip.side === "right")).toBe(false);
+    expect(gridfinityPlan(notched({ width: 504, depth: 504, gridfinityLargePlate: true })).clips).toHaveLength(48);
+    expect(gridfinityPlan({ width: 83.5, depth: 41.5, height: 25.4, gridfinityType: "bin", gridfinityClipNotches: true }).clips).toHaveLength(0);
+    const outline = [{ x: -60, z: -30 }, { x: 60, z: -30 }, { x: 60, z: 30 }, { x: -60, z: 30 }];
+    expect(gridfinityPlan({ width: 120, depth: 60, height: 5, gridfinityType: "baseplate", gridfinityOutline: outline, gridfinityClipNotches: true }).clips).toHaveLength(0);
+  });
+
+  it("cuts each notch to the measures of Gridfinity Extended's wall clip: size 10, tolerance 0.1, a kept wall of 1 x 1.5 mm", () => {
+    const right = gridfinityClipCuts({ ...gridfinityPlan(notched({ width: 42 })), clips: [{ side: "right", x: 21, z: 0 }] }, 0.1);
+    const box = ({ outline, y0, y1 }: (typeof right)[number]) => [Math.min(...outline.map((p) => p.x)), Math.max(...outline.map((p) => p.x)), Math.min(...outline.map((p) => p.z)), Math.max(...outline.map((p) => p.z)), y0, y1].map((v) => Math.round(v * 1000) / 1000);
+    // Behind the kept wall: from 1 mm to 5.1 mm in, 10.2 mm wide, from the clip's seat at 1 mm up through the top.
+    expect(box(right[0])).toEqual([15.9, 20, -5.1, 5.1, 1, 5.1]);
+    // Over the kept wall, which ends 1.5 mm over the seat, and out past the side.
+    expect(box(right[1])).toEqual([19.9, 21.1, -5.1, 5.1, 2.5, 5.1]);
+    // On a Swallowtail plate the notches stand on its floor.
+    const raised = gridfinityClipCuts(gridfinityPlan(notched({ gridfinitySwallowtail: true })), 0.1);
+    expect(raised[0].y0).toBeCloseTo(3.4);
+    expect(raised[1].y0).toBeCloseTo(4.9);
+    expect(gridfinityPlateCuts(gridfinityPlan(notched({ gridfinitySwallowtail: true })), 0.1)).toHaveLength(4 * 6);
+  });
+
+  it("draws the plate less its notches as a closed mesh, the same on every side", () => {
+    const plain = volume(gridfinityTriangles(plate({ width: 42 })));
+    const one = plain - volume(gridfinityLabelledTriangles(runtime, notched({ width: 52, gridfinityPaddingRight: 10 }))) + 10 * 42 * 5;
+    const all = plain - volume(gridfinityLabelledTriangles(runtime, notched({ width: 42 })));
+    expect(gridfinityHasPieces(notched())).toBe(true);
+    expect(gridfinityHasPieces(plate())).toBe(false);
+    // Three notches on the plate padded at its right; each takes the rim's 10.2 mm but for the wall of 1 x 1.5 mm2.
+    expect(one / 3).toBeGreaterThan(40);
+    expect(one / 3).toBeLessThan(70);
+    expect(all).toBeCloseTo((one / 3) * 4, 1);
+  });
+
+  it("makes the clip Gridfinity Extended makes for a straight wall: 10 mm of the rim's section with a slot of 2.1 x 1.7 mm", () => {
+    // ClipConnector(size = 10, clearance = 0.1, straightWall = true): a block of 10 x 10 x 3.2 mm less the two cells'
+    // cavities, which leave the rim 2.15 mm either side of the seam up to 1.79 mm and 0.74 mm at the top (the cavity is
+    // cut 0.01 mm low), less the clipped wall's slot, 2 + 0.1 mm wide and 1.6 + 0.1 mm tall.
+    expect(gridfinityClipOutline()).toEqual([
+      { x: -2.15, z: 0 }, { x: -1.05, z: 0 }, { x: -1.05, z: 1.7 }, { x: 1.05, z: 1.7 }, { x: 1.05, z: 0 }, { x: 2.15, z: 0 },
+      { x: 2.15, z: 1.79 }, { x: 0.74, z: 3.2 }, { x: -0.74, z: 3.2 }, { x: -2.15, z: 1.79 },
+    ]);
+    expect(GRIDFINITY_CLIP_LENGTH).toBe(10);
+    expect(GRIDFINITY_CLIP_HEIGHT).toBe(3.2);
+    const profile = gridfinityClipProfile();
+    expect(profile.points).toHaveLength(10);
+    expect(profile.segments.every((segment) => segment.kind === "line")).toBe(true);
+    // In the sketch the clip's top is towards -z, which the turn onto its feet brings up.
+    expect(Math.min(...profile.points.map((point) => point.z))).toBe(-3.2);
+  });
+
+  it("lays out as many clips as the plate is set to, none unless it is, on their feet in a row in front of it", () => {
+    const count = (fields: Record<string, unknown>) => gridfinityClipCount({ kind: "gridfinity", ...notched(fields) });
+    expect(count({})).toBe(0);
+    expect(count({ gridfinityClipCount: 6 })).toBe(6);
+    expect(count({ gridfinityClipCount: 2.6 })).toBe(3);
+    expect(count({ gridfinityClipCount: 0 })).toBe(0);
+    expect(count({ gridfinityClipCount: 1000 })).toBe(100);
+    expect(count({ gridfinityClipNotches: false, gridfinityClipCount: 4 })).toBe(0);
+    expect(gridfinityClipCount({ kind: "box", ...notched() })).toBe(0);
+    // The built section is 4.3 wide, 3.2 deep and 10 tall; turned onto its feet about its middle it is 10 deep and 3.2 tall.
+    const built = { ...binShape(plate()), width: 4.3, height: 10, hole: true };
+    const ids = ["c1", "c2", "c3"];
+    const made = gridfinityClips({ id: "a", color: "#123456" }, { minX: -42, maxZ: 21, minY: 2 }, built, 3.2, 3, "Gridfinity clip", () => ids.shift()!);
+    expect(made.map(({ id, name, gridfinityClipOf, color, hole, rotationX, x, z, elevation }) => ({ id, name, gridfinityClipOf, color, hole, rotationX, x: Math.round(x * 100) / 100, z, elevation: Math.round(elevation * 100) / 100 })))
+      .toEqual([-39.85, -31.55, -23.25].map((x, k) => ({ id: `c${k + 1}`, name: "Gridfinity clip", gridfinityClipOf: "a", color: "#123456", hole: false, rotationX: 90, x, z: 30, elevation: -1.4 })));
+    // Behind a Swallowtail plate's keys, which keep the first row.
+    expect(gridfinityClips({ id: "a", color: "#123456", gridfinitySwallowtail: true }, { minX: -42, maxZ: 21, minY: 2 }, built, 3.2, 1, "Gridfinity clip", () => "c")[0].z).toBe(44);
+    // Laid out again, a plate's clips replace the ones laid out for it before, and leave its keys and another plate's clips.
+    const part = (id: string, fields: Record<string, unknown>) => ({ ...binShape(plate()), id, ...fields });
+    const scene = [binShape(plate()), part("old", { gridfinityClipOf: "a" }), part("other", { gridfinityClipOf: "b" }), part("key", { gridfinityKeyOf: "a" })];
+    expect(gridfinitySceneWithClips(scene, "a", [part("new", { gridfinityClipOf: "a" })]).map((shape) => shape.id)).toEqual([scene[0].id, "other", "key", "new"]);
+  });
+
+  it("is kept with the shape: compared, signed, sent to the kernel and saved", async () => {
+    const shape = canonicalizeShape(binShape(notched({ gridfinityClipCount: 6 })));
+    expect(shape).toMatchObject({ height: 5, gridfinityClipNotches: true, gridfinityClipCount: 6 });
+    expect(workplaneShapesEqual(shape, { ...shape, gridfinityClipCount: 2 })).toBe(false);
+    expect(workplaneShapesEqual(shape, { ...shape, gridfinityClipOf: "a" })).toBe(false);
+    expect(workplaneShapesEqual(shape, { ...shape, gridfinityClipNotches: false })).toBe(false);
+    expect(shapeGeometrySignature(shape)).not.toBe(shapeGeometrySignature({ ...shape, gridfinityClipNotches: false }));
+    // Drawn as the plain plate until Manifold is there, the plate is drawn again when it is: its keys hold that revision.
+    rememberManifoldRuntime(runtime);
+    expect(shapeGeometrySignature(shape)).toContain('"labelKernel":1');
+    expect(tapeShapeTopologyKey(shape)).toContain('"labelKernel":1');
+    expect(shapeGeometrySignature({ ...shape, gridfinityClipNotches: false })).not.toContain('"labelKernel"');
+    expect(cadModifierGridfinityForShape(shape)).toMatchObject({ gridfinityClipNotches: true, height: 5 });
+    expect(sceneShape(shape)).toMatchObject({ gridfinityClipNotches: true });
+    expect(mcpShapeSummary(shape)).toMatchObject({ settings: { gridfinityClipNotches: true } });
+    expect(normalizeShapeCustomizations({ gridfinity: { gridfinityClipNotches: true } }, {})).toMatchObject({ gridfinity: { gridfinityClipNotches: true } });
+    expect(shapeDefaultsFromShape(shape)).toMatchObject({ gridfinityClipNotches: true });
+    const save = (shapes: WorkplaneShape[]) => exportLylProject({ projectId: "clips", projectName: "Clips", createdAt: 1, modifiedAt: 2, shapes, history: [editorHistoryEntry(shapes, [])], historyIndex: 0, assets: [], workspace: DEFAULT_WORKPLANE_WORKSPACE, snapGrid: DEFAULT_SNAP_GRID, placementElevation: 0 });
+    const loaded = (await importLylProject(await save([shape]))).shapes[0];
+    expect(loaded).toMatchObject({ height: 5, gridfinityClipNotches: true, gridfinityClipCount: 6 });
+    await expect(importLylProject(await save([{ ...shape, gridfinityClipNotches: "yes" } as unknown as WorkplaneShape]))).rejects.toThrow("gridfinityClipNotches must");
+  });
+});
+
+describe("gridfinity half cells in a baseplate's padding (Discussion #2078)", { timeout: 60_000 }, () => {
+  let runtime: ManifoldToplevel;
+
+  beforeAll(async () => {
+    runtime = await manifoldModule();
+    runtime.setup();
+  });
+
+  /** A baseplate of x by z units with these paddings and half cells switched on. */
+  const halved = (x: number, z: number, back: number, front: number, left: number, right: number, fields: Record<string, unknown> = {}) => plate({ width: Math.round((x * 42 + left + right) * 100) / 100, depth: Math.round((z * 42 + back + front) * 100) / 100, gridfinityPaddingBack: back, gridfinityPaddingFront: front, gridfinityPaddingLeft: left, gridfinityPaddingRight: right, gridfinityHalfCells: true, ...fields });
+  const places = (shape: ReturnType<typeof plate>) => gridfinityPlan(shape).halfCells.map(({ x, z }) => `${Number(x.toFixed(9))} ${Number(z.toFixed(9))}`).sort();
+  /** A half socket's void, from its section integrated with true arcs: the steps of a whole one, set in from a 21 mm cell. */
+  const HALF_SOCKET = 1506.94;
+
+  it("puts a row of 21 mm cells against the grid on each side with 21 mm of padding or more, the rest solid outside it", () => {
+    // 2 x 1 units, 25 mm at the back: the grid lies 12.5 mm towards the front, from z = -8.5 to 33.5, and the row's
+    // middles are 10.5 mm behind it, at z = -19, at every 21 mm across the grid; 4 mm stay solid behind the row.
+    expect(places(halved(2, 1, 25, 0, 0, 0))).toEqual(["-10.5 -19", "-31.5 -19", "10.5 -19", "31.5 -19"]);
+    // Exactly 21 mm: the row reaches the plate's side. 20.99 mm: no row.
+    expect(places(halved(2, 1, 21, 0, 0, 0))).toEqual(["-10.5 -21", "-31.5 -21", "10.5 -21", "31.5 -21"]);
+    expect(places(halved(2, 1, 20.99, 0, 0, 0))).toEqual([]);
+    // 25 at the back and 30 on the left: the grid runs from x = -27 to 57; four cells along the back, two along the left
+    // and one in the corner where the two rows meet.
+    expect(places(halved(2, 1, 25, 0, 30, 0))).toEqual(["-16.5 -19", "-37.5 -19", "-37.5 2", "-37.5 23", "25.5 -19", "4.5 -19", "46.5 -19"]);
+    // A side of one unit takes two cells; 41 mm on every side gives a row on each and a cell in every corner.
+    expect(places(halved(1, 1, 21, 21, 21, 21))).toHaveLength(12);
+    expect(places(halved(2, 1, 41, 41, 41, 41))).toHaveLength(16);
+  });
+
+  it("leaves the plate's box, cells, pockets and notches as they were, and has no half cells unless switched on", () => {
+    const on = halved(2, 1, 25, 0, 30, 0, { gridfinitySwallowtail: true, gridfinityClipNotches: true });
+    const off = { ...on, gridfinityHalfCells: false };
+    const { halfCells: _on, ...planOn } = gridfinityPlan(on);
+    const { halfCells: _off, ...planOff } = gridfinityPlan(off);
+    expect(planOn).toStrictEqual(planOff);
+    expect(gridfinityFootprintPatch(on)).toEqual(gridfinityFootprintPatch(off));
+    expect(gridfinityPlan(off).halfCells).toEqual([]);
+    expect(gridfinityPlan({ ...on, gridfinityHalfCells: undefined }).halfCells).toEqual([]);
+    expect(gridfinityPlan(bin({ gridfinityHalfCells: true, gridfinityPaddingBack: 30 })).halfCells).toEqual([]);
+    const outline = [{ x: -60, z: -40 }, { x: 60, z: -40 }, { x: 60, z: 40 }, { x: -60, z: 40 }];
+    expect(gridfinityPlan(plate({ width: 120, depth: 80, gridfinityOutline: outline, gridfinityHalfCells: true, gridfinityPaddingBack: 30 })).halfCells).toEqual([]);
+    // A plate with half cells and nothing else is drawn by Manifold too.
+    expect(gridfinityHasPieces(halved(2, 1, 25, 0, 0, 0))).toBe(true);
+    expect(gridfinityHasPieces(halved(2, 1, 20, 0, 0, 0))).toBe(false);
+  });
+
+  it("keeps Corner pockets only to the corners of the sides without padding, and the half cells as they were", () => {
+    // 4 x 3 units, 25 mm at the back: the grid lies 12.5 mm towards the front, its rows at z = -29.5, 12.5 and 54.5; the
+    // padded back has a row of 8 half cells and no pockets.
+    const shape = halved(4, 3, 25, 0, 0, 0, { gridfinitySwallowtail: true, gridfinitySwallowtailCorners: true });
+    expect(gridfinityPlan(shape).pockets.map((p) => `${p.side} ${p.x} ${p.z}`).sort()).toEqual(["front -63 75.5", "front 63 75.5", "left -84 -29.5", "left -84 54.5", "right 84 -29.5", "right 84 54.5"]);
+    expect(places(shape)).toHaveLength(8);
+    expect(places(shape)).toEqual(places({ ...shape, gridfinitySwallowtailCorners: undefined }));
+  });
+
+  it("puts Swallowtail pockets and clip notches on a side whose half cells reach it, as a plain plate has them", () => {
+    // 2 x 1 units, 21 mm at the back: the row reaches the back at z = -31.5, and the pockets stand at the middles of the
+    // 42 mm columns, x = -21 and 21, where a plain plate's would, between two half cells each.
+    const middles = (shape: ReturnType<typeof plate>, key: "pockets" | "clips") => gridfinityPlan(shape)[key].map((p) => `${p.side} ${p.x} ${p.z}`).sort();
+    const reaching = halved(2, 1, 21, 0, 0, 0, { gridfinitySwallowtail: true, gridfinityClipNotches: true });
+    const expected = ["back -21 -31.5", "back 21 -31.5", "front -21 31.5", "front 21 31.5", "left -42 10.5", "right 42 10.5"];
+    expect(middles(reaching, "pockets")).toEqual(expected);
+    expect(middles(reaching, "clips")).toEqual(expected);
+    // Every side: 1 x 1 unit with 21 mm all round, 84 mm square, has one of each at the middle of each side, and a key for
+    // the back's and the right's.
+    const allRound = halved(1, 1, 21, 21, 21, 21, { gridfinitySwallowtail: true, gridfinityClipNotches: true });
+    expect(middles(allRound, "pockets")).toEqual(["back 0 -42", "front 0 42", "left -42 0", "right 42 0"]);
+    expect(middles(allRound, "clips")).toEqual(["back 0 -42", "front 0 42", "left -42 0", "right 42 0"]);
+    expect(gridfinitySwallowtailKeyCount({ kind: "gridfinity", ...allRound })).toBe(2);
+    // Without half cells, with padding short of a row or past it (a drawer's edge), the padded side has none, as before.
+    for (const shape of [{ ...reaching, gridfinityHalfCells: false }, halved(2, 1, 10, 0, 0, 0, { gridfinitySwallowtail: true, gridfinityClipNotches: true }), halved(2, 1, 21.01, 0, 0, 0, { gridfinitySwallowtail: true, gridfinityClipNotches: true })]) {
+      expect(middles(shape, "pockets").filter((entry) => entry.startsWith("back")), JSON.stringify(shape)).toEqual([]);
+      expect(middles(shape, "clips").filter((entry) => entry.startsWith("back")), JSON.stringify(shape)).toEqual([]);
+    }
+    // No pocket at a corner half cell beyond the grid: 21 mm at the back and on the left, the back's pockets stay at the
+    // two columns, x = -10.5 and 31.5, and the left's at the one row.
+    expect(middles(halved(2, 1, 21, 0, 21, 0, { gridfinitySwallowtail: true }), "pockets").filter((entry) => !entry.startsWith("front") && !entry.startsWith("right"))).toEqual(["back -10.5 -31.5", "back 31.5 -31.5", "left -52.5 10.5"]);
+    // Corner pockets only: the first and last column of a long side with half cells.
+    expect(middles(halved(4, 3, 21, 0, 0, 0, { gridfinitySwallowtail: true, gridfinitySwallowtailCorners: true }), "pockets").filter((entry) => entry.startsWith("back"))).toEqual(["back -63 -73.5", "back 63 -73.5"]);
+  });
+
+  it("cuts the pockets and notches of a side with half cells into one closed body", () => {
+    for (const fields of [{ gridfinitySwallowtail: true }, { gridfinityClipNotches: true }]) {
+      const [reaching, , deeper] = [halved(2, 1, 21, 0, 0, 0, fields), halved(1, 1, 21, 21, 21, 21, fields), halved(2, 1, 21.01, 0, 0, 0, fields)].map((shape) => {
+        const context = JSON.stringify(shape);
+        const triangles = gridfinityLabelledTriangles(runtime, shape) as V[][];
+        expect(edgeProblems(triangles), context).toBe(0);
+        expect(components(triangles), context).toBe(1);
+        return signedVolume(triangles);
+      });
+      // Each of the back's two cuts takes about 100 mm³ (a pocket 111, a notch 100) against the same plate 0.01 mm deeper
+      // at the back, whose side keeps none; the 0.01 mm adds at most 7 mm³. A cut that failed and fell back would not.
+      expect((deeper - reaching) / 2, JSON.stringify(fields)).toBeGreaterThan(90);
+    }
+  });
+
+  it("is left alone by the drawer fit, whose even split gives a row once the padding is moved to one side", () => {
+    const fitted = { ...halved(5, 1, 0, 0, 0, 0), ...gridfinityDrawerPatch(halved(5, 1, 0, 0, 0, 0), "x", 250) };
+    expect(fitted).toMatchObject({ gridfinityPaddingLeft: 19.75, gridfinityPaddingRight: 19.75, width: 249.5 });
+    expect(gridfinityPlan(fitted).halfCells).toEqual([]);
+    const left = { ...fitted, ...gridfinityPaddingToSidePatch(fitted, "left") };
+    expect(left).toMatchObject({ gridfinityPaddingLeft: 39.5, gridfinityPaddingRight: 0, width: 249.5 });
+    expect(gridfinityPlan(left).halfCells).toHaveLength(2);
+    // A drawer wider than six units leaves more than 42 mm over: 23.75 mm on each side, and a row on both.
+    const wide = { ...halved(6, 1, 0, 0, 0, 0), ...gridfinityDrawerPatch(halved(6, 1, 0, 0, 0, 0), "x", 300) };
+    expect(wide).toMatchObject({ gridfinityPaddingLeft: 23.75, gridfinityPaddingRight: 23.75 });
+    expect(gridfinityPlan(wide).halfCells).toHaveLength(4);
+  });
+
+  it("cuts a half socket into the padding for each, closed and in one piece, on a floor, beside notches and in corners", () => {
+    for (const [shape, cells] of [
+      [halved(2, 1, 21, 0, 0, 0), 4],
+      [halved(2, 1, 21.01, 0, 0, 0), 4],
+      [halved(2, 1, 23.37, 0.01, 21.01, 0), 7],
+      [halved(2, 1, 25, 0, 30, 0), 7],
+      [halved(1, 1, 21, 21, 21, 21), 12],
+      [halved(2, 1, 41, 41, 41, 41), 16],
+      [halved(2, 1, 21, 0, 21, 0, { gridfinityCornerRadius: 0 }), 7],
+      [halved(2, 1, 25, 0, 0, 0, { gridfinitySwallowtail: true }), 4],
+      [halved(2, 1, 25, 0, 0, 0, { gridfinityClipNotches: true }), 4],
+    ] as const) {
+      const context = JSON.stringify(shape);
+      const triangles = gridfinityLabelledTriangles(runtime, shape) as V[][];
+      expect(gridfinityPlan(shape).halfCells, context).toHaveLength(cells);
+      expect(edgeProblems(triangles), context).toBe(0);
+      expect(components(triangles), context).toBe(1);
+      // Against the same plate without them: each takes its socket out and nothing more, also on a Swallowtail floor, so a
+      // cut that failed and fell back to the plain plate cannot pass.
+      const without = signedVolume(gridfinityLabelledTriangles(runtime, { ...shape, gridfinityHalfCells: false }) as V[][]);
+      expect((without - signedVolume(triangles)) / (cells * HALF_SOCKET), context).toBeCloseTo(1, 2);
+    }
+  });
+
+  it("leaves 0.25 mm between a half socket's side and the foot of a half-size bin resting 0.25 mm up in it", () => {
+    // The right half cell's middle is at x = 31.5, z = -21 on a plate of 2 x 1 units with 21 mm at the back; both are
+    // cut 0.5 mm off their middle, along their straight sides.
+    const triangles = gridfinityLabelledTriangles(runtime, halved(2, 1, 21, 0, 0, 0)) as V[][];
+    const plateWall = (y: number) => crossings(triangles, y, -20.5).filter((x) => x > 21 && x < 42)[1] - 31.5;
+    const binWall = (y: number) => crossings(gridfinityTriangles(bin({ gridfinityHalfGrid: true, width: 20.5, depth: 20.5 })), y)[1];
+    // Manifold keeps its points in single precision: within 0.0001 mm.
+    for (const y of [0.75, 2, 4]) expect(plateWall(y) - binWall(y - 0.25)).toBeCloseTo(0.25, 4);
+  });
+
+  it("gives split pieces half cells on their outer sides only, and keeps the switch on each", () => {
+    // 7 units and 25 mm on the left on a bed of 256 mm: 3 units with the padding (151 mm) and 4 without (168 mm).
+    const shape = binShape(halved(7, 1, 0, 0, 25, 0, { gridfinityLargePlate: true }));
+    const split = gridfinityPlateSplit(shape, { width: 256, depth: 256 })!;
+    let n = 0;
+    const pieces = gridfinityPlatePieces(shape, split, "Gridfinity", () => `piece${(n += 1)}`, () => []);
+    expect(pieces.map((piece) => [piece.width, piece.gridfinityHalfCells, gridfinityPlan(piece).halfCells.length])).toEqual([[151, true, 2], [168, true, 0]]);
+    // Joined by keys, the pieces stand on Swallowtail's floor, and so do their half sockets.
+    const floor = gridfinityLabelledTriangles(runtime, pieces[0]) as V[][];
+    expect(edgeProblems(floor)).toBe(0);
+    expect((signedVolume(gridfinityLabelledTriangles(runtime, { ...pieces[0], gridfinityHalfCells: false }) as V[][]) - signedVolume(floor)) / (2 * HALF_SOCKET)).toBeCloseTo(1, 2);
+  });
+
+  it("is kept with the shape: compared, signed, sent to the kernel and saved, and off unless set", async () => {
+    const shape = canonicalizeShape(binShape(halved(2, 1, 25, 0, 0, 0)));
+    expect(shape).toMatchObject({ width: 84, depth: 67, gridfinityHalfCells: true });
+    expect(workplaneShapesEqual(shape, { ...shape, gridfinityHalfCells: false })).toBe(false);
+    expect(shapeGeometrySignature(shape)).not.toBe(shapeGeometrySignature({ ...shape, gridfinityHalfCells: false }));
+    expect(tapeShapeTopologyKey(shape)).not.toBe(tapeShapeTopologyKey({ ...shape, gridfinityHalfCells: false }));
+    rememberManifoldRuntime(runtime);
+    expect(cadModifierGridfinityForShape(shape)).toMatchObject({ gridfinityHalfCells: true, width: 84, depth: 67 });
+    // The mesh that booleans and exports use has the four half sockets too.
+    const mesh = (fields: WorkplaneShape) => {
+      const { vertices, faces } = meshForShape(fields);
+      return signedVolume(faces.map((face) => face.map((i) => vertices[i]) as V[]));
+    };
+    expect((mesh({ ...shape, gridfinityHalfCells: false }) - mesh(shape)) / (4 * HALF_SOCKET)).toBeCloseTo(1, 2);
+    // Drawn as the plain plate until Manifold is there, the plate is drawn again when it is: its key holds that revision.
+    expect(shapeGeometrySignature(shape)).toMatch(/"labelKernel":\d+/);
+    expect(tapeShapeTopologyKey(shape)).toMatch(/"labelKernel":\d+/);
+    expect(shapeGeometrySignature({ ...shape, gridfinityHalfCells: false })).not.toContain('"labelKernel"');
+    // The viewport draws the half sockets as well.
+    const drawn = (fields: WorkplaneShape) => {
+      let volume = 0;
+      createShapeObject(fields, false, undefined, false).traverse((node) => {
+        if (!(node instanceof THREE.Mesh) || !node.visible) return;
+        const geometry = node.geometry as THREE.BufferGeometry;
+        const position = geometry.getAttribute("position");
+        const index = geometry.getIndex();
+        const at = (k: number): V => [position.getX(k), position.getY(k), position.getZ(k)];
+        const count = index ? index.count : position.count;
+        volume += signedVolume(Array.from({ length: count / 3 }, (_, t) => [0, 1, 2].map((k) => at(index ? index.getX(3 * t + k) : 3 * t + k))));
+      });
+      return volume;
+    };
+    expect((drawn({ ...shape, gridfinityHalfCells: false }) - drawn(shape)) / (4 * HALF_SOCKET)).toBeCloseTo(1, 2);
+    expect(sceneShape(shape)).toMatchObject({ gridfinityHalfCells: true });
+    expect(mcpShapeSummary(shape)).toMatchObject({ settings: { gridfinityHalfCells: true } });
+    expect(normalizeShapeCustomizations({ gridfinity: { gridfinityHalfCells: true } }, {})).toMatchObject({ gridfinity: { gridfinityHalfCells: true } });
+    expect(normalizeShapeCustomizations({ gridfinity: {} }, {}).gridfinity?.gridfinityHalfCells).toBeUndefined();
+    expect(shapeDefaultsFromShape(shape)).toMatchObject({ gridfinityHalfCells: true });
+    const asset = toolbarShapeAssets.find((entry) => entry.kind === "gridfinity")!;
+    expect(makeShapeFromAsset(asset, { x: 0, z: 0 }, { gridfinityType: "baseplate", gridfinityHalfCells: true })).toMatchObject({ gridfinityHalfCells: true });
+    const save = (shapes: WorkplaneShape[]) => exportLylProject({ projectId: "halves", projectName: "Halves", createdAt: 1, modifiedAt: 2, shapes, history: [editorHistoryEntry(shapes, [])], historyIndex: 0, assets: [], workspace: DEFAULT_WORKPLANE_WORKSPACE, snapGrid: DEFAULT_SNAP_GRID, placementElevation: 0 });
+    expect((await importLylProject(await save([shape]))).shapes[0]).toMatchObject({ gridfinityHalfCells: true, depth: 67 });
+    await expect(importLylProject(await save([{ ...shape, gridfinityHalfCells: "yes" } as unknown as WorkplaneShape]))).rejects.toThrow("gridfinityHalfCells must");
   });
 });
 
@@ -4844,5 +5385,59 @@ describe("gridfinity label shelf text", { timeout: 60_000 }, () => {
       expect(components(triangles), JSON.stringify(fields)).toBe(1);
       expect(signedVolume(triangles), JSON.stringify(fields)).toBeGreaterThan(signedVolume(gridfinityLabelledTriangles(runtime, shape)));
     }
+  });
+});
+
+describe("how large a bin or tray the printer's bed takes (#1917)", () => {
+  const bed = { width: 320, depth: 330 };
+  const half = (fields: Record<string, unknown> = {}) => bin({ gridfinityHalfGrid: true, ...fields });
+
+  it("reaches as far as the bed's longer side, at least the 252 mm of 6 units and at most 504 mm", () => {
+    expect(gridfinityBedReach(null)).toBe(252);
+    expect(gridfinityBedReach(bed)).toBe(330);
+    // A smaller bed than 252 mm keeps what every bed was offered before; the print check flags it.
+    expect(gridfinityBedReach({ width: 180, depth: 180 })).toBe(252);
+    expect(gridfinityBedReach({ width: 1000, depth: 600 })).toBe(504);
+    expect(gridfinityBedReach("any")).toBe(504);
+    expect(gridfinityTrayMax(bed)).toBe(330);
+    expect(gridfinityTrayMax(undefined)).toBe(252);
+  });
+
+  it("offers a bin as many units as fit the bed: 7 on 320 x 330 mm, 6 without a printer", () => {
+    expect(gridfinityMaxUnits(bin())).toBe(6);
+    expect(gridfinityMaxUnits(bin(), bed)).toBe(7);
+    expect(gridfinityMaxUnits(half(), bed)).toBe(15);
+    expect(gridfinityMaxUnits(half())).toBe(12);
+    // A bin of 7 units is 293.5 mm, 0.5 mm less than the units: a bed of exactly that takes it.
+    expect(gridfinityMaxUnits(bin(), { width: 293.5, depth: 200 })).toBe(7);
+    expect(gridfinityMaxUnits(bin(), { width: 293.4, depth: 200 })).toBe(6);
+    expect(gridfinityMaxUnits(bin(), "any")).toBe(12);
+    // A baseplate keeps its 6 units, or 12 on a large plate, and is split for a smaller bed instead (#1388).
+    expect(gridfinityMaxUnits(plate(), bed)).toBe(6);
+    expect(gridfinityMaxUnits(plate({ gridfinityLargePlate: true }), bed)).toBe(12);
+  });
+
+  it("builds a bin of 7 units with its feet and keeps it", () => {
+    const patch = gridfinityShapePatch(bin(), { x: 7, z: 4 });
+    expect(patch).toMatchObject({ width: 293.5, depth: 167.5 });
+    const shape = bin({ width: patch.width, depth: patch.depth });
+    expect(gridfinityUnits(shape)).toMatchObject({ x: 7, z: 4 });
+    expect(gridfinityFootprintPatch(shape)).toMatchObject({ width: 293.5, depth: 167.5 });
+    expect(gridfinityPlan(shape).count).toMatchObject({ x: 7, z: 4 });
+  });
+
+  it("gives a baseplate or tray turned into a bin as many units as the bed takes, and a bin its own", () => {
+    expect(gridfinityShapePatch(plate({ width: 420, gridfinityLargePlate: true }), { type: "bin" })).toMatchObject({ width: 251.5 });
+    expect(gridfinityShapePatch(plate({ width: 420, gridfinityLargePlate: true }), { type: "bin" }, bed)).toMatchObject({ width: 293.5 });
+    // A bin of 9 units, made for a larger bed, keeps them when only its lip is switched.
+    expect(gridfinityShapePatch(bin({ width: 377.5 }), { lip: false })).toMatchObject({ width: 377.5 });
+  });
+
+  it("keeps a wide bin's compartments to the 24 a project keeps", () => {
+    const wide = bin({ width: 503.5, depth: 41.5, height: 42 + GRIDFINITY_LIP_HEIGHT });
+    expect(gridfinityUnitCompartments(wide, "x")).toBe(24);
+    expect(gridfinityUnitCompartments(bin({ width: 293.5 }), "x")).toBe(24);
+    expect(gridfinityUnitCompartments(bin({ width: 251.5 }), "x")).toBe(24);
+    expect(gridfinityUnitCompartments(bin({ width: 209.5 }), "x")).toBe(20);
   });
 });

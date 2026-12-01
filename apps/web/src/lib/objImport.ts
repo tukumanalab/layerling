@@ -3,6 +3,7 @@ import { placeColoredParts } from "@/lib/coloredImport";
 import { reportedMeshExtent } from "@/lib/importedMeshBase";
 import { createLocalId } from "@/lib/localIds";
 import { zUpToLayerling } from "@/lib/meshCoordinates";
+import type { MeshPlacement } from "@/lib/stlImport";
 import type { WorkplaneShape } from "@/types/layerling";
 
 type ObjFaceVertex = {
@@ -88,21 +89,6 @@ function orientTriangleToObjNormals(
     : triangle;
 }
 
-function generatedFaceNormals(positions: readonly number[]) {
-  const normals: number[] = [];
-  for (let index = 0; index + 8 < positions.length; index += 9) {
-    const a = new THREE.Vector3(positions[index], positions[index + 1], positions[index + 2]);
-    const b = new THREE.Vector3(positions[index + 3], positions[index + 4], positions[index + 5]);
-    const c = new THREE.Vector3(positions[index + 6], positions[index + 7], positions[index + 8]);
-    const normal = new THREE.Vector3()
-      .subVectors(b, a)
-      .cross(new THREE.Vector3().subVectors(c, a));
-    if (normal.lengthSq() > 1e-20) normal.normalize();
-    for (let vertex = 0; vertex < 3; vertex += 1) normals.push(normal.x, normal.y, normal.z);
-  }
-  return normals;
-}
-
 function objShapeName(fileName: string) {
   return fileName.replace(/\.[^.]+$/, "") || "Imported OBJ";
 }
@@ -111,6 +97,7 @@ function importedObjShapeFromTriangles(
   fileName: string,
   rawPositions: number[],
   rawNormals: number[] | undefined,
+  placement: MeshPlacement = {},
 ): WorkplaneShape {
   if (rawPositions.length < 9 || rawPositions.length % 9 !== 0) {
     throw new Error("OBJ has no readable mesh geometry");
@@ -152,9 +139,9 @@ function importedObjShapeFromTriangles(
     );
   }
 
-  const normals = rawNormals?.length === rawPositions.length
-    ? [...rawNormals]
-    : generatedFaceNormals(rawPositions);
+  // The file's own normals, when every corner has one. Without them none are kept, as for an STL: the view works
+  // out the same flat ones, and three more numbers per corner would only fill the memory and the saved design.
+  const normals = rawNormals?.length === rawPositions.length ? rawNormals : undefined;
   const width = reportedMeshExtent(sizeX);
   const height = reportedMeshExtent(sizeY);
   const depth = reportedMeshExtent(sizeZ);
@@ -163,9 +150,9 @@ function importedObjShapeFromTriangles(
     id: createLocalId("uploaded-mesh"),
     name: objShapeName(fileName),
     kind: "mesh",
-    color: "#0098c7",
-    x: 10,
-    z: -10,
+    color: placement.color ?? "#0098c7",
+    // Kept where the file puts it (Issue #1939), or at the usual spot.
+    ...(placement.keepPosition ? { x: centerX, z: centerZ, elevation: minY } : { x: 10, z: -10 }),
     size: Math.max(width, depth),
     width,
     depth,
@@ -175,7 +162,7 @@ function importedObjShapeFromTriangles(
     rotationZ: 0,
     importedMesh: {
       positions,
-      normals,
+      ...(normals ? { normals } : {}),
       baseWidth: width,
       baseDepth: depth,
       baseHeight: height,
@@ -388,10 +375,10 @@ export function importedShapeFromObj(fileName: string, source: string, legacyAxe
   return wholeShapeFromObjParts(fileName, parseObjPartsLimited(source, new Map(), legacyAxes).parts);
 }
 
-function wholeShapeFromObjParts(fileName: string, parts: readonly ObjPart[]): WorkplaneShape {
+function wholeShapeFromObjParts(fileName: string, parts: readonly ObjPart[], placement: MeshPlacement = {}): WorkplaneShape {
   const positions = parts.flatMap((part) => part.positions);
   const complete = parts.every((part) => partNormals(part));
-  return importedObjShapeFromTriangles(fileName, positions, complete ? parts.flatMap((part) => part.normals) : undefined);
+  return importedObjShapeFromTriangles(fileName, positions, complete ? parts.flatMap((part) => part.normals) : undefined, placement);
 }
 
 export type ObjImportResult = {
@@ -409,14 +396,14 @@ export type ObjImportResult = {
  * zueinander. Einfarbig bleibt es ein Koerper wie bisher, nur in seiner
  * Farbe (Discussion #79).
  */
-export function importedShapesFromObj(fileName: string, source: string, mtlSources: readonly string[] = []): ObjImportResult {
+export function importedShapesFromObj(fileName: string, source: string, mtlSources: readonly string[] = [], placement: MeshPlacement = {}): ObjImportResult {
   const materialColors = new Map<string, string>();
   mtlSources.forEach((mtl) => parseMtlColors(mtl).forEach((color, name) => materialColors.set(name, color)));
   const { parts, droppedVertexColors } = parseObjPartsLimited(source, materialColors);
   const missingMaterialColors = parts.some((part) => part.material !== undefined && !part.color);
 
   if (parts.length <= 1) {
-    const whole = wholeShapeFromObjParts(fileName, parts);
+    const whole = wholeShapeFromObjParts(fileName, parts, placement);
     const color = parts[0]?.color;
     // Eine eigene OBJ traegt ihr Netz selbst: die .lyl baut OBJ-Quellen in der
     // alten Achsen-Lesart nach (siehe `legacyAxes`).
@@ -434,6 +421,7 @@ export function importedShapesFromObj(fileName: string, source: string, mtlSourc
       normals: partNormals(part),
     })),
     (positions, normals) => importedObjShapeFromTriangles(fileName, positions, normals),
+    placement,
   );
   return { shapes, split: true, missingMaterialColors, droppedVertexColors };
 }

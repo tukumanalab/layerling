@@ -1,7 +1,8 @@
 import type { OcctKernel, ShapeHandle } from "occt-wasm";
 import type { WorkplaneShape } from "@/types/layerling";
 import { shapeDepth, shapeHasShapeDeform, shapeWidth } from "@/lib/workplaneShapes";
-import { cadBrepTransformForShape } from "@/lib/cadBakeMetadata";
+import { cadBrepTransformForShape, cadModifierPrimitiveForAnalyticShape } from "@/lib/cadBakeMetadata";
+import { torusSolid } from "@/lib/cadTorus";
 import { dropOcctKernel, loadBrepWithOcct, occtKernel, type Brep, type BrepSolid } from "@/lib/brepKernel";
 import { asDesignedRound, cadModifierEnclosureForShape, cadModifierGridfinityForShape, cadModifierHelicalGearForShape, cadModifierHirthForShape, cadModifierProfileForShape, cadModifierSpringForShape, cadModifierThreadForShape, textGlyphProfiles } from "@/lib/cadProfileExtrusion";
 import { threadPartSolid } from "@/lib/threadSolid";
@@ -138,6 +139,21 @@ function hasExactGridfinity(shape: WorkplaneShape) {
   }
 }
 
+/**
+ * A torus as the exact body the edge tool gets: the kernel's torus, a spindle torus where the tube is wider than the
+ * ring (#2187), also after an offset, which only changes its tube. Null for one the height squashes, which is a mesh.
+ */
+function exactTorusPart(shape: WorkplaneShape) {
+  if (shape.kind !== "torus" || shape.cadBrep) return null;
+  try {
+    // Round shapes go out round, as they always have, whatever their side count.
+    const part = cadModifierPrimitiveForAnalyticShape(asDesignedRound(shape));
+    return part?.kind === "torus" ? part : null;
+  } catch {
+    return null;
+  }
+}
+
 export function stepSourceForShape(shape: WorkplaneShape): StepSource {
   // A taper or lean is no part of the primitives: the box would go out as a
   // plain box. A tapered, leaning or twisted prism goes out as its loft. A
@@ -153,6 +169,7 @@ export function stepSourceForShape(shape: WorkplaneShape): StepSource {
   // A drilled hole (Discussion #621) is no plain cylinder: it goes out turned from its section, the drill point with it.
   const drilled = shapeDrillPointAngle(shape) !== undefined;
   if (EXACT_KINDS.has(shape.kind) && !oval && !drilled) return "primitive";
+  if (exactTorusPart(shape)) return "primitive";
   if (shape.cadBrep) return "baked";
   if (hasExactProfile(shape)) return "profile";
   if (hasExactThread(shape)) return "thread";
@@ -185,6 +202,9 @@ type BuildOutcome = { solid: BrepSolid } | { skip: string };
 // Builds the shape in Layerling's Y-up world frame (Y is the vertical/height
 // axis). The caller converts the whole assembly to CAD Z-up afterwards.
 function buildExactSolid(brep: Brep, shape: WorkplaneShape): BuildOutcome {
+  // A torus is built and placed by the kernel, as the CAD worker does it; its part carries the placement.
+  const torus = exactTorusPart(shape);
+  if (torus) return buildPlacedBody(brep, torus, (kernel) => torusSolid(kernel, torus.majorRadius, torus.minorRadius), "torus");
   const width = shapeWidth(shape);
   const depth = shapeDepth(shape);
   const height = shape.height;
@@ -222,7 +242,9 @@ function buildExactSolid(brep: Brep, shape: WorkplaneShape): BuildOutcome {
       // top/base radius ratio, so a truncated cone stays truncated after resize.
       const baseRadius = width / 2;
       const topScale = shape.baseRadius ? (shape.topRadius ?? 0) / shape.baseRadius : 0;
-      solid = brep.cone(baseRadius, baseRadius * topScale, height, { axis: [0, 1, 0], centered: true });
+      // Mirrored top to bottom the cone stands on its small end, as the editor draws it: built along the axis the
+      // other way round. A box, a ball and a round cylinder are the same mirrored, and so is a cone left to right.
+      solid = brep.cone(baseRadius, baseRadius * topScale, height, { axis: [0, shape.mirrorY ? -1 : 1, 0], centered: true });
       break;
     }
     default:
@@ -323,7 +345,7 @@ function buildProfileBody(brep: Brep, shape: WorkplaneShape): BuildOutcome {
   // Round shapes go out round, as they always have, whatever their side count.
   const part = cadModifierProfileForShape(asDesignedRound(shape), { designedRound: true });
   // A stretched placement (an oval dome or cone) takes the general transform there.
-  return buildPlacedBody(brep, part, (kernel) => profileExtrusionSolid(kernel, part!));
+  return buildPlacedBody(brep, part, (kernel) => profileExtrusionSolid(kernel, part!, { forStep: true }));
 }
 
 /** Lets the kernel's handles go; a handle already released is no reason to lose the export. */
@@ -416,7 +438,7 @@ function buildMeshMadeExact(brep: Brep, shape: WorkplaneShape, budget: ExactExpo
   mesh.faces.forEach((face, index) => indices.set(face, index * 3));
   let solid: ShapeHandle | null = null;
   try {
-    const exact = exactSolidFromMesh(kernel, positions, indices, { budgetMs: Math.min(EXACT_EXPORT_MESH_BUDGET_MS, left), refuseFreeform: true });
+    const exact = exactSolidFromMesh(kernel, positions, indices, { budgetMs: Math.min(EXACT_EXPORT_MESH_BUDGET_MS, left), refuseFreeform: true, maxTriangles: EXACT_EXPORT_TRIANGLE_LIMIT });
     if (!exact) return { skip: `${MESH_NOT_EXACT_REASON}: its faces did not close into a solid` };
     solid = exact.solid;
     const text = kernel.toBREP(exact.solid);
@@ -512,7 +534,7 @@ function buildTextBody(brep: Brep, shape: WorkplaneShape): BuildOutcome | null {
   if (!glyphs?.length || glyphs.some((glyph) => !glyph.profile)) return null;
   const solids: BrepSolid[] = [];
   for (const { profile } of glyphs) {
-    const built = buildPlacedBody(brep, profile, (kernel) => profileExtrusionSolid(kernel, profile!), "letter");
+    const built = buildPlacedBody(brep, profile, (kernel) => profileExtrusionSolid(kernel, profile!, { forStep: true }), "letter");
     if ("skip" in built) return built;
     solids.push(built.solid);
   }
@@ -536,6 +558,14 @@ export function skipCodeFor(shape: WorkplaneShape, reason: string): SkipCode {
 
 function describe(shape: WorkplaneShape, reason: string): SkippedShape {
   return { name: shape.name, kind: shape.kind, reason, code: skipCodeFor(shape, reason) };
+}
+
+/**
+ * A body whose holes the kernel could not cut: it is in the file, without them. Its own word, not "failed", which
+ * says the kernel could not build the body, as if it were missing from the file.
+ */
+export function holeCutSkipped(part: Pick<SkippedShape, "name" | "kind">): SkippedShape {
+  return { name: part.name, kind: part.kind, reason: "hole subtraction failed; exported solid without holes", code: "holeCut" };
 }
 
 export type Aabb = { min: [number, number, number]; max: [number, number, number] };
@@ -695,7 +725,7 @@ async function buildScope(brep: Brep, shapes: WorkplaneShape[], skipped: Skipped
     if (overlapping.length === 0) return part;
     const cut = brep.cutAll(part.solid, overlapping.map((hole) => hole.solid));
     if (cut.ok) return { ...part, solid: cut.value };
-    skipped.push({ name: part.name, kind: part.kind, reason: "hole subtraction failed; exported solid without holes", code: "failed" });
+    skipped.push(holeCutSkipped(part));
     return part;
   });
 }
