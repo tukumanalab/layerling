@@ -79,7 +79,7 @@ De detaljerede instruktioner for alle tre er i [README på GitHub](https://githu
 
 En kopi du selv hoster kan lade en AI-klient drive dens åbne editorer over netværket. Det er slået fra som standard, fordi den der kan drive broen også kan læse og ændre de åbne designs. På serveren, sæt `LAYERLING_MCP_REMOTE` til `true` og `LAYERLING_MCP_TOKEN` til en hemmelighed på mindst 16 tegn (for Docker-imaget i `environment:` af compose-filen; intet rebuild nødvendigt). Åbn en editor-fane af den kopi og hold den åben, og giv MCP-klienten adressen og den samme token: `LAYERLING_URL=http://nas:3000` og `LAYERLING_MCP_TOKEN=<tokenen>`.
 
-Kun en klient med tokenen kan liste eller drive editorerne. Editor-siderne har ikke brug for nogen, men de tæller kun under en adresse eller et navn som kun dit eget netværk kan bruge (en IP-adresse, et navn uden et punktum, eller et der ender på `.local` eller `.lan`); et rigtigt domæne bag en reverse proxy kommer i `LAYERLING_MCP_ALLOWED_HOSTS`. Brug det på et netværk du stoler på, og HTTPS ud over det. README har detaljerne.
+Kun en klient med tokenen kan liste eller drive editorerne. Editor-siderne har ikke brug for nogen, men de tæller kun under en adresse eller et navn som kun dit eget netværk kan bruge (en IP-adresse, et navn uden et punktum, eller et der ender på `.local`, `.lan`, `.home`, `.internal`, `.localdomain`, `.home.arpa` eller `.localhost`); et rigtigt domæne bag en reverse proxy kommer i `LAYERLING_MCP_ALLOWED_HOSTS`. Brug det på et netværk du stoler på, og HTTPS ud over det. README har detaljerne.
 
 ## Hvad AI'en kan gøre
 
@@ -112,10 +112,10 @@ AI'en arbejder med de samme funktioner som dig, gennem den samme vej som din han
 | `layerling_magnet_pocket` | skærer en lomme til en rund magnet (2 × 1 til 12 × 3 mm eller egen størrelse) med en smallere limbrønd under i en plan flade eller ydervæggen på en cylinder eller et rør, efter samme kontrol, og samme lomme lige overfor i den del, der ligger op ad; hver forbliver et hul grupperet med sin del |
 | `layerling_sweep_sketch` | trækker et rektangulært eller rundt tværsnit langs en sti af punkter som ét eksakt legeme; en lukket sti giver en ring |
 | `layerling_push_face` | skubber en flad flade ud eller skærer en lomme ind i den, eller flere flader på samme form på én gang (`targetFaces`), med en indrykning fra kanten og en hjørneradius; den nye del er en skitseform grupperet med formen, eller et frit legeme for sig med `separate` |
-| `layerling_paint` | maler dele af et legeme i egne farver til print i flere farver (Mal): fyld en flade ud til de skarpe kanter, en rund plet eller en lasso i en flad visning; viskelæder, fjern alt; gemt med legemet og skrevet til 3MF som malede flader |
+| `layerling_paint` | maler dele af et legeme i egne farver til print i flere farver (Mal): fyld en flade ud til de skarpe kanter, en rund plet, et penselstrøg langs en sti, et vandret bånd i en højde, en lasso i en flad visning eller fyld små løse huller; viskelæder, fjern alt; gemt med legemet og skrevet til 3MF som malede flader |
 | `layerling_support_rib` | stiller en tynd støtteribbe under den nederste flade på en del, der printes skråt på en kant, med broer ét lag høje (Støtteribbe) |
 | `layerling_stencil_bridges` | holder de dele af en plade med tekst skåret igennem, der ville falde ud, med broer grupperet med pladen, så brede og høje som angivet (Stencilbroer) |
-| `layerling_mate_faces` | bringer en flade på et objekt mod en flade på et andet, flade mod flade eller flugtende, eller lægger to runde flader på én akse |
+| `layerling_mate_faces` | bringer en flade på et objekt mod en flade på et andet, flade mod flade eller flugtende, lægger to runde flader på én akse eller flytter et punkt (eller op til tre punktpar) hen på målpunkter |
 | `layerling_open_group` | åbner en gruppe så dens dele kan ændres én ad gangen, også en gruppe inden i en åben |
 | `layerling_close_group` | lukker den igen ("Udført") eller annullerer |
 | `layerling_add_to_group` | lægger løse objekter i en gruppe uden at åbne den |
@@ -126,9 +126,9 @@ AI'en arbejder med de samme funktioner som dig, gennem den samme vej som din han
 | `layerling_intersect_objects` | beholder kun hvad objekterne har til fælles (Fælles) |
 | `layerling_hull_objects` | pakker objekterne ind i ét konvekst legeme, som var de krympefolieret (Hylster) |
 | `layerling_cookie_cutter` | laver en småkageudstikker af objekterne: en væg med en skærekant og en kant rundt om det spejlede omrids (Småkageudstikker) |
-| `layerling_flexi_joints` | skærer et fladt legeme i stykker med led, der er printet på plads og svinger ud til siden (Flexi-led) |
+| `layerling_flexi_joints` | skærer et fladt legeme i stykker med led, der er printet på plads og svinger ud til siden eller folder op og ned (Flexi-led) |
 | `layerling_make_lid` | laver et låg til et legeme, der er åbent foroven: skubbet ind, over ydersiden eller fladt, med den pasning du vælger og magneter, hvis du vil (Låg) |
-| `layerling_make_mold` | laver en form eller en stans ud fra en original: en todelt form at støbe i, en støbekasse til silikone, en åben form eller et stempel og en matrice til tyndt materiale (Støbeform & stans) |
+| `layerling_make_mold` | laver en form eller en stans ud fra en original: en todelt form at støbe i (også i fire dele, støbt gennem samlingen, med et vægehul), en støbekasse til silikone, en tynd silikonehudform med skal, en kerneform til en beholder, to bakker til at støbe en forms halvdele i, en åben form eller et stempel og en matrice til tyndt materiale; den svarer med, hvad der skal blandes (Støbeform & stans) |
 | `layerling_make_cable_channel` | lægger en rund kanal til et kabel gennem et legeme fra en indgang til en udgang og finder selv vejen med bløde bøjninger (Kabelkanal) |
 | `layerling_loft_sketches` | forbinder to skitseformer i en overgang fra det ene omrids til det andet (Overgang mellem skitser) |
 | `layerling_separate_parts` | adskiller en form i dens løse dele, et skitselegeme i ét legeme pr. omrids |
@@ -149,8 +149,8 @@ AI'en arbejder med de samme funktioner som dig, gennem den samme vej som din han
 | `layerling_layer_icon` | laver et SVG-ikon (filens tekst, eller en udtrukket skitseform) til et lagdelt ikon-tag til et flerfarvet print - ikonet, bredere kanter, en plade uden huller - eller bygger et igen med en ny bredde eller lag; med et antal fylder den pladen med kopier; `flush` sænker lagene ned i det nederste, så alle farver ender i én plan flade (true, false eller en dybde på 0,2 til 5 mm) |
 | `layerling_create_qr_code` | laver en QR-kode af en tekst eller webadresse som {{ui:shape.qrCode}} i formbiblioteket - koden alene, hævet på en plade eller graveret, med fejlkorrektion, bredde, højde, stillezone og som hul, hvis du vil; advarer, når et modul kommer under 0,8 mm |
 | `layerling_create_tool_insert` | laver en indsats med lommer tilpasset værktøj som {{ui:shape.toolInsert}} i formbiblioteket - fra et foto af værktøjet på et ark papir (A4, Letter og andre størrelser, eller med arkets hjørner angivet) eller fra en SVG-tegning, med plads rundt om værktøjet, lommernes dybde, bund, fingergreb, og som blok til en kasse eller skuffe eller som Gridfinity-bakke |
-| `layerling_create_sbc_board` | sætter et SBC-print i fuld størrelse ind som {{ui:shape.sbcBoard}} i formbiblioteket - Raspberry Pi 5, 4, 3 B+, Zero 2 W eller BIGTREETECH Pi, med huller og stik, frigang om kantstikkene, placering og som hul til at skære en kasse |
-| `layerling_create_fan` | sætter en blæser i fuld størrelse ind som {{ui:shape.fan}} i formbiblioteket - 5015-radialblæseren eller 30 x 10 aksialblæseren; indløb, udløb og skruehuller kan nå ud og skære gennem en væg |
+| `layerling_create_sbc_board` | sætter et SBC-print i fuld størrelse ind som {{ui:shape.sbcBoard}} i formbiblioteket - 27 printkort herunder Raspberry Pi, Pico, Arduino, ESP32 og BIGTREETECH Pi, med huller og stik, frigang om kantstikkene, placering og som hul til at skære en kasse |
+| `layerling_create_fan` | sætter en blæser i fuld størrelse ind som {{ui:shape.fan}} i formbiblioteket - 16 radialblæsere og aksialblæsere (såsom 5015-radialblæseren eller 30 x 10 aksialblæseren); indløb, udløb og skruehuller kan nå ud og skære gennem en væg |
 | `layerling_create_folding_handle` | indsætter et klaphåndtag, som {{ui:shape.foldingHandle}} i formbiblioteket: printet færdigsamlet med beslag og tappe, på en flade eller forsænket i en egen skål |
 | `layerling_reference_image` | tilføjer et referencebillede fra et billede som {{ui:import.referenceImage}}, eller flytter, drejer, kalibrerer (to punkter på billedet og deres virkelige afstand), toner eller låser et - en hjælp, der aldrig eksporteres eller printes; `trace` gør den mørke eller lyse del til et skitselegeme, der står på det |
 | `layerling_measure_section` | måler på et skæreplan mellem to punkter der snapper til omridset - vægtykkelse, mellemrum, pasninger |
@@ -202,7 +202,7 @@ AI'en arbejder med de samme funktioner som dig, gennem den samme vej som din han
 | `layerling_export_mesh` | skriver eksportvinduets fil som STL, 3MF, OBJ, STEP, SVG (topvisning, fodaftryk, synlige kanter eller den aktuelle visning som linjer) eller DXF til laserskæring af de samme legemer; til en sti på denne computer eller som base64 |
 | `layerling_save_project` | gemmer hele det redigerbare design som en .lyl-fil på en sti på den computer, hvor MCP-serveren kører, uden dialog; en eksisterende fil erstattes kun med `overwrite`, der skrives via en midlertidig fil, og målet for Ctrl+S i editoren bliver, som det var |
 | `layerling_open_project` | åbner en gemt .lyl-fil fra en sti på den computer, hvor MCP-serveren kører, som et nyt design, ligesom når du selv åbner filen; det nye design er ikke knyttet til filen, så ændringer skrives tilbage med `layerling_save_project` til samme sti med `overwrite` |
-| `layerling_list_attachments` | viser filerne, der er vedhæftet designet (navn, type, størrelse), som panelet {{ui:panel.attachments}} viser dem |
+| `layerling_list_attachments` | viser filerne, der er vedhæftet designet (navn, type, størrelse), som panelet Vedhæftninger viser dem |
 | `layerling_get_attachment` | læser én vedhæftet fil, dens bytes som base64, som Download i panelet |
 | `layerling_add_attachment` | vedhæfter en fil givet som base64, med panelets kontroller; et navn, der allerede er vedhæftet, overskrives kun med `replace` |
 | `layerling_rename_attachment` | giver en vedhæftet fil et andet navn; indholdet bliver |

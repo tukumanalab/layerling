@@ -69,7 +69,7 @@ Na borda esquerda fica uma barra estreita. Cada botão, de cima para baixo, em r
 | {{icon:ToolbarNoteIcon}} | {{ui:editor.tool.note}} | Coloca uma anotação no projeto | [[N]] |
 | {{icon:eye}} | {{ui:visibility.notes}} | Mostra ou oculta as anotações e os pontos de referência | [[Shift]]+[[N]] |
 
-Alguns botões só aparecem onde podem ser usados: os dois para dedos em uma tela sensível ao toque, a segunda vista em um computador, e o olho e a seta do plano de trabalho enquanto ele estiver sobre uma face. Com {{ui:workspace.measureBar}} ativado, a trena, o esquadro, o transferidor e a vista em corte ficam em uma barra própria.
+Alguns botões só aparecem onde podem ser usados: os dois para dedos em uma tela sensível ao toque, a segunda vista em um computador, e o olho e a seta do plano de trabalho enquanto ele estiver sobre uma face. Com {{ui:workspace.measureBar}} ativado, a trena, o esquadro e o transferidor ficam em uma barra própria (a vista em corte também vai para lá apenas quando a barra de visualização está oculta).
 
 Em mais detalhes:
 
@@ -94,7 +94,7 @@ Você também pode guardar quatro vistas próprias em cada projeto. [[Shift]]+[[
 
 ### Nível de detalhe
 
-{{ui:detail.title}} na barra de visualização abre um controle deslizante para quanto é desenhado ao redor do seu modelo, de {{ui:detail.level5}} até {{ui:detail.level1}}. {{ui:detail.level4}} deixa de fora as anotações e os textos na mesa, {{ui:detail.level3}} também os pontos de referência e as distâncias ao mover e até a origem, {{ui:detail.level2}} também as dimensões na seleção, as linhas-guia de encaixe e as setas dos eixos, e {{ui:detail.level1}} também a grade.
+{{ui:detail.title}} na barra de visualização abre um controle deslizante para quanto é desenhado ao redor do seu modelo, de {{ui:detail.level5}} até {{ui:detail.level1}}. {{ui:detail.level4}} deixa de fora as anotações e os textos na mesa, {{ui:detail.level3}} também os pontos de referência, as distâncias ao mover e até a origem e a altura acima da mesa, {{ui:detail.level2}} também as dimensões na seleção, as linhas-guia de encaixe e as setas dos eixos, e {{ui:detail.level1}} também a grade. {{ui:detail.distances}} abrange as distâncias ao mover, até a origem e a altura acima da mesa, enquanto {{ui:detail.dimensions}} abrange as caixas de tamanho da seleção (largura, profundidade, altura) e os ângulos.
 
 Abaixo do controle deslizante, cada um desses itens tem a própria chave; altere uma e o nível passa a se chamar {{ui:detail.own}}. {{ui:detail.handles}}, os quadrados e as setas na seleção, continuam em todos os níveis até você desligá-los aqui. O que você desliga nas configurações fica desligado em todos os níveis. Segurar [[V]] mostra tudo por um instante, inclusive o que [[Q]] e [[Shift+Q]] ocultaram. Um campo em que você clica enquanto isso permanece aberto depois que você solta a tecla. Só a vista muda: o encaixe e a medição continuam funcionando, uma medida da trena sempre permanece, e nem o projeto nem uma exportação mudam. O esboço tem seu próprio controle deslizante, para anotações, arestas de outras peças, dimensões e grade, e este navegador lembra os dois.
 
@@ -105,6 +105,8 @@ Abaixo do controle deslizante, cada um desses itens tem a própria chave; altere
 ## Olhando por dentro: a vista em corte
 
 {{ui:camera.sectionView}}, a ferramenta de corte abaixo dos botões do plano de trabalho, abre a vista ao longo de um plano para você conferir paredes, cavidades e peças que se encaixam umas nas outras. Nada é cortado de verdade: o projeto, os arquivos dele e toda exportação continuam inteiros. Onde o plano atravessa um sólido, o corte é preenchido com a cor do corpo um pouco mais escura, e um buraco dentro dele fica vazio, para você distinguir sólido de oco; a face preenchida aparece um instante depois que o plano para de se mover. Em {{ui:camera.sectionCutFace}} você escolhe a aparência do corte: {{ui:camera.sectionCutFaceHatch}}, a opção inicial, hachura o corte como em um desenho técnico, e um corpo que fica dentro de outro é hachurado no sentido contrário, para que os dois se destaquem; {{ui:camera.sectionCutFaceFill}} o preenche com uma cor lisa; {{ui:camera.sectionCutFaceOpen}} o deixa aberto, e você vê o interior da casca do corpo. A escolha vale para todos os projetos.
+
+![A janela da ferramenta Vista em corte ao lado de um corpo cortado ao longo do eixo X: o corte mostra o furo por dentro.](shot:section-view)
 
 - Escolha o eixo que o plano atravessa: X (largura), Y (profundidade) ou Z (altura), como nos campos de posição. O plano começa no meio do seu projeto.
 - {{ui:camera.sectionOrientation}} define o que esses eixos seguem. {{ui:camera.sectionOrientationWorld}} usa os eixos do projeto. {{ui:camera.sectionOrientationWorkplane}} usa os do plano de trabalho: Z então corta paralelo a ele, X e Y perpendiculares a ele, e a posição conta a partir da origem dele. Com o plano de trabalho em uma face inclinada, você corta paralelo a essa face, e o corte acompanha quando você move o plano de trabalho. {{ui:camera.sectionOrientationView}} vira o plano de frente para a tela: ele tira o que fica na frente, e o controle deslizante o empurra mais fundo no projeto na direção do seu olhar, por exemplo para alcançar e clicar em uma peça escondida lá dentro. Quando você gira a vista, o corte gira junto; dar zoom e deslocar a vista deixam o corte onde está. Desligue {{ui:camera.sectionFollowView}} para manter o corte parado e olhar a face do corte de lado.
@@ -147,17 +149,17 @@ Quando um projeto tem mais peças do que cabem em uma mesa — uma caixa com a t
 
 - Cada mesa tem o mesmo tamanho do plano de trabalho, e as mesas ficam lado a lado à direita da primeira, com 20 mm de distância entre elas. Um corpo pertence à mesa onde fica o centro da base dele, então arrastá-lo para o lado o coloca na outra mesa. Um projeto comporta até 12 mesas.
 - Um clique em uma mesa na barra olha para ela, e novas formas, arquivos importados e peças coladas passam a cair nela. {{ui:plates.showAll}} mostra todas elas. Um clique duplo em uma mesa, ou {{ui:plates.rename}}, dá a ela um nome como "Tampa", que fica escrito na mesa.
-- {{ui:plates.selectBodies}}, o botão ao lado das setas das mesas, seleciona todos os corpos visíveis da mesa ativa. É assim que uma mesa inteira vai para outro projeto: selecione-a, pressione [[Ctrl]]+[[C]] para copiar ou [[Ctrl]]+[[X]] para recortar, abra o outro projeto, clique na mesa onde ela deve ir e pressione [[Ctrl]]+[[V]]. As peças caem naquela mesa dispostas como estavam. Em vez disso, [[Delete]] esvazia a mesa.
+- {{ui:plates.selectBodies}}, o botão depois de {{ui:plates.remove}}, seleciona todos os corpos visíveis da mesa ativa. É assim que uma mesa inteira vai para outro projeto: selecione-a, pressione [[Ctrl]]+[[C]] para copiar ou [[Ctrl]]+[[X]] para recortar, abra o outro projeto, clique na mesa onde ela deve ir e pressione [[Ctrl]]+[[V]]. As peças caem naquela mesa dispostas como estavam. Em vez disso, [[Delete]] esvazia a mesa.
 - Um novo esboço na mesa também começa na mesa ativa: a área de esboço mostra aquela mesa com os corpos que estão nela, e o corpo concluído fica lá.
 - {{ui:plates.moveLeft}} e {{ui:plates.moveRight}} mudam a ordem, levando os corpos junto com a mesa. {{ui:plates.remove}} remove a mesa ativa; os corpos dela vão para a primeira mesa no mesmo lugar.
 - {{ui:plates.arrange}} distribui os corpos selecionados, ou todos eles, fileira por fileira nas mesas, os maiores primeiro, com 5 mm de distância, e acrescenta mesas conforme necessário. Um corpo maior que uma mesa fica onde está.
   Uma seleção começa na mesa em que está, ou na mesa ativa quando ocupa várias, e continua nas mesas seguintes, nunca voltando às anteriores; o que não encontra espaço fica onde está.
-- {{ui:plates.perRow}}, a lista ao lado, define quantas mesas ficam em uma fileira: oito mesas podem ficar em duas fileiras de quatro. A fileira seguinte fica à frente, e os corpos vão junto com as mesas. Desfazer desfaz apenas o movimento dos corpos, não as fileiras, então mude as fileiras de volta na lista.
+- {{ui:plates.perRow}}, a lista ao lado, define quantas mesas ficam em uma fileira: oito mesas podem ficar em duas fileiras de quatro. A fileira seguinte fica à frente, e os corpos vão junto com as mesas; Desfazer restaura as fileiras e os corpos juntos.
 - {{ui:plates.export}} grava a mesa ativa como um 3MF em um clique, com o nome da mesa e sem depender do que estiver selecionado. [[Shift]] e um clique abre a janela de exportação com aquela mesa escolhida, para outro formato.
 - Com uma impressora escolhida, cada corpo é verificado em relação à sua própria mesa, e a altura de impressão conta a partir do corpo mais baixo daquela mesa. Uma mesa com um corpo que não cabe mostra seu número em vermelho.
 - Nas propriedades, X conta a partir do meio da própria mesa do corpo.
 
-A janela de exportação oferece então {{ui:export.plates}}: todas as mesas em um arquivo, lado a lado como no projeto; um arquivo por mesa, empacotados em um ZIP (STL, 3MF e OBJ); ou uma única mesa, colocada onde fica a primeira mesa. Um fatiador abre cada arquivo como uma mesa, portanto, para imprimir as mesas uma após a outra, escolha os arquivos por mesa. No OrcaSlicer, “Organizar” em um 3MF de todas as mesas coloca os corpos que não cabem juntos em uma mesa, um por mesa. Mover corpos entre mesas e organizá-los pode ser desfeito; adicionar, renomear, reordenar e remover mesas fica salvo com o projeto, mas não entra no desfazer.
+A janela de exportação oferece então {{ui:export.plates}}: todas as mesas em um arquivo, lado a lado como no projeto; um arquivo por mesa, empacotados em um ZIP (STL, 3MF e OBJ); ou uma única mesa, colocada onde fica a primeira mesa. Um fatiador abre cada arquivo como uma mesa, portanto, para imprimir as mesas uma após a outra, escolha os arquivos por mesa. No OrcaSlicer, “Organizar” em um 3MF de todas as mesas coloca os corpos que não cabem juntos em uma mesa, um por mesa. Mover corpos entre mesas, organizá-los, reordenar mesas e remover uma mesa podem ser desfeitos; adicionar uma mesa vazia e renomear uma mesa ficam salvos com o projeto sem uma etapa de desfazer.
 
 ## Grade e encaixe
 
@@ -178,7 +180,9 @@ A engrenagem na linha do título ({{ui:editor.workspaceSettings}}) abre as confi
 
 ### Aparência: tema e cubo de visualização
 
-{{ui:workspace.theme}} define o esquema de cores do programa inteiro: {{ui:workspace.themeSystem}} acompanha o seu computador; os outros são {{ui:workspace.themeLight}}, {{ui:workspace.themeDark}} e {{ui:workspace.themeGraphite}}. Você também pode trocá-lo no canto superior direito do editor.
+{{ui:workspace.theme}} define o esquema de cores do programa inteiro: {{ui:workspace.themeSystem}} acompanha o seu computador; os outros são {{ui:workspace.themeLight}}, {{ui:workspace.themeSilver}}, {{ui:workspace.themeDark}} e {{ui:workspace.themeGraphite}}. Você também pode trocá-lo no canto superior direito do editor.
+
+![O editor no esquema de cores Prata: superfícies em cinza neutro e uma área de trabalho clara.](shot:editor-silver)
 
 {{ui:workspace.shapeColors}} coloca a cor com que uma nova forma começa nas imagens da biblioteca de formas (a cor do tipo dela, ou a que você salvou com {{ui:inspector.saveDefaults}}). Desligue se preferir imagens em cinza; o navegador se lembra da escolha.
 
@@ -189,6 +193,8 @@ A engrenagem na linha do título ({{ui:editor.workspaceSettings}}) abre as confi
 {{ui:workspace.toolbarSize}} deixa os botões da barra de opções no topo, o menu de formas dela, a barra de visualização à esquerda e o painel de propriedades à direita menores ou maiores: {{ui:workspace.toolbarSizeSmall}}, {{ui:workspace.toolbarSizeMedium}} (como sempre foi) ou {{ui:workspace.toolbarSizeLarge}}. Pequeno deixa mais espaço para o plano de trabalho em um notebook; grande é mais fácil de acertar em uma tela grande ou com o dedo. Com botões grandes, os grupos da barra de opções passam para uma segunda linha quando a janela é estreita demais para eles. O tamanho fica na aba {{ui:workspace.ribbon}} das configurações, é guardado neste navegador e vale para todo projeto.
 
 {{ui:workspace.ribbonButtons}} tira da barra de opções os grupos e botões que você nunca usa. Clique em um grupo para abrir a lista dele: {{ui:workspace.ribbonGroupShown}} tira o grupo inteiro, e a caixa ao lado de um botão tira apenas aquele botão. {{ui:workspace.ribbonShowAll}} traz tudo de volta. Um grupo sem nenhum botão restante desaparece e os outros chegam para o lado, para caber mais da barra de opções em uma linha.
+
+![A página Faixa de opções das configurações da área de trabalho, com a lista de grupos e botões que podem ser retirados da faixa.](shot:settings-ribbon)
 
 O que você remove sai apenas da barra de opções: a busca de comandos ([[Ctrl]]+[[K]]) continua encontrando o comando, e a tecla de atalho dele continua funcionando. As setas ao lado de um grupo o movem para cima ou para baixo na lista e, assim, ao longo da barra de opções; {{ui:workspace.ribbonResetOrder}} devolve a ordem original. As setas ao lado de um botão o movem do mesmo jeito dentro do grupo. Ajuda sempre fica. O grupo Formas se move e pode ser removido como qualquer outro; o painel dele continua abrindo pela busca de comandos. A escolha fica guardada neste navegador e vai para o arquivo de {{ui:workspace.exportSettings}}. Ela vale para o editor 3D; o esboço tem uma barra própria. Nela, {{ui:editor.group.clipboard}} e {{ui:editor.group.history}} ficam na frente, enquanto estiverem antes de {{ui:editor.group.shapes}} na barra de opções 3D; se forem movidos para depois de {{ui:editor.group.shapes}}, ficam atrás de {{ui:sketch.group.select}}.
 
@@ -210,7 +216,7 @@ A vista de esboço tem suas próprias cores: {{ui:workspace.sketchBackground}} p
 
 ![As configurações em Aparência: cores de fundo e do plano de trabalho para o tema claro, e a chave para linhas de aresta em todos os sólidos.](shot:settings-appearance)
 
-![O editor no esquema de cores escuro. Você define o esquema de cores no canto superior direito: Sistema, Claro, Escuro ou Grafite.](shot:editor-dark)
+![O editor no esquema de cores escuro. Você define o esquema de cores no canto superior direito: Sistema, Claro, Prata, Escuro ou Grafite.](shot:editor-dark)
 
 ### Aparência: setas dos eixos e linhas de aresta
 
@@ -230,7 +236,7 @@ A vista de esboço tem suas próprias cores: {{ui:workspace.sketchBackground}} p
 
 ### Aparência: medidas no plano de trabalho
 
-{{ui:workspace.showMoveDimensions}} mostra quanto você move enquanto arrasta ou usa as setas do teclado, e {{ui:workspace.showOriginDimensions}} mostra as distâncias da seleção até a origem da mesa, inclusive com vários corpos selecionados. Com {{ui:workspace.dimensionsAlwaysVisible}}, essas medidas ficam visíveis o tempo todo, e não só enquanto você arrasta. Enquanto um corpo girado estiver selecionado, os ângulos dele aparecem abaixo dele no plano de trabalho; {{ui:workspace.showRotationAngles}} desliga isso. Mais em [Medição e anotações](chapter:measuring-and-notes).
+{{ui:workspace.showMoveDimensions}} mostra quanto você move enquanto arrasta ou usa as setas do teclado, e {{ui:workspace.showOriginDimensions}} mostra as distâncias da seleção até a origem da mesa, inclusive com vários corpos selecionados. Com {{ui:workspace.dimensionsAlwaysVisible}}, essas medidas — e a altura acima da mesa quando um corpo não está apoiado nela — ficam visíveis o tempo todo, e não só enquanto você arrasta. Enquanto um corpo girado estiver selecionado, os ângulos dele aparecem abaixo dele no plano de trabalho; {{ui:workspace.showRotationAngles}} desliga isso. Mais em [Medição e anotações](chapter:measuring-and-notes).
 
 ### Controles: selecionar e mover
 

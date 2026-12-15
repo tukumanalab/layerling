@@ -47,8 +47,8 @@ describe("split (4, 7)", () => {
   });
 
   it("fitting counts the real pieces and plans for printed bodies", () => {
-    expect(editor).not.toMatch(/splitFitDone", \{ count: [a-zA-Z]+\.filter\(\(part\) => !part\.hole\)\.length/);
-    expect(editor.match(/t\("status\.splitFitDone", \{ count: outcome\.pieceCount \}\)/g)?.length).toBe(2);
+    expect(editor).not.toMatch(/[a-zA-Z]+\.filter\(\(part\) => !part\.hole\)\.length, "status\.splitFitDone"/);
+    expect(editor.match(/tPlural\(outcome\.pieceCount, "status\.splitFitDone", "status\.splitFitDone"\)/g)?.length).toBe(2);
     expect(editor).toContain("splitFitPlan(splitFitPoints,");
   });
 
@@ -84,11 +84,29 @@ describe("Gridfinity labels (11)", () => {
   });
 
   it("locked labels are not replaced unasked", () => {
-    expect(editor).toContain("shape.gridfinityLabelOf === bin.id && bodyLocked(shape)");
+    // Those with a text of their own are not replaced at all (Discussion #2509).
+    expect(editor).toContain("shape.gridfinityLabelOf === bin.id && shape.gridfinityLabelOwnText === undefined && bodyLocked(shape)");
+  });
+
+  it("keeps a label's Text field off a locked label and out of the history view, types as a drag does, and takes labelText on its own", () => {
+    // Discussion #2509: typed words are one step, and a text typed and taken back gives the label as the typing found it.
+    expect(editor).toContain("if (!label || !bin || bodyLocked(label) || historyViewStateRef.current) return null;");
+    expect(editor).toContain("const start = (typing && interactionStartShapesRef.current?.find((shape) => shape.id === label.id)) || label;");
+    expect(editor).toContain("    if (typing) {\n      setShapes((current) => {\n        const scene = withNext(current);\n        interactionHistoryChangedRef.current = true;");
+    expect(editor).toContain("gridfinityLabelText={historyViewState ? null : gridfinityLabelTextControls}");
+    expect(editor).toContain('if (others.length) throw new Error(`Pass labelText on its own: not with ${others.join(", ")}`);');
+  });
+
+  it("offers Add labels for a bin with wall labels too, and takes a wall label off for none", () => {
+    // Discussion #2509: a wall's pocket needs no Swappable labels, and "none" stands for not set, as the pulley's bearing does.
+    expect(editor).toContain('selectedShape?.kind === "gridfinity" && (selectedShape.gridfinityLabelSwap === true || gridfinityLabelOutsideSet(selectedShape)) && !historyViewState');
+    expect(editor).toContain('if (params[key] === "none") patch[key] = undefined;');
+    // Its message says where the labels go: into shelves, into walls, or both.
+    expect(editor).toContain('t(walls === 0 ? "status.gridfinityLabelsMade" : walls === slots.length ? "status.gridfinityLabelsMadeWalls" : "status.gridfinityLabelsMadeMixed", { count: labels.length })');
   });
 
   it("the part a group comes down to keeps the group's links", () => {
-    expect(editor).toContain('const SINGLE_PART_LINK_KEYS = ["gridfinityLabelOf", "gridfinityLabelShelf", "gridfinityKeyOf", "gridfinityClipOf", "vasePartOf", "surfaceFillOf", "supportRibFor"] as const;');
+    expect(editor).toContain('const SINGLE_PART_LINK_KEYS = ["gridfinityLabelOf", "gridfinityLabelShelf", "gridfinityLabelOwnText", "gridfinityKeyOf", "gridfinityClipOf", "vasePartOf", "surfaceFillOf", "supportRibFor"] as const;');
     expect(editor).toContain("withGroupLinksOnPart(rest[0], group)");
     expect(editor).toContain("withGroupLinksOnPart(byId.get(parts[0].id) ?? parts[0], original)");
   });

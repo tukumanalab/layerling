@@ -9,8 +9,9 @@ import type { EditorHistoryEntry } from "@/lib/editorHistory";
 import type { HistoryStepDescription } from "@/lib/historyStepDescription";
 import { formatHistoryBytes, historyFreedBytes, historyStepSizes, largestHistorySteps } from "@/lib/historyStepSizes";
 import { historyStepText } from "@/lib/historyStepText";
+import { objectStepShown, type ObjectStepFilter, type ObjectStepTouch } from "@/lib/historyObjectSteps";
 import { HISTORY_PLAY_DELAYS, historyKeyTarget, historyPlayNext, historyPlayStart, historyWheelSteps, type HistoryPlayDirection, type HistoryPlaySpeed } from "@/lib/historyStepping";
-import { numberLocale, t } from "@/lib/i18n";
+import { numberLocale, t, tPlural } from "@/lib/i18n";
 import { useLanguage } from "@/lib/useLanguage";
 import { useMovablePanel, type MovablePanelOptions } from "@/lib/useMovablePanel";
 
@@ -70,6 +71,8 @@ export function HistoryViewOverlay({
   creating,
   canCreateProject,
   pickedCount,
+  pickedIds,
+  objectTouch,
   onBringBack,
   openGroups,
   canOpenGroup,
@@ -103,6 +106,10 @@ export function HistoryViewOverlay({
   canCreateProject: boolean;
   /** How many objects of the shown state are picked to bring back. */
   pickedCount: number;
+  /** The ids of the picked objects, for the list to show only the steps that touched them (Discussion #2349). */
+  pickedIds: readonly string[];
+  /** What the step that led to a state did to the picked objects; null when it left them alone. */
+  objectTouch: (index: number) => ObjectStepTouch | null;
   /** Adds copies of the picked objects to the design, as they were in this state. */
   onBringBack: () => void;
   /** The names of the groups opened to look inside, outermost first. */
@@ -132,6 +139,9 @@ export function HistoryViewOverlay({
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   // Single steps to delete, with what they free together, while the question is open.
   const [confirmingSteps, setConfirmingSteps] = useState<{ indices: number[]; bytes: number } | null>(null);
+  // Steps ticked in the list to delete together (#2750), and the one a Shift click counts the range from.
+  const [picked, setPicked] = useState<number[]>([]);
+  const pickAnchorRef = useRef<number | null>(null);
   useEffect(() => {
     sliderRef.current?.focus({ preventScroll: true });
   }, []);
@@ -198,10 +208,28 @@ export function HistoryViewOverlay({
       // Not kept then; the list still opens.
     }
   };
+  // Only the steps that touched the picked objects, or only their moves or their other changes (Discussion #2349).
+  const [stepFilter, setStepFilter] = useState<ObjectStepFilter>("all");
+  const filtering = pickedIds.length > 0;
+  const activeFilter: ObjectStepFilter = filtering ? stepFilter : "all";
+  const touches = useMemo(
+    () => (listOpen && filtering ? Array.from({ length: count }, (_, state) => objectTouch(state)) : []),
+    [listOpen, filtering, count, objectTouch],
+  );
   const listTexts = useMemo(
     () => (listOpen ? Array.from({ length: count }, (_, state) => historyStepText(describeStep(state), accuracy)) : []),
     [listOpen, count, describeStep, accuracy],
   );
+  // The list, newest at the top. The state the design stands at and the one shown always stay, whatever the filter says.
+  const rows = useMemo(
+    () => listTexts
+      .map((text, state) => ({ text, state }))
+      .filter(({ state }) => activeFilter === "all" || state === liveIndex || state === index || objectStepShown(activeFilter, touches[state] ?? null))
+      .reverse(),
+    [listTexts, activeFilter, liveIndex, index, touches],
+  );
+  // No step matched: the rows left are only the two that always stay.
+  const nothingMatches = activeFilter !== "all" && !touches.some((touch) => objectStepShown(activeFilter, touch));
   // What each step would free and the whole history takes, counted like the stored design (meshes once).
   const sizes = useMemo(() => (listOpen ? historyStepSizes(entries) : null), [listOpen, entries]);
   const largest = useMemo(() => (sizes ? largestHistorySteps(sizes, liveIndex) : []), [sizes, liveIndex]);
@@ -210,8 +238,29 @@ export function HistoryViewOverlay({
     setConfirmingDelete(false);
     setConfirmingSteps({ indices, bytes: historyFreedBytes(entries, indices) });
   };
-  // A question about steps that have moved on is no longer the one answered.
-  useEffect(() => setConfirmingSteps(null), [entries]);
+  // A question about steps that have moved on is no longer the one answered, nor are the steps ticked.
+  useEffect(() => {
+    setConfirmingSteps(null);
+    setPicked([]);
+    pickAnchorRef.current = null;
+  }, [entries]);
+  // A tick: a plain one switches the step, with Shift every step between this one and the last one ticked (those on the list,
+  // never the one the design stands at) joins in.
+  const pickStep = (state: number, range: boolean) => {
+    // Changing the ticks withdraws a question about the steps ticked before.
+    setConfirmingSteps(null);
+    const order = rows.map((row) => row.state);
+    const anchor = pickAnchorRef.current;
+    if (range && anchor !== null && order.includes(anchor) && order.includes(state)) {
+      const [from, to] = [order.indexOf(anchor), order.indexOf(state)].sort((a, b) => a - b);
+      const between = order.slice(from, to + 1).filter((step) => step !== liveIndex);
+      setPicked((current) => [...new Set([...current, ...between])]);
+    } else {
+      setPicked((current) => (current.includes(state) ? current.filter((step) => step !== state) : [...current, state]));
+    }
+    pickAnchorRef.current = state;
+  };
+  const pickedSorted = useMemo(() => [...picked].filter((step) => step !== liveIndex).sort((a, b) => a - b), [picked, liveIndex]);
   const listRef = useRef<HTMLOListElement>(null);
   useEffect(() => {
     listRef.current?.querySelector<HTMLElement>("[aria-current='step']")?.scrollIntoView({ block: "nearest" });
@@ -249,8 +298,8 @@ export function HistoryViewOverlay({
   const relation = distance === 0
     ? t("historyView.atCurrent")
     : distance < 0
-      ? (distance === -1 ? t("historyView.stepsBackOne") : t("historyView.stepsBackMany", { count: -distance }))
-      : (distance === 1 ? t("historyView.stepsAheadOne") : t("historyView.stepsAheadMany", { count: distance }));
+      ? tPlural(-distance, "historyView.stepsBackOne", "historyView.stepsBackMany")
+      : tPlural(distance, "historyView.stepsAheadOne", "historyView.stepsAheadMany");
 
   return (
     <aside
@@ -271,16 +320,18 @@ export function HistoryViewOverlay({
           if (confirmingSteps) setConfirmingSteps(null);
           else if (confirmingDelete) setConfirmingDelete(false);
           else onClose();
-        } else if (!event.ctrlKey && !event.metaKey && !event.altKey && historyKeyTarget(event.key, index, max, liveIndex) !== null) {
+        } else if (!(event.target instanceof HTMLSelectElement) && !event.ctrlKey && !event.metaKey && !event.altKey && historyKeyTarget(event.key, index, max, liveIndex) !== null) {
           // Page Up/Down jump ten states, Home and End to the oldest and the current one (#688).
           event.preventDefault();
           event.stopPropagation();
+          event.nativeEvent.stopPropagation();
           const target = historyKeyTarget(event.key, index, max, liveIndex);
           if (target !== null && target !== index) onIndexChange(target);
-        } else if (pressedKey(event) === "e" && !event.ctrlKey && !event.metaKey && !event.altKey && canOpenGroup) {
+        } else if (!(event.target instanceof HTMLSelectElement) && pressedKey(event) === "e" && !event.ctrlKey && !event.metaKey && !event.altKey && canOpenGroup) {
           // E opens the selected group, as in the design.
           event.preventDefault();
           event.stopPropagation();
+          event.nativeEvent.stopPropagation();
           onOpenGroup();
         }
       }}
@@ -321,26 +372,77 @@ export function HistoryViewOverlay({
             <Trash2 size={14} aria-hidden="true" />
             {largest.length > 0 ? t("historyView.deleteLargestCount", { count: largest.length }) : t("historyView.deleteLargest")}
           </button>
+          <button
+            type="button"
+            className="secondary"
+            disabled={pickedSorted.length === 0}
+            title={t("historyView.deleteSelectedHint")}
+            data-testid="history-view-delete-selected"
+            onClick={() => askDeleteSteps(pickedSorted)}
+          >
+            <Trash2 size={14} aria-hidden="true" />
+            {pickedSorted.length > 0 ? t("historyView.deleteSelectedCount", { count: pickedSorted.length }) : t("historyView.deleteSelected")}
+          </button>
         </div>
       ) : null}
 
       {listOpen ? (
+        filtering ? (
+          <label className="history-view-list-filter" data-testid="history-view-list-filter">
+            <span>{t("historyView.filter")}</span>
+            <select value={stepFilter} onChange={(event) => setStepFilter(event.currentTarget.value as ObjectStepFilter)} data-testid="history-view-list-filter-select">
+              <option value="all">{t("historyView.filterAll")}</option>
+              <option value="object">{t("historyView.filterObject")}</option>
+              <option value="moves">{t("historyView.filterMoves")}</option>
+              <option value="settings">{t("historyView.filterSettings")}</option>
+            </select>
+          </label>
+        ) : (
+          <p className="history-view-list-filter-hint" data-testid="history-view-list-filter-hint">{t("historyView.filterHint")}</p>
+        )
+      ) : null}
+
+      {listOpen ? (
         <ol className="history-view-list" ref={listRef} aria-label={t("historyView.list")} data-testid="history-view-list">
-          {listTexts.map((text, state) => ({ text, state })).reverse().map(({ text, state }) => {
+          {rows.map(({ text, state }) => {
             const own = sizes?.own[state] ?? 0;
             const live = state === liveIndex;
+            const touch = touches[state] ?? null;
             return (
               <li key={state}>
+                <input
+                  type="checkbox"
+                  className="history-view-list-pick"
+                  checked={picked.includes(state) && !live}
+                  disabled={live || count <= 1}
+                  aria-label={t("historyView.stepPick", { number: state + 1 })}
+                  title={live ? t("historyView.stepDeleteNow") : t("historyView.stepPick", { number: state + 1 })}
+                  data-testid="history-view-step-pick"
+                  onChange={() => undefined}
+                  onClick={(event) => pickStep(state, event.shiftKey)}
+                />
                 <button
                   type="button"
-                  className={`${state === index ? "shown" : ""} ${state > liveIndex ? "ahead" : ""}`}
+                  className={`history-view-list-main ${state === index ? "shown" : ""} ${state > liveIndex ? "ahead" : ""}`}
                   aria-current={state === index ? "step" : undefined}
                   title={text}
-                  onClick={() => onIndexChange(state)}
+                  onClick={(event) => {
+                    // Ctrl (or Cmd) ticks the step, Shift ticks the range up to it, instead of showing it.
+                    if (!live && (event.ctrlKey || event.metaKey || event.shiftKey)) pickStep(state, event.shiftKey && !event.ctrlKey && !event.metaKey);
+                    else onIndexChange(state);
+                  }}
                 >
                   <span className="history-view-list-number">{state + 1}</span>
                   <span className="history-view-list-text">{text}</span>
                   {live ? <span className="history-view-list-now">{t("historyView.listNow")}</span> : null}
+                  {touch ? (
+                    <span className="history-view-list-touch" data-testid="history-view-list-touch">
+                      {touch.added ? <span>{t("historyView.touchAdded")}</span> : null}
+                      {touch.moved ? <span>{t("historyView.touchMoved")}</span> : null}
+                      {touch.settings ? <span>{t("historyView.touchSettings")}</span> : null}
+                      {touch.removed ? <span>{t("historyView.touchRemoved")}</span> : null}
+                    </span>
+                  ) : null}
                   {own >= STEP_SIZE_SHOWN_BYTES ? (
                     <span className="history-view-list-size" title={t("historyView.stepSizeHint", { size: sizeText(own) })}>{sizeText(own)}</span>
                   ) : null}
@@ -359,6 +461,7 @@ export function HistoryViewOverlay({
               </li>
             );
           })}
+          {nothingMatches ? <li className="history-view-list-empty" data-testid="history-view-list-none">{t("historyView.filterNone")}</li> : null}
         </ol>
       ) : null}
 
@@ -434,7 +537,7 @@ export function HistoryViewOverlay({
         <strong>{t("historyView.position", { index: index + 1, count })}</strong>
         <span className="history-view-facts">
           {time ? <span>{time}</span> : null}
-          <span>{objectCount === 1 ? t("historyView.objectsOne") : t("historyView.objectsMany", { count: objectCount })}</span>
+          <span>{tPlural(objectCount, "historyView.objectsOne", "historyView.objectsMany")}</span>
           <span className={distance === 0 ? "current" : ""}>{relation}</span>
         </span>
       </div>
@@ -453,12 +556,10 @@ export function HistoryViewOverlay({
       {confirmingSteps ? (
         <div className="history-view-confirm" role="alertdialog" aria-labelledby="history-delete-steps-title" aria-describedby="history-delete-steps-body" data-testid="history-view-confirm-steps">
           <strong id="history-delete-steps-title">
-            {confirmingSteps.indices.length === 1
-              ? t("historyView.deleteStepTitle", { number: confirmingSteps.indices[0] + 1 })
-              : t("historyView.deleteStepsTitle", { count: confirmingSteps.indices.length })}
+            {tPlural(confirmingSteps.indices.length, "historyView.deleteStepTitle", "historyView.deleteStepsTitle", { number: confirmingSteps.indices[0] + 1 })}
           </strong>
           <p id="history-delete-steps-body">
-            {t(confirmingSteps.indices.length === 1 ? "historyView.deleteStepBody" : "historyView.deleteStepsBody", { size: sizeText(confirmingSteps.bytes) })}
+            {tPlural(confirmingSteps.indices.length, "historyView.deleteStepBody", "historyView.deleteStepsBody", { size: sizeText(confirmingSteps.bytes) })}
           </p>
           <div className="history-view-confirm-actions">
             {/* Focused, so a stray Enter keeps the steps. */}
@@ -510,7 +611,7 @@ export function HistoryViewOverlay({
         </button>
         <button type="button" className="secondary" disabled={pickedCount === 0} title={pickedCount === 0 ? t("historyView.bringBackNothing") : t("historyView.bringBackHint")} data-testid="history-view-bring-back" onClick={onBringBack}>
           <ArchiveRestore size={16} aria-hidden="true" />
-          {pickedCount > 1 ? t("historyView.bringBackMany", { count: pickedCount }) : t("historyView.bringBack")}
+          {pickedCount > 1 ? tPlural(pickedCount, "historyView.bringBack", "historyView.bringBackMany") : t("historyView.bringBack")}
         </button>
         <button type="button" className="secondary" onClick={onExport}>
           <Download size={16} aria-hidden="true" />

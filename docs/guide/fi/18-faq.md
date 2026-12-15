@@ -208,7 +208,7 @@ Lisätietoja: [Varmuuskopiointi ja jakaminen](chapter:files-and-saving#backing-u
 
 ### Suunnitelmani on liian suuri tallennettavaksi. Mitä nyt?
 
-Sen historia ja verkot vievät yhdessä liikaa tilaa. layerling on jo kokeillut tallentamista pienemmällä määrällä historiavaiheita ennen kuin se ilmoittaa tästä. Poista historia historianäkymässä, yksinkertaista raskaimmat tuodut verkot tai tallenna .lyl-tiedosto pelkästä nykyisestä tilasta. Editorissa näkyvässä punaisessa ilmoituksessa on suoraan painike {{ui:historyView.delete}}, joten sinun ei tarvitse avata historianäkymää sitä varten. Jos viesti kertoo, että yksi kohde on liian suuri, yksittäinen verkko tai tuotu tiedosto ylittää projektitiedoston enimmäiskoon: silloin historia ei ole tiellä, vaan vain kyseisen verkon yksinkertaistaminen tai kohteen poistaminen auttaa.
+Sen historia ja verkot vievät yhdessä liikaa tilaa. Raja on 64 MB projektin tiedoille selväkielisenä tekstinä ennen pakkaamista; kyse ei ole tiedoston koosta levyllä, joka voi olla pakattuna enintään 512 MB. Teksti on luettava selainvälilehteen yhtenä kokonaisuutena ja muutettava olioiksi, mikä vie muistia moninkertaisesti kokoonsa nähden, ja yksittäinen välilehti saa käyttöönsä vain muutaman gigatavun riippumatta siitä, kuinka paljon tietokoneessa on RAM-muistia. layerling on jo kokeillut tallentamista pienemmällä määrällä historiavaiheita ennen kuin se ilmoittaa tästä. Poista historia historianäkymässä, yksinkertaista raskaimmat tuodut verkot tai tallenna .lyl-tiedosto pelkästä nykyisestä tilasta. Editorissa näkyvässä punaisessa ilmoituksessa on suoraan painike {{ui:historyView.delete}}, joten sinun ei tarvitse avata historianäkymää sitä varten. Jos viesti kertoo, että yksi kohde on liian suuri, yksittäinen verkko tai tuotu tiedosto ylittää projektitiedoston enimmäiskoon: silloin historia ei ole tiellä, vaan vain kyseisen verkon yksinkertaistaminen tai kohteen poistaminen auttaa.
 
 Lisätietoja: [Varmuuskopiointi ja jakaminen](chapter:files-and-saving#backing-up-and-passing-on) ja [Tuodun verkon yksinkertaistaminen](chapter:files-and-saving#simplifying-an-imported-mesh)
 
@@ -404,7 +404,7 @@ Lisää: [Kuviot: rivi ja ympyrä](chapter:select-and-arrange#kuviot-rivi-ja-ymp
 
 ### Miten valitsen, kumpi puolisko saa tapit jaettaessa?
 
-Liittimillä {{ui:split.connectors.plugs}}, {{ui:split.connectors.lip}} ja {{ui:split.connectors.dovetail}} tapit, huullos tai kieleke tulevat aina leikkaustason nuolen takana olevalle puoliskolle (miinuspuoliskolle) ja reiät, syvennys tai ura puoliskolle, johon nuoli osoittaa (pluspuoliskolle). Napsauta {{ui:split.swapSides}} ikkunassa {{ui:split.title}} kääntääksesi tason 180° paikallaan — puoliskot vaihtavat rooleja leikkauksen siirtymättä.
+Liittimillä {{ui:split.connectors.plugs}}, {{ui:split.connectors.lip}} ja {{ui:split.connectors.dovetail}} tapit, huullos tai kieleke tulevat aina leikkaustason nuolen takana olevalle puoliskolle (miinuspuoliskolle) ja reiät, syvennys tai ura puoliskolle, johon nuoli osoittaa (pluspuoliskolle). Napsauta {{ui:split.swapSides}} ikkunassa {{ui:split.title}} kääntääksesi tason 180° paikallaan — puoliskot vaihtavat rooleja leikkauksen siirtymättä. Lohenpyrstö vaihtaa ne itse sellaisessa leikkauksessa, jossa miinuspuoliskoon mahtuu enemmän sen uria kuin pluspuoliskoon, kuten osassa, jota on paksunnettu vain leikkauksen toiselta puolelta; näin jokainen leikkaus säilyttää kielensä.
 
 Lisätietoja: [Jakaminen](chapter:solids-and-holes#jakaminen)
 

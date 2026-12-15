@@ -3,11 +3,11 @@ import { toCreasedNormals } from "@/lib/creasedNormals";
 import type { ManifoldToplevel } from "manifold-3d";
 import { loadedManifoldRuntime, requestManifoldRuntime } from "@/lib/manifoldHandle";
 import type { WorkplaneShape } from "@/types/layerling";
-import { MIN_SKADIS_ARM, MAX_SKADIS_ARM, MIN_SKADIS_ARM_THICKNESS, MAX_SKADIS_ARM_THICKNESS, MAX_SKADIS_TIP, MIN_SKADIS_OPENING, MAX_SKADIS_OPENING, MIN_SKADIS_FORK_GAP, MAX_SKADIS_FORK_GAP, MIN_SKADIS_LABEL, MIN_SKADIS_LABEL_THICKNESS, MAX_SKADIS_LABEL_THICKNESS, MAX_SKADIS_LABEL, MIN_SKADIS_NOTCH_WIDTH, MAX_SKADIS_NOTCH_WIDTH, MIN_SKADIS_NOTCH_DEPTH, MAX_SKADIS_NOTCH_DEPTH, MAX_SKADIS_SLOT_CHAMFER, MAX_SKADIS_SPLIT_BED, MIN_SKADIS_SCREW_SPACING, MAX_SKADIS_SCREW_SPACING } from "@/lib/shapeSettingLimits";
-import { MAX_SKADIS_FILLET, SKADIS_SLOT_WIDTH, SKADIS_LIP_THICKNESS, SKADIS_TAB_HEIGHT, SKADIS_TOP_MARGIN } from "@/lib/shapeSettingLimits";
+import { MIN_SKADIS_ARM, MAX_SKADIS_ARM, MIN_SKADIS_ARM_THICKNESS, MAX_SKADIS_ARM_THICKNESS, MAX_SKADIS_TIP, MIN_SKADIS_OPENING, MAX_SKADIS_OPENING, MIN_SKADIS_FORK_GAP, MAX_SKADIS_FORK_GAP, MIN_SKADIS_LABEL, MIN_SKADIS_LABEL_THICKNESS, MAX_SKADIS_LABEL_THICKNESS, MAX_SKADIS_LABEL, MIN_SKADIS_NOTCH_WIDTH, MAX_SKADIS_NOTCH_WIDTH, MIN_SKADIS_NOTCH_DEPTH, MAX_SKADIS_NOTCH_DEPTH, MAX_SKADIS_SLOT_CHAMFER, MAX_SKADIS_SPLIT_BED, MIN_SKADIS_SCREW_SPACING, MAX_SKADIS_SCREW_SPACING, MIN_SKADIS_SCREW_SIZE, MAX_SKADIS_SCREW_SIZE } from "@/lib/shapeSettingLimits";
+import { MAX_SKADIS_FILLET, MAX_T_CLIP_SEAT_WALL, T_CLIP_SEAT_THICKNESS, SKADIS_SLOT_WIDTH, SKADIS_LIP_THICKNESS, SKADIS_TAB_HEIGHT, SKADIS_TOP_MARGIN } from "@/lib/shapeSettingLimits";
 
 export { MAX_SKADIS_FILLET, MAX_SKADIS_ROUND, SKADIS_SLOT_WIDTH } from "@/lib/shapeSettingLimits";
-export { MIN_SKADIS_ARM, MAX_SKADIS_ARM, MIN_SKADIS_ARM_THICKNESS, MAX_SKADIS_ARM_THICKNESS, MAX_SKADIS_TIP, MIN_SKADIS_OPENING, MAX_SKADIS_OPENING, MIN_SKADIS_FORK_GAP, MAX_SKADIS_FORK_GAP, MIN_SKADIS_LABEL, MIN_SKADIS_LABEL_THICKNESS, MAX_SKADIS_LABEL_THICKNESS, MAX_SKADIS_LABEL, MIN_SKADIS_NOTCH_WIDTH, MAX_SKADIS_NOTCH_WIDTH, MIN_SKADIS_NOTCH_DEPTH, MAX_SKADIS_NOTCH_DEPTH, MAX_SKADIS_SLOT_CHAMFER, MAX_SKADIS_SPLIT_BED, MIN_SKADIS_SCREW_SPACING, MAX_SKADIS_SCREW_SPACING } from "@/lib/shapeSettingLimits";
+export { MIN_SKADIS_ARM, MAX_SKADIS_ARM, MIN_SKADIS_ARM_THICKNESS, MAX_SKADIS_ARM_THICKNESS, MAX_SKADIS_TIP, MIN_SKADIS_OPENING, MAX_SKADIS_OPENING, MIN_SKADIS_FORK_GAP, MAX_SKADIS_FORK_GAP, MIN_SKADIS_LABEL, MIN_SKADIS_LABEL_THICKNESS, MAX_SKADIS_LABEL_THICKNESS, MAX_SKADIS_LABEL, MIN_SKADIS_NOTCH_WIDTH, MAX_SKADIS_NOTCH_WIDTH, MIN_SKADIS_NOTCH_DEPTH, MAX_SKADIS_NOTCH_DEPTH, MAX_SKADIS_SLOT_CHAMFER, MAX_SKADIS_SPLIT_BED, MIN_SKADIS_SCREW_SPACING, MAX_SKADIS_SCREW_SPACING, MIN_SKADIS_SCREW_SIZE, MAX_SKADIS_SCREW_SIZE } from "@/lib/shapeSettingLimits";
 
 /*
  * The Skådis hook (Discussion #1427): a plate with hooks on its back that hang in the slots of an IKEA Skådis
@@ -261,12 +261,12 @@ export function skadisFillets(shape: SkadisBodyOptions): SkadisFillet[] {
  * holder in front of it (reach 0 for the standard style).
  */
 function skadisHookPlan(shape: SkadisBodyOptions) {
-  const width = Math.max(MIN_SKADIS_WIDTH, shape.width);
-  const height = Math.max(MIN_SKADIS_HEIGHT, shape.height);
+  const width = Math.max(MIN_SKADIS_WIDTH, Number.isFinite(shape.width) ? shape.width : MIN_SKADIS_WIDTH);
+  const height = Math.max(MIN_SKADIS_HEIGHT, Number.isFinite(shape.height) ? shape.height : MIN_SKADIS_HEIGHT);
   const gap = normalizeSkadisClearance(shape.skadisClearance);
   const style = normalizeSkadisHookStyle(shape.skadisHookStyle);
   const reach = skadisArmReach({ skadisHookStyle: style, skadisArm: shape.skadisArm });
-  const plate = skadisPlateThickness(shape.depth ?? DEFAULT_SKADIS_PLATE, gap, reach);
+  const plate = skadisPlateThickness(Number.isFinite(shape.depth) ? shape.depth! : DEFAULT_SKADIS_PLATE, gap, reach);
   const depth = plate + skadisHookDepth(gap) + reach;
   const front = depth / 2 - reach;
   return { width, height, gap, plate, depth, front, plateBack: front - plate, style, reach };
@@ -519,7 +519,7 @@ export type SkadisGeometryOptions = Pick<
   Partial<Pick<WorkplaneShape, SkadisExtraKey>>;
 
 /** The bin's label holder, the bin's and cup's grip notches, and the board's slot chamfer and split. */
-export type SkadisExtraKey = "skadisLabel" | "skadisLabelWidth" | "skadisLabelHeight" | "skadisLabelThickness" | "skadisNotchLeft" | "skadisNotchFront" | "skadisNotchRight" | "skadisNotchWidth" | "skadisNotchDepth" | "skadisSlotChamfer" | "skadisSplitBed" | "skadisOpenEdges" | "skadisScrewSpacing";
+export type SkadisExtraKey = "tClipSeatCut" | "skadisLabel" | "skadisLabelWidth" | "skadisLabelHeight" | "skadisLabelThickness" | "skadisNotchLeft" | "skadisNotchFront" | "skadisNotchRight" | "skadisNotchWidth" | "skadisNotchDepth" | "skadisSlotChamfer" | "skadisSplitBed" | "skadisOpenEdges" | "skadisScrewSpacing" | "skadisScrewSize";
 
 /*
  * The parts beside the hook: a bin, a round cup and the pegboard itself, as SKÅPA and Skrädda make
@@ -537,8 +537,8 @@ export type SkadisExtraKey = "skadisLabel" | "skadisLabelWidth" | "skadisLabelHe
  * board without slots), and the viewport draws them again once it is there (manifoldRevision in the cache key).
  */
 
-export type SkadisPart = "hook" | "bin" | "cup" | "board" | "label" | "rail" | "railPeg" | "openGrid" | "openGridSnap" | "tClip" | "tClipSeat" | "joiner" | "edgeJoiner";
-export const SKADIS_PARTS: readonly SkadisPart[] = ["hook", "bin", "cup", "board", "label", "rail", "railPeg", "openGrid", "openGridSnap", "tClip", "tClipSeat", "joiner", "edgeJoiner"];
+export type SkadisPart = "hook" | "bin" | "cup" | "board" | "label" | "rail" | "railPeg" | "openGrid" | "openGridSnap" | "openGridConnector" | "tClip" | "tClipSeat" | "joiner" | "edgeJoiner";
+export const SKADIS_PARTS: readonly SkadisPart[] = ["hook", "bin", "cup", "board", "label", "rail", "railPeg", "openGrid", "openGridSnap", "openGridConnector", "tClip", "tClipSeat", "joiner", "edgeJoiner"];
 
 export function normalizeSkadisPart(value?: string | null): SkadisPart {
   return SKADIS_PARTS.includes(value as SkadisPart) ? (value as SkadisPart) : "hook";
@@ -572,6 +572,28 @@ export const DEFAULT_SKADIS_SCREW_SPACING = 160;
 export function normalizeSkadisScrewSpacing(value?: number) {
   if (!Number.isFinite(value) || (value as number) <= 0) return 0;
   return clamp(value as number, MIN_SKADIS_SCREW_SPACING, MAX_SKADIS_SCREW_SPACING);
+}
+
+/**
+ * The wood screw the board's screw holes are made for, its thread's diameter in mm (Discussion #2674): a larger one for
+ * a large board or heavy things. The usual 4 mm screw unless another is chosen.
+ */
+export const DEFAULT_SKADIS_SCREW_SIZE = 4;
+
+/** The board's screw size, in mm: the usual one when unset, else between the smallest and the largest. */
+export function normalizeSkadisScrewSize(value?: number) {
+  if (!Number.isFinite(value)) return DEFAULT_SKADIS_SCREW_SIZE;
+  return clamp(value as number, MIN_SKADIS_SCREW_SIZE, MAX_SKADIS_SCREW_SIZE);
+}
+
+/**
+ * The hole and the countersink for a wood screw of this size: the hole 0.5 mm wider than the thread, and the
+ * countersink at the front as wide as a flat head, twice the thread and 1 mm of play. For the usual 4 mm screw that
+ * is the 4.5 mm hole and the 9 mm head the board has always had. Every size fits in the boss behind the hole.
+ */
+export function skadisScrewHole(size?: number) {
+  const screw = normalizeSkadisScrewSize(size);
+  return { hole: screw + 0.5, head: 2 * screw + 1 };
 }
 
 /** The distance of the board's columns and of its staggered rows. */
@@ -620,6 +642,8 @@ export const SKADIS_PART_START: Record<Exclude<SkadisPart, "hook">, { width: num
   // An openGrid board of 4 x 4 cells, the full kind, and the full snap.
   openGrid: { width: 112, height: 112, holder: 6.8 },
   openGridSnap: { width: 25.6, height: 25.6, holder: 6.8 },
+  // The connector lying flat as it prints: across the seam, its thickness, and along the edge.
+  openGridConnector: { width: 10, height: 2.2, holder: 5 },
   // The standard T-Clip lying flat for a 5 mm board, and its seat standing as it hangs.
   tClip: { width: 28.27, height: 4.8, holder: 18.6 },
   tClipSeat: { width: 28.28, height: 28.28, holder: 5.4 },
@@ -687,6 +711,7 @@ export function skadisMinimumSize(part: SkadisPart, wall?: number) {
   if (part === "railPeg") return { width: SKADIS_RAIL_PEG_DIAMETER, height: SKADIS_RAIL_PEG_HEIGHT };
   if (part === "openGrid") return { width: OPEN_GRID_PITCH, height: OPEN_GRID_PITCH };
   if (part === "openGridSnap") return { width: OPEN_GRID_SNAP_OUTER, height: OPEN_GRID_SNAP_OUTER };
+  if (part === "openGridConnector") return { width: OPEN_GRID_CONNECTOR_LENGTH, height: OPEN_GRID_CONNECTOR_THICKNESS };
   if (part === "tClip") return { width: T_CLIP_FLUSH_WIDTH, height: T_CLIP_THICKNESS };
   if (part === "tClipSeat") return { width: T_CLIP_SEAT_DIAMETER, height: T_CLIP_SEAT_DIAMETER };
   if (part === "joiner") return { width: MIN_SKADIS_JOINER, height: MIN_SKADIS_JOINER };
@@ -1156,6 +1181,22 @@ const OPEN_GRID_POCKET_MIDDLE = { full: 3.4, lite: 2.2 };
 export const OPEN_GRID_SCREW_HEAD = 7.2;
 const OPEN_GRID_SCREW_HEAD_DEPTH = 1;
 export const OPEN_GRID_SCREW_HOLE = 4.1;
+/**
+ * The connector (Discussion #2714) that joins two boards edge to edge: the pocket's own outline on both sides of the
+ * seam, 0.1 mm smaller all round, and 0.1 mm thinner than the pocket above and below, so it fits the pockets of the
+ * full and the lite board alike. Its round ends push past the humps at the pocket's mouth and click in behind them,
+ * and the narrow neck in the seam holds the two boards together.
+ */
+export const OPEN_GRID_CONNECTOR_PLAY = 0.1;
+/** Rounded to the micrometre, so that the part's fixed size reads 2.2 mm and not a hair less. */
+const micrometres = (value: number) => Math.round(value * 1000) / 1000;
+export const OPEN_GRID_CONNECTOR_THICKNESS = micrometres(OPEN_GRID_POCKET_HEIGHT - 2 * OPEN_GRID_CONNECTOR_PLAY);
+/** How far the pocket reaches into the board, and its width at the straight sides behind the humps. */
+const OPEN_GRID_POCKET_REACH = 5.1;
+const OPEN_GRID_POCKET_WIDTH = 5.2;
+/** The connector across the seam (both pockets' reach) and along the edge, each less the play. */
+export const OPEN_GRID_CONNECTOR_LENGTH = micrometres(2 * (OPEN_GRID_POCKET_REACH - OPEN_GRID_CONNECTOR_PLAY));
+export const OPEN_GRID_CONNECTOR_WIDTH = micrometres(OPEN_GRID_POCKET_WIDTH - 2 * OPEN_GRID_CONNECTOR_PLAY);
 
 /** Whether a board or snap this thick is the lite kind. */
 export function openGridIsLite(part: SkadisPart, depth?: number) {
@@ -1223,7 +1264,7 @@ const T_CLIP_FLUSH_FLARE = 2.3;
 const T_CLIP_FLUSH_HEAD = 2.6;
 /** The seat: its diameter and thickness, the slot through its back and how deep that is, and the cone above it. */
 export const T_CLIP_SEAT_DIAMETER = 28.28;
-export const T_CLIP_SEAT_THICKNESS = 5.4;
+export { T_CLIP_SEAT_THICKNESS };
 export const T_CLIP_SEAT_SLOT_WIDTH = 5.2;
 export const T_CLIP_SEAT_SLOT_LENGTH = 15.2;
 export const T_CLIP_SEAT_SLOT_DEPTH = 2.3;
@@ -1231,6 +1272,19 @@ const T_CLIP_SEAT_CONE_BOTTOM = 16.26;
 const T_CLIP_SEAT_CONE_TOP = 21.3;
 /** The hole a seat sits in, through the part: as wide as the seat, so the standard clip's bar turns in it. */
 export const T_CLIP_SEAT_HOLE = T_CLIP_SEAT_DIAMETER;
+/**
+ * The wall a seat that cuts its own hole sits in (Discussion #2482): how thick the part is there, from the seat's back
+ * to the part's front, and so how far the hole reaches. Never less than the seat itself.
+ */
+export const DEFAULT_T_CLIP_SEAT_WALL = 10;
+export { MAX_T_CLIP_SEAT_WALL };
+/** How far the cutting hole reaches past the wall's front, so it does not end in the front face itself. */
+const T_CLIP_SEAT_HOLE_OVERRUN = 0.2;
+
+export function normalizeTClipSeatWall(value?: number) {
+  if (!Number.isFinite(value)) return DEFAULT_T_CLIP_SEAT_WALL;
+  return Math.min(MAX_T_CLIP_SEAT_WALL, Math.max(T_CLIP_SEAT_THICKNESS, value as number));
+}
 
 /** Whether a T-Clip this wide is the flush kind: nearer its width than the standard's. */
 export function tClipIsFlush(width?: number) {
@@ -1492,7 +1546,7 @@ type Solid = ReturnType<ManifoldToplevel["Manifold"]["cube"]>;
  */
 export function skadisPartWithoutHooks(part?: string | null) {
   const value = normalizeSkadisPart(part);
-  return value === "board" || value === "label" || value === "rail" || value === "railPeg" || value === "openGrid" || value === "openGridSnap" || value === "tClip" || value === "tClipSeat" || value === "joiner" || value === "edgeJoiner";
+  return value === "board" || value === "label" || value === "rail" || value === "railPeg" || value === "openGrid" || value === "openGridSnap" || value === "openGridConnector" || value === "tClip" || value === "tClipSeat" || value === "joiner" || value === "edgeJoiner";
 }
 
 /**
@@ -1500,10 +1554,11 @@ export function skadisPartWithoutHooks(part?: string | null) {
  * slot peg's one size, the openGrid snap's (full or lite by its depth), the openGrid board in whole cells, the T-Clip's
  * (standard or flush by its width, its length by the board it is for) and the seat's one size.
  */
-export function skadisFixedSize(shape: Pick<WorkplaneShape, "skadisPart" | "width" | "height" | "depth">) {
+export function skadisFixedSize(shape: Pick<WorkplaneShape, "skadisPart" | "width" | "height"> & { depth?: number }) {
   const part = normalizeSkadisPart(shape.skadisPart);
   if (part === "railPeg") return { width: SKADIS_RAIL_PEG_DIAMETER, height: SKADIS_RAIL_PEG_HEIGHT, depth: SKADIS_RAIL_PEG_DIAMETER };
   if (part === "openGridSnap") return { width: OPEN_GRID_SNAP_OUTER, height: OPEN_GRID_SNAP_OUTER, depth: openGridThickness(part, shape.depth) };
+  if (part === "openGridConnector") return { width: OPEN_GRID_CONNECTOR_LENGTH, height: OPEN_GRID_CONNECTOR_THICKNESS, depth: OPEN_GRID_CONNECTOR_WIDTH };
   if (part === "openGrid") return { width: openGridCells(shape.width) * OPEN_GRID_PITCH, height: openGridCells(shape.height) * OPEN_GRID_PITCH, depth: openGridThickness(part, shape.depth) };
   if (part === "tClip") {
     const flush = tClipIsFlush(shape.width);
@@ -1518,22 +1573,27 @@ function skadisPartPlan(options: SkadisGeometryOptions) {
   const part = normalizeSkadisPart(options.skadisPart);
   const wall = normalizeSkadisWall(options.skadisWall);
   const minimum = skadisMinimumSize(part, wall);
+  const rawWidth = Number.isFinite(options.width) ? options.width : minimum.width;
+  const rawHeight = Number.isFinite(options.height) ? options.height : minimum.height;
+  // A depth left out (or not a number) stays left out: the openGrid parts, the T-clip and the rail take their own default then.
+  const givenDepth = typeof options.depth === "number" && Number.isFinite(options.depth) ? options.depth : undefined;
+  const rawDepth = givenDepth ?? 0;
   // The peg and the openGrid parts have their own sizes; the slot back grows from its least.
-  const fixed = skadisFixedSize({ skadisPart: part, width: options.width, height: options.height, depth: options.depth });
-  const width = fixed ? fixed.width : Math.max(minimum.width, options.width);
-  const height = fixed ? fixed.height : Math.max(minimum.height, options.height);
+  const fixed = skadisFixedSize({ skadisPart: part, width: rawWidth, height: rawHeight, depth: givenDepth });
+  const width = fixed ? fixed.width : Math.max(minimum.width, rawWidth);
+  const height = fixed ? fixed.height : Math.max(minimum.height, rawHeight);
   const gap = normalizeSkadisClearance(options.skadisClearance);
   const floor = Math.min(normalizeSkadisFloor(options.skadisFloor, part), Math.max(0, height - 1));
   const corner = normalizeSkadisCornerRadius(options.skadisCornerRadius);
-  const holder = skadisHolderDepth(options.depth ?? 0, gap);
+  const holder = skadisHolderDepth(rawDepth, gap);
   // The board is as deep as it is built, the board and the bosses behind it: without screw holes (no bosses) or past
   // the bosses' greatest length its depth was the box's, and the board stood off its middle, turning and mirroring
   // round the wrong point (Antigravity round 34). With screw holes inside the bosses' reach it is the same as before.
-  const depth = part === "board" ? normalizeSkadisBoard(options.skadisBoard) + skadisSpacer({ depth: Math.max(normalizeSkadisBoard(options.skadisBoard), options.depth ?? 0), skadisBoard: options.skadisBoard, skadisScrewHoles: options.skadisScrewHoles })
-    : part === "joiner" ? Math.max(normalizeSkadisBoard(options.skadisBoard) + MIN_SKADIS_JOINER_PLATE, options.depth ?? 0)
-    : part === "edgeJoiner" ? skadisEdgeJoinerDepth(skadisEdgeJoinerPlate(options.depth ?? 0, options.skadisBoard, gap), options.skadisBoard, gap)
-    : part === "label" ? Math.max(MIN_SKADIS_LABEL, options.depth ?? 0)
-      : part === "rail" ? normalizeSkadisRailDepth(options.depth)
+  const depth = part === "board" ? normalizeSkadisBoard(options.skadisBoard) + skadisSpacer({ depth: Math.max(normalizeSkadisBoard(options.skadisBoard), rawDepth), skadisBoard: options.skadisBoard, skadisScrewHoles: options.skadisScrewHoles })
+    : part === "joiner" ? Math.max(normalizeSkadisBoard(options.skadisBoard) + MIN_SKADIS_JOINER_PLATE, rawDepth)
+    : part === "edgeJoiner" ? skadisEdgeJoinerDepth(skadisEdgeJoinerPlate(rawDepth, options.skadisBoard, gap), options.skadisBoard, gap)
+    : part === "label" ? Math.max(MIN_SKADIS_LABEL, rawDepth)
+      : part === "rail" ? normalizeSkadisRailDepth(givenDepth)
         : fixed ? fixed.depth
           : holder + skadisHookDepth(gap);
   const front = depth / 2;
@@ -1552,7 +1612,8 @@ function skadisPartPlan(options: SkadisGeometryOptions) {
  */
 export function skadisBoxSize(shape: SkadisGeometryOptions): { width: number; height: number; depth: number } {
   const plan = skadisPartPlan(shape);
-  const depth = plan.part === "board" ? Math.max(normalizeSkadisBoard(shape.skadisBoard), shape.depth ?? 0) : plan.depth;
+  const rawDepth = typeof shape.depth === "number" && Number.isFinite(shape.depth) ? shape.depth : 0;
+  const depth = plan.part === "board" ? Math.max(normalizeSkadisBoard(shape.skadisBoard), rawDepth) : plan.depth;
   return { width: plan.width, height: plan.height, depth };
 }
 
@@ -1564,6 +1625,7 @@ function skadisPlainBoxes(options: SkadisGeometryOptions): SkadisBox[] {
     const board = normalizeSkadisBoard(options.skadisBoard);
     return [{ x0: -width / 2, x1: width / 2, y0: 0, y1: height, z0: front - board, z1: front }];
   }
+  if (plan.part === "openGridConnector") return [{ x0: -width / 2, x1: width / 2, y0: 0, y1: height, z0: -OPEN_GRID_POCKET_WIDTH / 2 + OPEN_GRID_CONNECTOR_PLAY, z1: OPEN_GRID_POCKET_WIDTH / 2 - OPEN_GRID_CONNECTOR_PLAY }];
   if (plan.part === "label" || plan.part === "rail" || plan.part === "openGrid" || plan.part === "openGridSnap" || plan.part === "tClipSeat") return [{ x0: -width / 2, x1: width / 2, y0: 0, y1: height, z0: -front, z1: front }];
   if (plan.part === "tClip") return tClipPlainBoxes(tClipIsFlush(width), plan.depth);
   if (plan.part === "joiner") return skadisJoinerPlainBoxes(width, height, plan.depth, normalizeSkadisBoard(options.skadisBoard), plan.gap);
@@ -1771,11 +1833,12 @@ function skadisPartSolid(runtime: ManifoldToplevel, options: SkadisGeometryOptio
   if (plan.part === "railPeg") return skadisRailPegSolid(runtime, keep);
   if (plan.part === "openGrid") return openGridBoardSolid(runtime, width, height, openGridIsLite("openGrid", plan.depth), keep);
   if (plan.part === "openGridSnap") return openGridSnapSolid(runtime, openGridIsLite("openGridSnap", plan.depth), keep);
+  if (plan.part === "openGridConnector") return openGridConnectorSolid(runtime, keep);
   if (plan.part === "tClip") {
     const flush = tClipIsFlush(width);
     return tClipSolid(runtime, flush, tClipBoard(flush, plan.depth), keep);
   }
-  if (plan.part === "tClipSeat") return tClipSeatSolid(runtime, keep);
+  if (plan.part === "tClipSeat") return options.tClipSeatCut !== undefined ? tClipSeatCutter(runtime, options.tClipSeatCut, keep) : tClipSeatSolid(runtime, keep);
   if (plan.part === "joiner") return skadisJoinerSolid(runtime, width, height, plan.depth, normalizeSkadisBoard(options.skadisBoard), gap, keep);
   if (plan.part === "edgeJoiner") return skadisEdgeJoinerSolid(runtime, width, height, plan.depth, normalizeSkadisBoard(options.skadisBoard), gap, keep);
 
@@ -1804,7 +1867,8 @@ function skadisPartSolid(runtime: ManifoldToplevel, options: SkadisGeometryOptio
         ...slotRing(0, 0, chamfer).map(([x, y]) => [x, y, front + 1] as [number, number, number]),
       ]))
       : null;
-    const sink = (SKADIS_SCREW_HEAD - SKADIS_SCREW_HOLE) / 2;
+    const { hole: screwHole, head: screwHead } = skadisScrewHole(options.skadisScrewSize);
+    const sink = (screwHead - screwHole) / 2;
     const back = front - board - spacer;
     const inside = (point: { x: number; y: number }, piece: { x0: number; x1: number; y0: number; y1: number }, grow = 0) => point.x >= piece.x0 - grow && point.x <= piece.x1 + grow && point.y >= piece.y0 - grow && point.y <= piece.y1 + grow;
     // The board's own far edges, also when it is cut along one direction only (else that far edge lost the play, Antigravity round 1).
@@ -1845,9 +1909,9 @@ function skadisPartSolid(runtime: ManifoldToplevel, options: SkadisGeometryOptio
         const bosses = spacer > 0 ? own.map(({ x, y }) => keep(keep(Manifold.cylinder(spacer + 0.01, SKADIS_BOSS_DIAMETER / 2, SKADIS_BOSS_DIAMETER / 2, 48)).translate([x, y, back]))) : [];
         if (bosses.length > 0) body = keep(Manifold.union([body, ...bosses]));
         const holes = own.flatMap(({ x, y }) => [
-          keep(keep(Manifold.cylinder(plan.depth + 2, SKADIS_SCREW_HOLE / 2, SKADIS_SCREW_HOLE / 2, 32)).translate([x, y, back - 1])),
+          keep(keep(Manifold.cylinder(plan.depth + 2, screwHole / 2, screwHole / 2, 32)).translate([x, y, back - 1])),
           // The countersink at the front, 90°, for the screw's head to sit flush.
-          keep(keep(Manifold.cylinder(sink + 0.01, SKADIS_SCREW_HOLE / 2, SKADIS_SCREW_HEAD / 2 + 0.01, 32)).translate([x, y, front - sink])),
+          keep(keep(Manifold.cylinder(sink + 0.01, screwHole / 2, screwHead / 2 + 0.01, 32)).translate([x, y, front - sink])),
         ]);
         body = keep(body.subtract(keep(Manifold.union(holes))));
       }
@@ -2064,6 +2128,34 @@ function openGridSnapSolid(runtime: ManifoldToplevel, lite: boolean, keep: Keep)
   return keep(snap.translate([0, OPEN_GRID_SNAP_OUTER / 2, thickness / 2 - full]));
 }
 
+/**
+ * The connector's outline in (u across the seam, v along the edge), centred on the seam: the pocket's outline inside
+ * the board (u >= 0) and the same mirrored for the other board, joined along the seam and made smaller by the play.
+ */
+export function openGridConnectorOutline(runtime: ManifoldToplevel, keep: Keep) {
+  const { CrossSection } = runtime;
+  // The pocket's ring starts 1 mm outside the edge so that it cuts clean; the connector stops at the seam.
+  const inside = openGridPocketRing().map(([u, v]): [number, number] => [Math.max(0, u), v]);
+  const ring = inside.filter((point, i) => {
+    const before = inside[(i + inside.length - 1) % inside.length];
+    return Math.abs(point[0] - before[0]) > 1e-9 || Math.abs(point[1] - before[1]) > 1e-9;
+  });
+  const lobe = keep(new CrossSection([ring], "Positive"));
+  const both = keep(lobe.add(keep(lobe.mirror([1, 0]))));
+  return keep(both.offset(-OPEN_GRID_CONNECTOR_PLAY, "Round", 2, 48));
+}
+
+/**
+ * The openGrid connector lying flat as it prints: its outline extruded as thick as the pocket less the play, from
+ * y = 0 up, the seam across its middle at x = 0 and the edge running along z.
+ */
+function openGridConnectorSolid(runtime: ManifoldToplevel, keep: Keep): Solid {
+  const { Manifold } = runtime;
+  const outline = openGridConnectorOutline(runtime, keep);
+  // Extruded along +z and turned so that the thickness stands along +y: (u, v, t) becomes (u, t, -v).
+  return keep(keep(Manifold.extrude(outline, OPEN_GRID_CONNECTOR_THICKNESS)).rotate([-90, 0, 0]));
+}
+
 /** The T-Clip drawn plain while Manifold loads: foot, stem and head as boxes, lying flat, the foot at -z. */
 function tClipPlainBoxes(flush: boolean, depth: number): SkadisBox[] {
   const board = tClipBoard(flush, depth);
@@ -2117,6 +2209,34 @@ function tClipSeatSolid(runtime: ManifoldToplevel, keep: Keep): Solid {
   const cone = keep(keep(Manifold.cylinder(coneHeight + 1, T_CLIP_SEAT_CONE_BOTTOM / 2, T_CLIP_SEAT_CONE_TOP / 2 + slope, 96)).translate([0, 0, T_CLIP_SEAT_SLOT_DEPTH]));
   const seat = keep(disc.subtract(keep(Manifold.union([slot, cone]))));
   return keep(seat.translate([0, radius, -thickness / 2]));
+}
+
+/**
+ * What a seat that cuts its own hole (Discussion #2482) takes away when it is grouped, in the seat's own frame: the
+ * round hole from the seat's front through the rest of the wall, and the seat's slot and cone, so the part's material
+ * does not fill them again. The seat is added as a solid and every hole of a group cuts every solid, so the cutter
+ * leaves out what the seat itself is: the part ends up as if the hole had been cut through it first and the seat set in
+ * afterwards, the two steps it took by hand before.
+ */
+function tClipSeatCutter(runtime: ManifoldToplevel, wall: number, keep: Keep): Solid {
+  const { Manifold } = runtime;
+  const radius = T_CLIP_SEAT_DIAMETER / 2;
+  const thickness = T_CLIP_SEAT_THICKNESS;
+  // Through the rest of the wall, with the seat's own number of sides so its round wall lines up with the seat's.
+  const reach = Math.max(normalizeTClipSeatWall(wall) - thickness, 0) + T_CLIP_SEAT_HOLE_OVERRUN;
+  const front = keep(keep(Manifold.cylinder(reach, radius, radius, 128)).translate([0, 0, thickness]));
+  const slotHalf = T_CLIP_SEAT_SLOT_WIDTH / 2;
+  const slotRing = roundedRectangle(-slotHalf, -T_CLIP_SEAT_SLOT_LENGTH / 2, slotHalf, T_CLIP_SEAT_SLOT_LENGTH / 2, [slotHalf, slotHalf, slotHalf, slotHalf]);
+  // The slot open 1 mm behind the seat's back, as the seat's own is, and on to where the hole ends, so it does not mark
+  // the part past it. The cone goes on past the seat's front only as far as the seat's own does (at most 1 mm, where
+  // the hole is wider): carried on at its slope through a thick wall, it grew wider than the hole and cut round it.
+  const slot = keep(keep(Manifold.extrude([counterClockwise(slotRing)], thickness + reach + 1)).translate([0, 0, -1]));
+  const coneHeight = thickness - T_CLIP_SEAT_SLOT_DEPTH;
+  const slope = (T_CLIP_SEAT_CONE_TOP - T_CLIP_SEAT_CONE_BOTTOM) / 2 / coneHeight;
+  const past = Math.min(reach, 1);
+  const cone = keep(keep(Manifold.cylinder(coneHeight + past, T_CLIP_SEAT_CONE_BOTTOM / 2, T_CLIP_SEAT_CONE_TOP / 2 + slope * past, 96)).translate([0, 0, T_CLIP_SEAT_SLOT_DEPTH]));
+  const cutter = keep(Manifold.union([front, slot, cone]));
+  return keep(cutter.translate([0, radius, -thickness / 2]));
 }
 
 /*

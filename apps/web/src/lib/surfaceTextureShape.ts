@@ -765,6 +765,7 @@ function ensureWorker() {
   if (worker) return worker;
   const next = new Worker(new URL("../workers/surfaceTexture.worker.ts", import.meta.url), { type: "module" });
   next.onmessage = (event: MessageEvent<SurfaceTextureWorkerResponse>) => {
+    if (worker !== next) return;
     if (isBuildMessage(event.data)) {
       reportWorkerBuild(event.data);
       return;
@@ -776,7 +777,8 @@ function ensureWorker() {
     if ("error" in event.data) entry.reject(new Error(event.data.error));
     else entry.resolve({ positions: event.data.positions, stats: event.data.stats, fill: event.data.fill, part: event.data.part });
   };
-  next.onerror = () => {
+  const failWorker = () => {
+    if (worker !== next) return;
     pending.forEach((entry) => {
       window.clearTimeout(entry.timer);
       entry.reject(new Error("The surface texture worker stopped"));
@@ -785,20 +787,28 @@ function ensureWorker() {
     next.terminate();
     worker = null;
   };
+  next.onerror = failWorker;
+  next.onmessageerror = failWorker;
   worker = next;
   return next;
 }
 
 /** Texture a body's triangles on the worker; where none can run, right here. */
 export function textureSurfaceOffThread(positions: Float64Array, settings: SurfaceTextureSettings, maxTriangles?: number): Promise<SurfaceTextureOutcome> {
-  if (typeof Worker === "undefined" || typeof window === "undefined") {
+  const onPage = () => {
     try {
       return Promise.resolve(textureSurfacePositions(positions, settings, maxTriangles));
     } catch (error) {
       return Promise.reject(error instanceof Error ? error : new Error(String(error)));
     }
+  };
+  if (typeof Worker === "undefined" || typeof window === "undefined") return onPage();
+  let target: Worker;
+  try {
+    target = ensureWorker();
+  } catch {
+    return onPage();
   }
-  const target = ensureWorker();
   const requestId = ++requestCounter;
   return new Promise((resolve, reject) => {
     const timer = window.setTimeout(() => {
@@ -806,16 +816,24 @@ export function textureSurfaceOffThread(positions: Float64Array, settings: Surfa
       reject(new Error("The surface texture took too long"));
       // The worker is still at it and would keep every later texture waiting behind it until each of them ran out of
       // time as well: it is ended, and the next texture starts a new one. What else it was to do went with it.
-      if (worker === target) worker = null;
       target.terminate();
-      pending.forEach((entry) => {
-        window.clearTimeout(entry.timer);
-        entry.reject(new Error("The surface texture worker stopped"));
-      });
-      pending.clear();
+      if (worker === target) {
+        worker = null;
+        pending.forEach((entry) => {
+          window.clearTimeout(entry.timer);
+          entry.reject(new Error("The surface texture worker stopped"));
+        });
+        pending.clear();
+      }
     }, SURFACE_TEXTURE_TIMEOUT_MS);
     pending.set(requestId, { resolve, reject, timer });
     const request: SurfaceTextureWorkerRequest = { requestId, positions, settings, ...(maxTriangles ? { maxTriangles } : {}) };
-    target.postMessage(request, [positions.buffer]);
+    try {
+      target.postMessage(request, [positions.buffer]);
+    } catch (error) {
+      window.clearTimeout(timer);
+      pending.delete(requestId);
+      reject(error instanceof Error ? error : new Error(String(error)));
+    }
   });
 }

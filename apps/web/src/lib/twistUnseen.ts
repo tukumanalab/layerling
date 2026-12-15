@@ -2,7 +2,7 @@ import { shapeCylinderSlice } from "@/lib/cylinderAngle";
 import { tubeProfilesOf } from "@/lib/tubeProfile";
 import { roundSideCount } from "@/lib/roundSideCount";
 import { MIN_AUTOMATIC_SIDES } from "@/lib/roundness";
-import { MAX_SECTOR_ANGLE, normalizeSectorAngle, SECTOR_SEGMENTS_PER_TURN } from "@/lib/sectorGeometry";
+import { MAX_SECTOR_ANGLE, normalizeSectorAngle, SECTOR_SEGMENTS_PER_TURN, normalizeSectorSides } from "@/lib/sectorGeometry";
 import { sphereTessellation } from "@/lib/sphereTessellation";
 import { MAX_TORUS_ANGLE, normalizeTorusAngle } from "@/lib/torusShape";
 import { torusTessellation } from "@/lib/torusTessellation";
@@ -18,6 +18,7 @@ function cornersAround(shape: WorkplaneShape, width: number, depth: number) {
       return shapeCylinderSlice(shape) === undefined ? roundSideCount(shape.sides, width, depth) : 0;
     case "cone":
     case "curvedCone":
+    case "head":
     case "ellipse":
     case "tube":
     case "ring": {
@@ -31,7 +32,7 @@ function cornersAround(shape: WorkplaneShape, width: number, depth: number) {
     case "polygon":
       return shape.sides ?? 6;
     case "sector":
-      return normalizeSectorAngle(shape.sectorAngle) < MAX_SECTOR_ANGLE ? 0 : SECTOR_SEGMENTS_PER_TURN;
+      return normalizeSectorAngle(shape.sectorAngle) < MAX_SECTOR_ANGLE ? 0 : normalizeSectorSides(shape.sides) ?? SECTOR_SEGMENTS_PER_TURN;
     case "sphere":
       return sphereTessellation(shape.steps).widthSegments;
     case "halfSphere":

@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GuideHelpLink } from "@/components/GuideHelpLink";
 import { MovableToolPanel } from "@/components/workplane/MovableToolPanel";
+import { markEscapeHandled } from "@/lib/escapeHandled";
 import { numberLocale, t } from "@/lib/i18n";
 import { localizedError } from "@/lib/userErrors";
 import { parseMeasurementInput } from "@/lib/measurementUnits";
@@ -14,6 +15,7 @@ import {
   DEFAULT_QR_WIDTH,
   MAX_QR_HEIGHT,
   MAX_QR_WIDTH,
+  MIN_QR_ENGRAVED_PLATE_THICKNESS,
   MIN_QR_HEIGHT,
   MIN_QR_WIDTH,
   QR_BYTE_CAPACITY,
@@ -51,6 +53,10 @@ export function QrCodePanel({ onClose, onCreate }: {
 }) {
   useLanguage();
   const textRef = useRef<HTMLTextAreaElement>(null);
+  const mountedRef = useRef(true);
+  const creatingRef = useRef(false);
+  // Set here, not only at the start: in the dev server React mounts every panel twice (strict mode), and the flag stayed false.
+  useEffect(() => { mountedRef.current = true; return () => { mountedRef.current = false; }; }, []);
   const [text, setText] = useState("");
   const [errorCorrection, setErrorCorrection] = useState<QrErrorCorrection>("M");
   const [style, setStyle] = useState<QrStyle>("code");
@@ -85,9 +91,10 @@ export function QrCodePanel({ onClose, onCreate }: {
   const heightValue = parseMeasurementInput(codeHeight);
   const heightOk = Number.isFinite(heightValue) && heightValue >= MIN_QR_HEIGHT && heightValue <= MAX_QR_HEIGHT;
   const plateValue = parseMeasurementInput(plateThickness);
-  const plateOk = !onPlate || (Number.isFinite(plateValue) && plateValue >= MIN_QR_HEIGHT && plateValue <= MAX_QR_HEIGHT);
+  const minPlate = style === "engraved" ? MIN_QR_ENGRAVED_PLATE_THICKNESS : MIN_QR_HEIGHT;
+  const plateOk = !onPlate || (Number.isFinite(plateValue) && plateValue >= minPlate && plateValue <= MAX_QR_HEIGHT);
   // An engraving leaves at least a thin floor under it.
-  const depthOk = style !== "engraved" || (heightOk && plateOk && heightValue <= plateValue - 0.2);
+  const depthOk = style !== "engraved" || (heightOk && plateOk && heightValue <= plateValue - 0.2 + 1e-9);
   const preview = useMemo(() => (matrix ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrPreviewSvg(matrix, quietZone))}` : null), [matrix, quietZone]);
   const ready = Boolean(matrix) && widthOk && heightOk && plateOk && depthOk && !busy;
 
@@ -107,7 +114,8 @@ export function QrCodePanel({ onClose, onCreate }: {
     setSizeBy(next);
   };
   const create = async () => {
-    if (!ready) return;
+    if (!ready || creatingRef.current) return;
+    creatingRef.current = true;
     setBusy(true);
     setError("");
     try {
@@ -120,15 +128,17 @@ export function QrCodePanel({ onClose, onCreate }: {
         plateThickness: onPlate ? plateValue : DEFAULT_QR_PLATE_THICKNESS,
       }, width);
     } catch (reason) {
-      setError(errorText(reason));
+      if (mountedRef.current) setError(errorText(reason));
     } finally {
-      setBusy(false);
+      creatingRef.current = false;
+      if (mountedRef.current) setBusy(false);
     }
   };
   const onKeyDown = (event: React.KeyboardEvent) => {
-    if (event.key === "Escape") {
+    if (event.key === "Escape" && !(event.nativeEvent as KeyboardEvent).isComposing) {
       event.preventDefault();
       event.stopPropagation();
+      markEscapeHandled(event.nativeEvent);
       onClose();
       return;
     }

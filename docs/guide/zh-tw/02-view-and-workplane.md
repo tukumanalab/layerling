@@ -69,7 +69,7 @@ summary: 在場景中移動、正對著觀察，以及把新形狀放到任何�
 | {{icon:ToolbarNoteIcon}} | {{ui:editor.tool.note}} | 在設計上放置註解 | [[N]] |
 | {{icon:eye}} | {{ui:visibility.notes}} | 顯示或隱藏註解和參考點 | [[Shift]]+[[N]] |
 
-有些按鈕只在能用的地方出現：觸控螢幕上那兩個手指按鈕、電腦上的第二視圖，以及工作平面位於面上時它的眼睛和箭頭。開啟 {{ui:workspace.measureBar}} 後，捲尺、直角尺、量角器和剖面視圖會放在獨立的一欄中。
+有些按鈕只在能用的地方出現：觸控螢幕上那兩個手指按鈕、電腦上的第二視圖，以及工作平面位於面上時它的眼睛和箭頭。開啟 {{ui:workspace.measureBar}} 後，捲尺、直角尺和量角器會放在獨立的一欄中（剖面視圖只有在檢視列隱藏時才會移到那裡）。
 
 詳細說明：
 
@@ -94,7 +94,7 @@ summary: 在場景中移動、正對著觀察，以及把新形狀放到任何�
 
 ### 細節等級
 
-檢視列中的{{ui:detail.title}}會開啟一個滑桿，用於設定模型周圍顯示多少內容，從{{ui:detail.level5}}到{{ui:detail.level1}}。{{ui:detail.level4}}不顯示備註和平台標籤；{{ui:detail.level3}}還不顯示參考點以及移動時和到原點的距離；{{ui:detail.level2}}還不顯示所選物件的尺寸、吸附參考線和座標軸箭頭；{{ui:detail.level1}}還不顯示網格。
+檢視列中的{{ui:detail.title}}會開啟一個滑桿，用於設定模型周圍顯示多少內容，從{{ui:detail.level5}}到{{ui:detail.level1}}。{{ui:detail.level4}}不顯示備註和平台標籤；{{ui:detail.level3}}還不顯示參考點、移動時和到原點的距離以及離平台的高度；{{ui:detail.level2}}還不顯示所選物件的尺寸、吸附參考線和座標軸箭頭；{{ui:detail.level1}}還不顯示網格。{{ui:detail.distances}}包含移動時的距離、到原點的距離與離平台的高度，而{{ui:detail.dimensions}}包含所選物件的尺寸框（寬、深、高）與角度。
 
 滑桿下方每一項都有自己的開關；變更其中一個後，等級名稱變為{{ui:detail.own}}。{{ui:detail.handles}}，即所選物件處的方塊和箭頭，在每個等級都保留，直到在此關閉。在設定中關閉的內容在每個等級都保持關閉。按住 [[V]] 可暫時顯示全部，包括用 [[Q]] 和 [[Shift+Q]] 隱藏的內容。此時點擊的輸入框在放開後仍保持開啟。僅檢視會改變：吸附和量測繼續有效，捲尺的量測始終顯示，設計和匯出都不會改變。草圖有自己的滑桿，用於備註、其他零件的邊、尺寸和網格，此瀏覽器會記住兩者。
 
@@ -105,6 +105,8 @@ summary: 在場景中移動、正對著觀察，以及把新形狀放到任何�
 ## 查看內部：剖視圖
 
 {{ui:camera.sectionView}}，工作平面按鈕下方的切割工具，會沿一個平面將檢視切開，讓你檢查壁面、空腔與互相嵌合的零件。不會真的切掉任何東西：設計、其檔案與所有匯出都保持完整。平面穿過實體的地方，切口會以該實體稍暗的顏色填滿，內部的孔則保持空白，因此能分辨實心與空心；平面停止移動片刻後，填滿的面才會出現。在{{ui:camera.sectionCutFace}}中選擇剖切面的樣子：{{ui:camera.sectionCutFaceHatch}}（預設）像工程圖一樣畫剖面線，位於另一實體內部的實體剖面線方向相反，兩者因此分得清；{{ui:camera.sectionCutFaceFill}}以單色填滿；{{ui:camera.sectionCutFaceOpen}}保持開放，你會看到實體外殼的內部。這個選擇對所有設計都有效。
+
+![剖面檢視工具視窗，旁邊是沿 X 軸切開的實體：剖面顯示內部的孔。](shot:section-view)
 
 - 選擇平面橫跨的軸：X（寬度）、Y（深度）或 Z（高度），與位置欄位中的相同。平面會從設計中央開始。
 - {{ui:camera.sectionOrientation}} 設定這些軸要跟隨什麼。{{ui:camera.sectionOrientationWorld}} 採用設計的座標軸。{{ui:camera.sectionOrientationWorkplane}} 採用工作平面的座標軸：此時 Z 平行於它切割，X 與 Y 則與它垂直，位置從其原點起算。工作平面位於斜面時，你就平行於該面切割，移動工作平面時切口也會跟著移動。{{ui:camera.sectionOrientationView}} 會將平面轉向螢幕：它會移除前方遮擋的部分，滑桿則沿你的視線將平面往設計深處推，例如為了搆到埋在裡面的零件並點擊它。轉動檢視時，切口會跟著轉動；縮放和平移檢視不會移動它。關閉 {{ui:camera.sectionFollowView}} 可讓切口保持不動，從側面查看剖切面。
@@ -147,17 +149,17 @@ X 與 [[Esc]] 會關閉視窗；若正在量測，[[Esc]] 會先結束量測。�
 
 - 每個列印板與工作平面一樣大，列印板並排排列在第一個列印板的右側，相距 20 公釐。物體屬於其底面中心所在的列印板，因此把它拖到另一邊就會放到另一個列印板上。一個設計最多有 12 個列印板。
 - 在列中按一下列印板會顯示它，之後新形狀、匯入的檔案和貼上的零件會放在它上面。{{ui:plates.showAll}} 顯示全部。按兩下列印板或使用 {{ui:plates.rename}} 可以給它取一個名字，例如「蓋子」，名字會寫在列印板上。
-- {{ui:plates.selectBodies}}，即列印板箭頭旁邊的按鈕，會選取目前列印板上所有可見的實體。整塊列印板就這樣進入另一個設計：選取它，按 [[Ctrl]]+[[C]] 複製或按 [[Ctrl]]+[[X]] 取出，開啟另一個設計，點選它要去的列印板，然後按 [[Ctrl]]+[[V]]。零件會按原來的排列落在該列印板上。按 [[Delete]] 則清空該列印板。
+- {{ui:plates.selectBodies}}，即 {{ui:plates.remove}} 後面的按鈕，會選取目前列印板上所有可見的實體。整塊列印板就這樣進入另一個設計：選取它，按 [[Ctrl]]+[[C]] 複製或按 [[Ctrl]]+[[X]] 取出，開啟另一個設計，點選它要去的列印板，然後按 [[Ctrl]]+[[V]]。零件會按原來的排列落在該列印板上。按 [[Delete]] 則清空該列印板。
 - 在列印板上新建的草圖也從目前列印板開始：草圖區域顯示該列印板及其上的實體，完成的實體也放在那裡。
 - {{ui:plates.moveLeft}} 和 {{ui:plates.moveRight}} 改變順序，物體隨其列印板一起移動。{{ui:plates.remove}} 移除目前的列印板；其上的物體會移到第一個列印板的相同位置。
 - {{ui:plates.arrange}} 將所選物體（或全部物體）逐行排列到列印板上，先放最大的，間距 5 公釐，並在需要時新增列印板。比列印板大的物體會留在原處。
   所選物體從其所在的列印板開始排列（分佈在多個列印板上時從目前的列印板開始），並繼續排到後面的列印板，從不回到前面的列印板；找不到空間的物體留在原處。
-- 旁邊的清單{{ui:plates.perRow}}設定一列放多少個列印板：八個列印板可以排成兩列，每列四個。下一列在其前方，物體隨所在的列印板移動。復原只恢復物體的移動，不恢復列的設定；請在清單中改回。
+- 旁邊的清單{{ui:plates.perRow}}設定一列放多少個列印板：八個列印板可以排成兩列，每列四個。下一列在其前方，物體隨所在的列印板移動；復原會一起恢復列的設定與物體的移動。
 - {{ui:plates.export}} 一鍵將目前列印板寫成 3MF，以列印板的名稱命名，與選取無關。[[Shift]] 加點擊會開啟匯出視窗並選中該列印板，以便使用其他格式。
 - 選擇印表機後，每個物體都按自己的列印板檢查，列印高度從該列印板上最低的物體算起。有物體放不下的列印板，其數字顯示為紅色。
 - 在屬性中，X 從物體所在列印板的中心算起。
 
-匯出視窗隨後提供 {{ui:export.plates}}：所有列印板在一個檔案中，像設計中一樣並排；每個列印板一個檔案，打包成 ZIP（STL、3MF 和 OBJ）；或單一列印板，放到第一個列印板的位置。切片軟體會把每個檔案當作一個列印板開啟，所以要依序列印各個列印板，請使用按列印板分開的檔案。在 OrcaSlicer 中，對包含所有列印板的 3MF 使用「自動擺放」命令，會把無法一起放進一個列印板的物體各放到一個列印板上。在列印板之間移動物體和分配物體可以復原；新增、命名、排序和移除列印板會隨設計儲存，但不能復原。
+匯出視窗隨後提供 {{ui:export.plates}}：所有列印板在一個檔案中，像設計中一樣並排；每個列印板一個檔案，打包成 ZIP（STL、3MF 和 OBJ）；或單一列印板，放到第一個列印板的位置。切片軟體會把每個檔案當作一個列印板開啟，所以要依序列印各個列印板，請使用按列印板分開的檔案。在 OrcaSlicer 中，對包含所有列印板的 3MF 使用「自動擺放」命令，會把無法一起放進一個列印板的物體各放到一個列印板上。在列印板之間移動物體、分配物體、排序列印板和移除列印板都可以復原；新增空白列印板和命名列印板會隨設計儲存，不產生復原步驟。
 
 ## 網格與吸附
 
@@ -178,7 +180,9 @@ X 與 [[Esc]] 會關閉視窗；若正在量測，[[Esc]] 會先結束量測。�
 
 ### 外觀：主題與視圖立方體
 
-{{ui:workspace.theme}} 設定整個程式的配色方案：{{ui:workspace.themeSystem}} 跟隨你的電腦，其餘為 {{ui:workspace.themeLight}}、{{ui:workspace.themeDark}} 與 {{ui:workspace.themeGraphite}}。也可以在編輯器右上角變更。
+{{ui:workspace.theme}} 設定整個程式的配色方案：{{ui:workspace.themeSystem}} 跟隨你的電腦，其餘為 {{ui:workspace.themeLight}}、{{ui:workspace.themeSilver}}、{{ui:workspace.themeDark}} 與 {{ui:workspace.themeGraphite}}。也可以在編輯器右上角變更。
+
+![銀色配色的編輯器：中性灰色表面與明亮的工作區。](shot:editor-silver)
 
 {{ui:workspace.shapeColors}} 會把新形狀的初始顏色（其類型的顏色，或你用 {{ui:inspector.saveDefaults}} 儲存的顏色）顯示在形狀庫的圖片上。如果你比較喜歡灰色圖片，就把它關掉；瀏覽器會記住你的選擇。
 
@@ -189,6 +193,8 @@ X 與 [[Esc]] 會關閉視窗；若正在量測，[[Esc]] 會先結束量測。�
 {{ui:workspace.toolbarSize}} 會讓頂部功能區的按鈕、其形狀選單、左側的檢視列與右側的屬性面板變小或變大：{{ui:workspace.toolbarSizeSmall}}、{{ui:workspace.toolbarSizeMedium}}（一直以來的樣子）或 {{ui:workspace.toolbarSizeLarge}}。小尺寸在筆記型電腦上能為工作平面留出更多空間；大尺寸在大螢幕上或用手點按時更容易命中。使用大按鈕時，若視窗太窄，功能區的各群組會排到第二列。尺寸位於設定的「{{ui:workspace.ribbon}}」分頁，會儲存在這個瀏覽器中，並套用於所有設計。
 
 {{ui:workspace.ribbonButtons}} 把你從不使用的群組和按鈕從功能區中移除。按一下群組開啟它的清單：{{ui:workspace.ribbonGroupShown}} 移除整個群組，按鈕旁的勾選框只移除這一個按鈕。{{ui:workspace.ribbonShowAll}} 把一切恢復。沒有按鈕的群組會消失，其他群組隨之前移，一列就能放下更多功能區。
+
+![工作區設定的功能區頁面，列出可從功能區移除的群組與按鈕。](shot:settings-ribbon)
 
 移除的內容只是不在功能區中：命令搜尋（[[Ctrl]]+[[K]]）仍能找到它，它的快速鍵仍能執行它。群組旁邊的箭頭會把它在清單中上移或下移，也就是在功能區中移動；{{ui:workspace.ribbonResetOrder}}會恢復原來的順序。按鈕旁邊的箭頭以同樣方式在其群組內移動它。「說明」始終保留。「形狀」群組可以像其他群組一樣移動和移除；移除後，它的面板仍可從命令搜尋開啟。這個瀏覽器會記住你的選擇，它也會寫入 {{ui:workspace.exportSettings}} 的檔案。它適用於 3D 編輯器；草圖有自己的工具列。在那裡，只要 {{ui:editor.group.clipboard}} 和 {{ui:editor.group.history}} 在 3D 功能區中位於 {{ui:editor.group.shapes}} 之前，它們就排在最前面；移到 {{ui:editor.group.shapes}} 之後，它們就留在 {{ui:sketch.group.select}} 之後。
 
@@ -210,7 +216,7 @@ X 與 [[Esc]] 會關閉視窗；若正在量測，[[Esc]] 會先結束量測。�
 
 ![外觀下的設定：淺色主題的背景色與工作平面顏色，以及所有實體邊線的開關。](shot:settings-appearance)
 
-![深色配色方案下的編輯器。配色方案在右上角設定：跟隨系統、淺色、深色或石墨。](shot:editor-dark)
+![深色配色方案下的編輯器。配色方案在右上角設定：跟隨系統、淺色、銀灰、深色或石墨。](shot:editor-dark)
 
 ### 外觀：座標軸箭頭與邊線
 
@@ -230,7 +236,7 @@ X 與 [[Esc]] 會關閉視窗；若正在量測，[[Esc]] 會先結束量測。�
 
 ### 外觀：工作平面上的量測
 
-{{ui:workspace.showMoveDimensions}} 顯示拖曳時移動了多少，{{ui:workspace.showOriginDimensions}} 顯示選取範圍到平台原點的距離，選取多個實體時也會顯示。開啟 {{ui:workspace.dimensionsAlwaysVisible}} 後，這些量測會永久可見，而不只在拖曳時顯示。選取轉過的實體時，其角度會顯示在工作平面上它的下方；{{ui:workspace.showRotationAngles}} 可關閉這項顯示。更多內容見[量測與備註](chapter:measuring-and-notes)。
+{{ui:workspace.showMoveDimensions}} 顯示拖曳時移動了多少，{{ui:workspace.showOriginDimensions}} 顯示選取範圍到平台原點的距離，選取多個實體時也會顯示。開啟 {{ui:workspace.dimensionsAlwaysVisible}} 後，這些量測以及不在平台上的實體離平台的高度都會永久可見，而不只在拖曳時顯示。選取轉過的實體時，其角度會顯示在工作平面上它的下方；{{ui:workspace.showRotationAngles}} 可關閉這項顯示。更多內容見[量測與備註](chapter:measuring-and-notes)。
 
 ### 操作：選取與移動
 

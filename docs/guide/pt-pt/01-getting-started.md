@@ -13,7 +13,7 @@ Abre [layerling.com](https://layerling.com/). Na página inicial, clica em {{ui:
 
 Se já tiveres um ficheiro para continuar a trabalhar, usa {{ui:dashboard.importGeometry}}. Esta opção permite abrir projetos do layerling (`.lyl`) e ficheiros STL, OBJ, 3MF, STEP ou SVG.
 
-Todos os teus projetos aparecem depois na página inicial com uma imagem de pré-visualização. Ficam guardados no armazenamento do navegador e são gravados automaticamente após cada alteração, pelo que não existe um botão para guardar. **O layerling não se responsabiliza pelos projetos guardados no navegador.** O navegador pode falhar ou uma atualização pode causar problemas. Por isso, cria cópias de segurança regularmente através de {{ui:dashboard.backupAll}} na página inicial ou guarda os projetos como ficheiros. Para recuperar uma cópia de segurança, usa {{ui:dashboard.restoreBackup}}. O capítulo [Ficheiros e gravação](chapter:files-and-saving) explica como guardar projetos num ficheiro e partilhá-los. Se quiseres um aviso, ativa {{ui:workspace.confirmTabClose}} nas definições (a roda dentada no friso): o navegador passa a pedir confirmação antes de fechar ou recarregar um separador com um projeto aberto. Esta definição aplica-se a todos os projetos deste navegador.
+Todos os teus projetos aparecem depois na página inicial com uma imagem de pré-visualização. Ficam guardados no armazenamento do navegador e são gravados automaticamente após cada alteração, pelo que não existe um botão para guardar. **O layerling não se responsabiliza pelos projetos guardados no navegador.** O navegador pode falhar ou uma atualização pode causar problemas. Por isso, cria cópias de segurança regularmente através de {{ui:dashboard.backupAll}} na página inicial ou guarda os projetos como ficheiros. Para recuperar uma cópia de segurança, usa {{ui:dashboard.restoreBackup}}. O capítulo [Ficheiros e gravação](chapter:files-and-saving) explica como guardar projetos num ficheiro e partilhá-los. Se quiseres um aviso, ativa {{ui:workspace.confirmTabClose}} nas definições (a roda dentada na linha do título): o navegador passa a pedir confirmação antes de fechar ou recarregar um separador com um projeto aberto. Esta definição aplica-se a todos os projetos deste navegador.
 
 ## Visão geral do editor
 
@@ -23,9 +23,9 @@ Todos os teus projetos aparecem depois na página inicial com uma imagem de pré
 - **Ao centro** está o plano de trabalho. É aqui que colocas as formas, as ajustas e observas o resultado.
 - **À direita** aparecem as **propriedades** da forma selecionada: cor, dimensões, posição e tudo o resto. Introduzir valores numéricos é mais preciso do que arrastar.
 - **À esquerda** está a **barra de vista**, com o **cubo de vista** por cima. Permitem navegar pela cena. Mais informações em [Vista e plano de trabalho](chapter:view-and-workplane).
-- **Ao lado da barra de vista** abre-se a **lista de objetos** ([[Ctrl]]+[[Shift]]+[[O]]), com todas as formas do projeto.
+- **Ao lado da barra de vista** abre-se a **lista de objetos** ([[Ctrl]]+[[Shift]]+[[O]]), com todas as formas do projeto. Mais informações em [Selecionar e organizar](chapter:select-and-arrange).
 - **No canto superior esquerdo da vista** aparece a **mensagem de estado** quando o layerling tem algo para te dizer, por exemplo o que uma ferramenta espera de ti. Quando não há nada a dizer, não aparece. Após um passo como uma união, diz brevemente o que foi feito e oferece {{ui:shortcuts.undo}}; {{ui:workspace.showStepNotices}} nas definições desativa estas mensagens.
-- As **janelas de ferramentas** abrem-se sobre o plano de trabalho quando inicias uma ferramenta como {{ui:editor.tool.fillet}}, {{ui:editor.tool.array}} ou {{ui:editor.tool.hollow}}. Arrasta-as pela barra de título quando taparem alguma coisa.
+- As **janelas de ferramentas** abrem-se sobre o plano de trabalho quando inicias uma ferramenta como arredondamento, padrão ou escavar. Arrasta-as pela barra de título quando taparem alguma coisa.
 - **Na barra superior** podes alternar entre {{ui:editor.modeGeometry}} e {{ui:editor.modeSketch}}, mudar o nome do projeto e escolher o idioma e o esquema de cores.
 
 ## Os botões à volta da área de trabalho
@@ -50,7 +50,7 @@ Passa o ponteiro sobre um botão para veres o respetivo nome. Se não souberes o
 
 ### Tema
 
-{{ui:common.theme}}, na barra superior, permite escolher o aspeto do layerling: igual ao do sistema, claro, escuro ou grafite.
+{{ui:common.theme}}, na barra superior, permite escolher o aspeto do layerling: igual ao do sistema, claro, prata, escuro ou grafite.
 
 ### Mudar o nome do projeto
 

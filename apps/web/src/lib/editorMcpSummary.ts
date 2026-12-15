@@ -18,6 +18,7 @@ import { type LayerlingMcpShapeSummary } from "@/lib/layerlingMcpProtocol";
 import { vaseSettingsWithoutPictureData } from "@/lib/vaseRelief";
 import { vaseSettingsChanges } from "@/lib/vaseSettings";
 import { normalizePatties } from "@/lib/pattiesPattern";
+import { pictureFrameHangerLayout } from "@/lib/pictureFrame/frameHangers";
 import { normalizePictureFrameSettings } from "@/lib/pictureFrame/frameSettings";
 import { GRIDFINITY_LABEL_FONTS, gridfinityOutlinePoints } from "@/lib/gridfinityGeometry";
 import type { ShapeKind, SketchProfile, WorkplaneShape } from "@/types/layerling";
@@ -61,12 +62,17 @@ function mcpPivotSummary(shape: WorkplaneShape) {
   return pivot ? { x: Number(pivot.x.toFixed(3)), z: Number(pivot.z.toFixed(3)), elevation: Number(pivot.y.toFixed(3)) } : null;
 }
 
-/** The pivot an MCP update asks for: a point, null to clear it, undefined to leave it. */
+/** The pivot an MCP update asks for: a point, null to clear it, undefined to leave it; malformed values throw. */
 export function mcpPivotRequest(value: unknown): PivotPoint | null | undefined {
+  if (value === undefined) return undefined;
   if (value === null) return null;
-  if (!value || typeof value !== "object") return undefined;
+  if (typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("rotationPivot must be { x, z, elevation } in mm, or null to clear it");
+  }
   const { x, z, elevation } = value as Record<string, unknown>;
-  if (![x, z, elevation].every((part) => typeof part === "number" && Number.isFinite(part))) return undefined;
+  if (![x, z, elevation].every((part) => typeof part === "number" && Number.isFinite(part))) {
+    throw new Error("rotationPivot must be { x, z, elevation } in mm, or null to clear it");
+  }
   return { x: x as number, y: elevation as number, z: z as number };
 }
 
@@ -117,6 +123,8 @@ function mcpShapeSettings(shape: WorkplaneShape): Record<string, string | number
     } else if (key === "pictureFrame" && value && typeof value === "object") {
       // A picture frame's settings go out whole, as text: sent back as they are, they give the same frame.
       settings[key] = JSON.stringify(normalizePictureFrameSettings(shape.pictureFrame));
+      // Hangers asked for where the moulding has no room for them are left out; the AI hears it, as the panel says it.
+      if (pictureFrameHangerLayout(shape.pictureFrame).noRoom) settings.pictureFrameHangersNoRoom = true;
     } else if (key === "patties" && shape.patties) {
       // A pattern plate's settings go out whole, as text: sent back as they are, they give the same plate.
       settings[key] = JSON.stringify(normalizePatties(shape.patties));
@@ -225,6 +233,7 @@ export function mcpShapeSummary(shape: WorkplaneShape): LayerlingMcpShapeSummary
     ...(shape.kind === "text" ? { textStroke: shape.textStroke ?? null, textSilhouette: Boolean(shape.textSilhouette), textStretch: Boolean(shape.textStretch), textVertical: Boolean(shape.textVertical), textTwoLines: Boolean(shape.textTwoLines), textPlate: Boolean(shape.textPlate), textSpacing: shape.textSpacing ?? 0, textKerning: Boolean(shape.textKerning), textLetterWidth: shape.textLetterWidth ?? 100, textFullCircle: Boolean(shape.textFullCircle), textEdge: shape.textEdge ?? null } : {}),
     // A name tag's key ring hole (#215), on the layers it goes through; the bottom one carries the ear.
     ...(shape.kind === "text" && shape.textKeyring ? { textKeyring: shape.textKeyring } : {}),
+    ...(shape.kind === "text" && shape.textKeyring2 ? { textKeyring2: shape.textKeyring2 } : {}),
     // The text on a tag's back, and the part that fills it with a colour.
     ...(shape.textBack ? { textBack: shape.textBack } : {}),
     ...(shape.textBackFill ? { textBackFill: true } : {}),

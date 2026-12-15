@@ -208,7 +208,7 @@ Meer: [Back-up maken en doorgeven](chapter:bestanden-en-opslaan#back-up-maken-en
 
 ### Mijn ontwerp is te groot om op te slaan. Wat nu?
 
-De geschiedenis en de meshes nemen samen te veel ruimte in. layerling heeft het al met minder geschiedenisstappen geprobeerd voordat het dit meldt. Verwijder de geschiedenis in de geschiedenisweergave, vereenvoudig de zwaarste geïmporteerde meshes, of sla een .lyl op met alleen de huidige stand. De rode melding in de editor heeft de knop {{ui:historyView.delete}}, dus je hoeft daarvoor de geschiedenisweergave niet te openen. Zegt de melding dat één object te groot is, dan is een enkele mesh of een geïmporteerd bestand meer dan een projectbestand kan bevatten: dan staat niet de geschiedenis in de weg, en helpt alleen die mesh vereenvoudigen of het object eruit halen.
+De geschiedenis en de meshes nemen samen te veel ruimte in. De grens is 64 MB voor de gegevens van het project als platte tekst, voordat het wordt ingepakt; het is niet de grootte van het bestand op schijf, dat ingepakt tot 512 MB mag zijn. De tekst moet in één stuk in het browsertabblad worden gelezen en omgezet in objecten, wat een veelvoud van zijn grootte aan geheugen vraagt, en een tabblad krijgt maar een paar GB, hoeveel RAM de computer ook heeft. layerling heeft het al met minder geschiedenisstappen geprobeerd voordat het dit meldt. Verwijder de geschiedenis in de geschiedenisweergave, vereenvoudig de zwaarste geïmporteerde meshes, of sla een .lyl op met alleen de huidige stand. De rode melding in de editor heeft de knop {{ui:historyView.delete}}, dus je hoeft daarvoor de geschiedenisweergave niet te openen. Zegt de melding dat één object te groot is, dan is een enkele mesh of een geïmporteerd bestand meer dan een projectbestand kan bevatten: dan staat niet de geschiedenis in de weg, en helpt alleen die mesh vereenvoudigen of het object eruit halen.
 
 Meer: [Back-up maken en doorgeven](chapter:bestanden-en-opslaan#back-up-maken-en-doorgeven) en [Een geïmporteerde mesh vereenvoudigen](chapter:bestanden-en-opslaan#een-geimporteerde-mesh-vereenvoudigen)
 
@@ -404,7 +404,7 @@ Meer: [Patronen: rij en cirkel](chapter:selecteren-en-schikken#patronen-rij-en-c
 
 ### Hoe kies ik welke helft bij het splitsen de pennen krijgt?
 
-Bij {{ui:split.connectors.plugs}}, {{ui:split.connectors.lip}} en {{ui:split.connectors.dovetail}} staan de pennen, de rand of de tong altijd op de helft achter de pijl van het snijvlak (de min-helft), en de gaten, uitsparing of groef in de helft waar de pijl naartoe wijst (de plus-helft). Klik in het venster {{ui:split.title}} op {{ui:split.swapSides}} om het vlak ter plekke 180° om te draaien — de twee helften wisselen van rol zonder dat de snede verschuift.
+Bij {{ui:split.connectors.plugs}}, {{ui:split.connectors.lip}} en {{ui:split.connectors.dovetail}} staan de pennen, de rand of de tong altijd op de helft achter de pijl van het snijvlak (de min-helft), en de gaten, uitsparing of groef in de helft waar de pijl naartoe wijst (de plus-helft). Klik in het venster {{ui:split.title}} op {{ui:split.swapSides}} om het vlak ter plekke 180° om te draaien — de twee helften wisselen van rol zonder dat de snede verschuift. Een zwaluwstaart wisselt ze vanzelf bij een snede waar de min-helft ruimte heeft voor meer groeven dan de plus-helft, zoals bij een onderdeel dat aan één kant van de snede dikker is gemaakt; zo houdt elke snede zijn tongen.
 
 Meer: [Splitsen](chapter:lichamen-en-gaten#splitsen)
 

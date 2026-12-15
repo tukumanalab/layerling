@@ -75,7 +75,8 @@ export function syncMoldPreviewOverlay(state: ThreeState, preview: MoldPreview |
         // A thin post is hard to hit, so a wider one that is not drawn stands round it for the click.
         if (point.opening !== undefined) {
           const target = post(point.point, up, size * 0.35, Math.max(2, size * 0.04), "#000000");
-          target.visible = false;
+          // Material hidden rather than object.visible = false: Three.js Raycaster skips invisible objects.
+          (target.material as THREE.Material).visible = false;
           target.userData.moldOpening = point.opening;
           marker.userData.moldOpening = point.opening;
           group.add(target);
@@ -113,7 +114,10 @@ export function syncMoldPreviewOverlay(state: ThreeState, preview: MoldPreview |
     }
     group.traverse((child) => setObjectRenderLayer(child, RENDER_LAYER_HELPERS));
     state.scene.add(group);
+    group.updateMatrixWorld(true);
     groups.set(state, group);
+  } else if (!previous) {
+    return;
   }
   state.needsRender = true;
 }
@@ -122,6 +126,7 @@ export function syncMoldPreviewOverlay(state: ThreeState, preview: MoldPreview |
 export function pickMoldHandle(state: ThreeState, clientX: number, clientY: number) {
   const group = groups.get(state);
   if (!group) return false;
+  group.updateWorldMatrix(true, true);
   pointerRayFor(state, clientX, clientY);
   state.raycaster.layers.set(RENDER_LAYER_HELPERS);
   return state.raycaster.intersectObjects(group.children, false).some((hit) => hit.object.userData.moldHandle === true);
@@ -149,6 +154,7 @@ export function moldHandleDirection(state: ThreeState, clientX: number, clientY:
 export function pickMoldOpening(state: ThreeState, clientX: number, clientY: number, ids: readonly string[], shapeIds: readonly string[]): MoldOpeningPick | null {
   const group = groups.get(state);
   if (group) {
+    group.updateWorldMatrix(true, true);
     pointerRayFor(state, clientX, clientY);
     state.raycaster.layers.set(RENDER_LAYER_HELPERS);
     const post = state.raycaster.intersectObjects(group.children, false).find((hit) => typeof hit.object.userData.moldOpening === "number");

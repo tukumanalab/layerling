@@ -5,6 +5,7 @@ import {
   svgProfilePaths,
   svgSketchPaths,
 } from "@/lib/svgImport";
+import { physicalSvgFactor, scaleSvgText } from "@/lib/svgScale";
 import type { ManifoldToplevel } from "manifold-3d";
 import type { SketchPoint, SketchProfile, SketchSegment, WorkplaneShape } from "@/types/layerling";
 
@@ -209,12 +210,21 @@ export function sketchProfileFromSvgPaths(profilePaths: readonly THREE.ShapePath
   let maxX = Number.NEGATIVE_INFINITY;
   let minY = Number.POSITIVE_INFINITY;
   let maxY = Number.NEGATIVE_INFINITY;
-  rings.flat().forEach((piece) => [piece.start, piece.end].forEach(({ x, y }) => {
-    minX = Math.min(minX, x);
-    maxX = Math.max(maxX, x);
-    minY = Math.min(minY, y);
-    maxY = Math.max(maxY, y);
-  }));
+  for (const ring of rings) {
+    for (const piece of ring) {
+      for (const point of [piece.start, piece.end, piece.c1, piece.c2]) {
+        if (!point) continue;
+        if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return null;
+      }
+      for (const { x, y } of [piece.start, piece.end]) {
+        minX = Math.min(minX, x);
+        maxX = Math.max(maxX, x);
+        minY = Math.min(minY, y);
+        maxY = Math.max(maxY, y);
+      }
+    }
+  }
+  if (![minX, maxX, minY, maxY].every(Number.isFinite)) return null;
   const centreX = (minX + maxX) / 2;
   const centreY = (minY + maxY) / 2;
   return sketchFromPieceRings(rings, ({ x, y }) => ({ x: x - centreX, z: y - centreY }));
@@ -372,7 +382,9 @@ export function sketchImportFromSvg(
 ): { points: SketchPoint[]; segments: SketchSegment[] } {
   let parsed: ReturnType<typeof parseSvgForImport>;
   try {
-    parsed = parseSvgForImport(source);
+    // A file that states its page size in mm, cm, in or pt comes in at that size (#2694), as in the 3D import.
+    const physical = physicalSvgFactor(source);
+    parsed = parseSvgForImport(physical ? scaleSvgText(source, physical, true) : source);
   } catch (error) {
     const message = error instanceof Error ? error.message : "SVG is not valid XML";
     if (/too (?:many|complex|large)/i.test(message)) {
@@ -416,12 +428,25 @@ export function sketchImportFromSvg(
   let maxX = Number.NEGATIVE_INFINITY;
   let minY = Number.POSITIVE_INFINITY;
   let maxY = Number.NEGATIVE_INFINITY;
-  chains.forEach(({ pieces }) => pieces.forEach((piece) => [piece.start, piece.end].forEach(({ x, y }) => {
-    minX = Math.min(minX, x);
-    maxX = Math.max(maxX, x);
-    minY = Math.min(minY, y);
-    maxY = Math.max(maxY, y);
-  })));
+  for (const { pieces } of chains) {
+    for (const piece of pieces) {
+      for (const point of [piece.start, piece.end, piece.c1, piece.c2]) {
+        if (!point) continue;
+        if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) {
+          throw new SvgSketchImportError("invalid", "SVG contains non-finite coordinates");
+        }
+      }
+      for (const { x, y } of [piece.start, piece.end]) {
+        minX = Math.min(minX, x);
+        maxX = Math.max(maxX, x);
+        minY = Math.min(minY, y);
+        maxY = Math.max(maxY, y);
+      }
+    }
+  }
+  if (![minX, maxX, minY, maxY].every(Number.isFinite)) {
+    throw new SvgSketchImportError("invalid", "SVG contains non-finite coordinates");
+  }
   const centreX = (minX + maxX) / 2;
   const centreY = (minY + maxY) / 2;
   const target = options.center ?? { x: 0, z: 0 };

@@ -13,7 +13,7 @@ Abra [layerling.com](https://layerling.com/). Na página inicial, clique em {{ui
 
 Se você já tem um arquivo para continuar, use {{ui:dashboard.importGeometry}}. Isso funciona tanto para projetos do layerling (`.lyl`) quanto para arquivos STL, OBJ, 3MF, STEP ou SVG.
 
-Depois, todos os seus projetos aparecem na página inicial com uma miniatura. Eles ficam guardados no seu navegador e são salvos automaticamente a cada alteração, por isso não há botão de salvar. **layerling não se responsabiliza pelos projetos guardados no navegador.** Um navegador pode falhar, ou uma atualização pode causar problemas, então faça backup dos seus projetos de vez em quando com {{ui:dashboard.backupAll}} na página inicial, ou salve-os como arquivos. Para restaurar um backup, use {{ui:dashboard.restoreBackup}}. Como juntar projetos num arquivo e passá-los adiante está em [Arquivos e salvamento](chapter:files-and-saving). Se quiser um lembrete, ative {{ui:workspace.confirmTabClose}} nas configurações (a engrenagem na barra de opções): o navegador pergunta antes de fechar ou recarregar uma aba com um projeto aberto. Essa configuração vale para todos os designs deste navegador.
+Depois, todos os seus projetos aparecem na página inicial com uma miniatura. Eles ficam guardados no seu navegador e são salvos automaticamente a cada alteração, por isso não há botão de salvar. **layerling não se responsabiliza pelos projetos guardados no navegador.** Um navegador pode falhar, ou uma atualização pode causar problemas, então faça backup dos seus projetos de vez em quando com {{ui:dashboard.backupAll}} na página inicial, ou salve-os como arquivos. Para restaurar um backup, use {{ui:dashboard.restoreBackup}}. Como juntar projetos num arquivo e passá-los adiante está em [Arquivos e salvamento](chapter:files-and-saving). Se quiser um lembrete, ative {{ui:workspace.confirmTabClose}} nas configurações (a engrenagem na barra de título): o navegador pergunta antes de fechar ou recarregar uma aba com um projeto aberto. Essa configuração vale para todos os designs deste navegador.
 
 ## Conhecendo o editor
 
@@ -25,7 +25,7 @@ Depois, todos os seus projetos aparecem na página inicial com uma miniatura. El
 - **À esquerda** fica a barra de visualização, com o cubo de visualização acima dela. Eles levam você pela cena; mais em [Vista e plano de trabalho](chapter:view-and-workplane).
 - **Ao lado da barra de visualização** abre a **lista de objetos** ([[Ctrl]]+[[Shift]]+[[O]]), com todas as formas do projeto.
 - **No canto superior esquerdo da visualização** aparece a **mensagem de status** quando o layerling tem algo para te dizer, por exemplo o que uma ferramenta espera de você. Quando não há nada a dizer, ela não aparece. Após um passo como uma união, ela diz brevemente o que foi feito e oferece {{ui:shortcuts.undo}}; {{ui:workspace.showStepNotices}} nas configurações desativa essas mensagens.
-- **Janelas de ferramentas** abrem sobre o plano de trabalho quando você inicia uma ferramenta como {{ui:editor.tool.fillet}}, {{ui:editor.tool.array}} ou {{ui:editor.tool.hollow}}. Arraste-as pela barra de título quando cobrirem algo.
+- **Janelas de ferramentas** abrem sobre o plano de trabalho quando você inicia uma ferramenta como filete, padrão ou ocar. Arraste-as pela barra de título quando cobrirem algo.
 - **Bem no topo** você alterna entre {{ui:editor.modeGeometry}} e {{ui:editor.modeSketch}}, renomeia o projeto e escolhe o idioma e o tema de cores.
 
 ## Os botões em volta da área de trabalho
@@ -50,7 +50,7 @@ Passe o mouse sobre um botão para ver o nome dele. Se não tiver certeza do que
 
 ### Tema
 
-{{ui:common.theme}}, bem no topo, escolhe a aparência do layerling: igual ao sistema, claro, escuro ou grafite.
+{{ui:common.theme}}, bem no topo, escolhe a aparência do layerling: igual ao sistema, claro, prata, escuro ou grafite.
 
 ### Renomear projeto
 

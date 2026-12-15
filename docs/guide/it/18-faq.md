@@ -208,7 +208,7 @@ Per saperne di più: [Fare copie di sicurezza e condividere i progetti](chapter:
 
 ### Il mio progetto è troppo grande per essere salvato. E adesso?
 
-La sua cronologia e le sue mesh insieme occupano troppo spazio. Prima di dirtelo, layerling ha già provato con meno passaggi di cronologia. Elimina la cronologia nella vista cronologia, semplifica le mesh importate più pesanti, oppure salva un .lyl con il solo stato attuale. La nota rossa nell'editor ha il pulsante {{ui:historyView.delete}}, quindi non serve aprire la vista cronologia. Se il messaggio dice che un oggetto è troppo grande, una singola mesh o un file importato supera ciò che un file di progetto può contenere: allora non è la cronologia a essere d'intralcio, e aiuta solo semplificare quella mesh o togliere l'oggetto.
+La sua cronologia e le sue mesh insieme occupano troppo spazio. Il limite è di 64 MB per i dati del progetto come testo semplice, prima della compressione; non è la dimensione del file su disco, che può arrivare a 512 MB compresso. Il testo deve essere letto nella scheda del browser in un solo blocco e trasformato in oggetti, il che richiede in memoria un multiplo della sua dimensione, e una scheda riceve solo pochi GB indipendentemente da quanta RAM ha il computer. Prima di dirtelo, layerling ha già provato con meno passaggi di cronologia. Elimina la cronologia nella vista cronologia, semplifica le mesh importate più pesanti, oppure salva un .lyl con il solo stato attuale. La nota rossa nell'editor ha il pulsante {{ui:historyView.delete}}, quindi non serve aprire la vista cronologia. Se il messaggio dice che un oggetto è troppo grande, una singola mesh o un file importato supera ciò che un file di progetto può contenere: allora non è la cronologia a essere d'intralcio, e aiuta solo semplificare quella mesh o togliere l'oggetto.
 
 Per saperne di più: [Fare copie di sicurezza e condividere i progetti](chapter:files-and-saving#fare-copie-di-sicurezza-e-condividere-i-progetti) e [Semplificare una mesh importata](chapter:files-and-saving#semplificare-una-mesh-importata)
 
@@ -404,7 +404,7 @@ Altro: [Schemi: righe e cerchi](chapter:select-and-arrange#schemi-righe-e-cerchi
 
 ### Come scelgo quale metà di una divisione riceve i perni?
 
-Con {{ui:split.connectors.plugs}}, {{ui:split.connectors.lip}} e {{ui:split.connectors.dovetail}}, perni, battuta o linguetta stanno sempre sulla metà dietro la freccia del piano di taglio (la metà meno), mentre fori, incasso o scanalatura vanno nella metà verso cui punta la freccia (la metà più). Fai clic su {{ui:split.swapSides}} nella finestra {{ui:split.title}} per ruotare il piano di 180° sul posto: le due metà si scambiano i ruoli senza spostare il taglio.
+Con {{ui:split.connectors.plugs}}, {{ui:split.connectors.lip}} e {{ui:split.connectors.dovetail}}, perni, battuta o linguetta stanno sempre sulla metà dietro la freccia del piano di taglio (la metà meno), mentre fori, incasso o scanalatura vanno nella metà verso cui punta la freccia (la metà più). Fai clic su {{ui:split.swapSides}} nella finestra {{ui:split.title}} per ruotare il piano di 180° sul posto: le due metà si scambiano i ruoli senza spostare il taglio. Una coda di rondine li scambia da sola per un taglio in cui la metà con il meno ha posto per più scanalature della metà con il più, come in un pezzo ispessito su un solo lato del taglio; così ogni taglio conserva le sue linguette.
 
 Per saperne di più: [Dividere](chapter:solids-and-holes#dividere)
 

@@ -208,7 +208,7 @@ Mais informações: [Fazer cópias de segurança e partilhar](chapter:files-and-
 
 ### O meu projeto é demasiado grande para ser guardado. E agora?
 
-O histórico e as malhas dele ocupam em conjunto demasiado espaço. Antes de te avisar, o layerling já tentou com menos passos de histórico. Elimina o histórico na vista do histórico, simplifica as malhas importadas mais pesadas ou guarda um .lyl apenas com o estado atual. O aviso vermelho no editor tem o botão {{ui:historyView.delete}}, por isso não é preciso abrir a vista do histórico para isso. Se a mensagem diz que um objeto é demasiado grande, uma única malha ou um ficheiro importado ultrapassa o que um ficheiro de projeto comporta: aí não é o histórico que atrapalha, e só ajuda simplificar essa malha ou retirar o objeto.
+O histórico e as malhas dele ocupam em conjunto demasiado espaço. O limite é de 64 MB para os dados do projeto em texto simples, antes de serem comprimidos; não é o tamanho do ficheiro no disco, que pode ir até 512 MB comprimido. O texto tem de ser lido de uma só vez no separador do navegador e convertido em objetos, o que ocupa várias vezes o seu tamanho em memória, e um separador recebe apenas alguns GB independentemente da RAM que o computador tiver. Antes de te avisar, o layerling já tentou com menos passos de histórico. Elimina o histórico na vista do histórico, simplifica as malhas importadas mais pesadas ou guarda um .lyl apenas com o estado atual. O aviso vermelho no editor tem o botão {{ui:historyView.delete}}, por isso não é preciso abrir a vista do histórico para isso. Se a mensagem diz que um objeto é demasiado grande, uma única malha ou um ficheiro importado ultrapassa o que um ficheiro de projeto comporta: aí não é o histórico que atrapalha, e só ajuda simplificar essa malha ou retirar o objeto.
 
 Mais informações: [Fazer cópias de segurança e partilhar](chapter:files-and-saving#backing-up-and-passing-on) e [Simplificar uma malha importada](chapter:files-and-saving#simplifying-an-imported-mesh)
 
@@ -404,7 +404,7 @@ Mais informações: [Padrões: fileira e círculo](chapter:select-and-arrange#pa
 
 ### Como escolho qual metade de uma divisão recebe os pinos?
 
-Com {{ui:split.connectors.plugs}}, {{ui:split.connectors.lip}} e {{ui:split.connectors.dovetail}}, os pinos, o rebordo ou a lingueta ficam sempre na metade atrás da seta do plano de corte (a metade menos), e os furos, o rebaixo ou o rasgo vão na metade para onde a seta aponta (a metade mais). Clique em {{ui:split.swapSides}} na janela {{ui:split.title}} para virar o plano 180° no lugar — as duas metades trocam os papéis sem mover o corte.
+Com {{ui:split.connectors.plugs}}, {{ui:split.connectors.lip}} e {{ui:split.connectors.dovetail}}, os pinos, o rebordo ou a lingueta ficam sempre na metade atrás da seta do plano de corte (a metade menos), e os furos, o rebaixo ou o rasgo vão na metade para onde a seta aponta (a metade mais). Clique em {{ui:split.swapSides}} na janela {{ui:split.title}} para virar o plano 180° no lugar — as duas metades trocam os papéis sem mover o corte. Uma cauda de andorinha troca os papéis sozinha num corte em que a metade com o sinal de menos tem espaço para mais sulcos do que a metade com o sinal de mais, como numa peça engrossada só de um lado do corte; assim cada corte mantém as suas línguas.
 
 Mais informações: [Dividir](chapter:solids-and-holes#dividir)
 

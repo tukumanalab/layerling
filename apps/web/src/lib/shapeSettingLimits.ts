@@ -62,6 +62,9 @@ export const PORT_PROFILES: PortProfile[] = ["rounded", "hdmi", "miniHdmi", "mic
 // Gear (gearGeometry.ts)
 export const MIN_GEAR_TEETH = 6;
 export const MAX_GEAR_TEETH = 500;
+/** Ratchet wheel (Discussion #2707): tooth depth as a share of tooth pitch. */
+export const MIN_RATCHET_TOOTH_DEPTH = 0.15;
+export const MAX_RATCHET_TOOTH_DEPTH = 1;
 
 // Gridfinity (gridfinityGeometry.ts)
 /** The smallest capital the letters are fitted to, in mm: a shelf with less room for its text leaves the text out. */
@@ -93,9 +96,15 @@ export const MAX_SKADIS_NOTCH_DEPTH = 400;
 /** The Nordic Board's slot chamfer, in mm, and the largest print bed it is split for (Discussion #2478). */
 export const MAX_SKADIS_SLOT_CHAMFER = 1.5;
 export const MAX_SKADIS_SPLIT_BED = 1000;
+/** The T-Clip seat's thickness, and the thickest wall a seat cuts its own hole through (Discussion #2482). */
+export const T_CLIP_SEAT_THICKNESS = 5.4;
+export const MAX_T_CLIP_SEAT_WALL = 200;
 /** The least and the largest distance between the Nordic Board's screw holes, in mm (Discussion #2533). */
 export const MIN_SKADIS_SCREW_SPACING = 60;
 export const MAX_SKADIS_SCREW_SPACING = 1000;
+/** The smallest and the largest wood screw the Nordic Board's screw holes are made for, its thread's diameter in mm (Discussion #2674). */
+export const MIN_SKADIS_SCREW_SIZE = 3;
+export const MAX_SKADIS_SCREW_SIZE = 6;
 /** The Skadis board's slot is this wide, in mm. */
 export const SKADIS_SLOT_WIDTH = 5;
 /** How tall the hook's tab through the slot is, how thick the lip behind it, and the room left between the top of the plate and the top of the hooks. */

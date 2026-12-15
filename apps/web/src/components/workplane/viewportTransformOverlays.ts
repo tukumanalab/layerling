@@ -9,7 +9,7 @@ import { type ResolvedAppTheme } from "@/lib/appTheme";
 import { t } from "@/lib/i18n";
 import { horizontalPlacementWorkplane, type PlacementWorkplane } from "@/lib/placementWorkplane";
 import { cameraLooksUp, liftGeometryForFrame, type SelectionFrame } from "@/lib/liftGeometry";
-import { CORNER_DOT_MIN_SCREEN_DISTANCE, handleClearOfOthers, liftHandleScreenPoint } from "@/components/workplane/transformOverlayTypes";
+import { CORNER_DOT_MIN_SCREEN_DISTANCE, getElevationMeasureKey, handleClearOfOthers, liftHandleScreenPoint } from "@/components/workplane/transformOverlayTypes";
 import { SLIDE_AXES, SLIDE_HANDLE_KEYS, slideArrowLayout, slideAxisVector } from "@/lib/slideArrows";
 import { dimensionMarkNeedsScreenLayout, dimensionMarkScreenPush, isPointInsideTransformBounds, screenSpaceDimensionMark, rotateHandleArrow, rotationPlaneDirectionSign, transformBoundsIntersectClipVolume, transformOverlayScreenPoint, type DimensionMark, type RotationAxis, type RotationPlaneView, type TransformOverlayState } from "@/components/workplane/TransformOverlay";
 import { cuboidCorners, pointAlongAxes } from "@/lib/alignFrame";
@@ -62,6 +62,32 @@ export function alwaysVisibleDimensionKeysFor(circular: boolean, elevation: numb
     ...(circular ? [keys.width, keys.height] : [keys.width, keys.depth, keys.height]),
     ...(Math.abs(elevation) > 0.005 ? [keys.lift] : []),
   ];
+}
+
+/**
+ * Masks a transform overlay's always-visible marks for the Q toggle and Detail level:
+ * "Dimensions" hides all automatic size marks, pinned sizes and bore; "Distances" hides the
+ * height above the plate while keeping width, depth, height, pinned sizes and bore (Discussion #2673).
+ * `dimensions` stays untouched so hovering or pinning a handle still shows its mark.
+ */
+export function transformOverlayForDetail(
+  overlay: TransformOverlayState,
+  showDimensions: boolean,
+  showDistances: boolean,
+): TransformOverlayState {
+  if (!showDimensions) {
+    return { ...overlay, alwaysVisibleDimensionKeys: [], pinnedDimensionKeys: [], boreMark: null };
+  }
+  if (!showDistances) {
+    const elevationKey = getElevationMeasureKey(overlay);
+    if (elevationKey && overlay.alwaysVisibleDimensionKeys.includes(elevationKey)) {
+      return {
+        ...overlay,
+        alwaysVisibleDimensionKeys: overlay.alwaysVisibleDimensionKeys.filter((key) => key !== elevationKey),
+      };
+    }
+  }
+  return overlay;
 }
 
 export function liftHandleOffset(liftHeight: number) {
@@ -290,9 +316,15 @@ export function updateTransformOverlayDom(state: ThreeState, next: TransformOver
     line.setAttribute("x2", String(guide.x2));
     line.setAttribute("y2", String(guide.y2));
   });
-  const handles = root.querySelectorAll<HTMLElement>(".transform-overlay .transform-handle");
-  next.handles.forEach((handle, index) => {
-    const element = handles[index];
+  // By key, not by place in the list: with the shape locked (#1277) or the touch camera bar showing only some handles
+  // (Discussion #1747) fewer are drawn than computed, and the lift arrow took a corner's place.
+  const handles = new Map<string, HTMLElement>();
+  root.querySelectorAll<HTMLElement>(".transform-overlay .transform-handle").forEach((element) => {
+    const key = element.dataset.handleKey;
+    if (key) handles.set(key, element);
+  });
+  next.handles.forEach((handle) => {
+    const element = handles.get(handle.key);
     if (!element) {
       return;
     }
@@ -305,9 +337,16 @@ export function updateTransformOverlayDom(state: ThreeState, next: TransformOver
     pivotMarker.style.setProperty("--overlay-x", `${next.pivotMarker.x}px`);
     pivotMarker.style.setProperty("--overlay-y", `${next.pivotMarker.y}px`);
   }
-  const rotateHandles = root.querySelectorAll<HTMLElement>(".transform-overlay .rotate-handle");
-  next.rotateHandles.forEach((handle, index) => {
-    const element = rotateHandles[index];
+  // By key, not by index: if a rotate or slide arrow enters or leaves the view during a move drag (for example,
+  // an axis becoming end-on or going behind the camera), index order would put the wrong axis's position on a button
+  // until React commits.
+  const rotateHandles = new Map<string, HTMLElement>();
+  root.querySelectorAll<HTMLElement>(".transform-overlay .rotate-handle").forEach((element) => {
+    const key = element.dataset.handleKey;
+    if (key) rotateHandles.set(key, element);
+  });
+  next.rotateHandles.forEach((handle) => {
+    const element = rotateHandles.get(handle.key);
     if (!element) {
       return;
     }
@@ -317,9 +356,13 @@ export function updateTransformOverlayDom(state: ThreeState, next: TransformOver
     element.querySelector(".rotate-arrow-arc")?.setAttribute("d", handle.arc);
     element.querySelector(".rotate-arrow-heads")?.setAttribute("d", handle.heads);
   });
-  const slideHandles = root.querySelectorAll<HTMLElement>(".transform-overlay .slide-handle");
-  next.slideHandles.forEach((handle, index) => {
-    const element = slideHandles[index];
+  const slideHandles = new Map<string, HTMLElement>();
+  root.querySelectorAll<HTMLElement>(".transform-overlay .slide-handle").forEach((element) => {
+    const key = element.dataset.handleKey;
+    if (key) slideHandles.set(key, element);
+  });
+  next.slideHandles.forEach((handle) => {
+    const element = slideHandles.get(handle.key);
     if (!element) {
       return;
     }

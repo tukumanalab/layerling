@@ -46,6 +46,7 @@ export {
 import { sizeDimensionAxis } from "@/lib/dimensionAxisColors";
 import { pinShiftPx, type PinnedSizeAxis } from "@/lib/pinnedSizes";
 import { selectWholeValue } from "@/lib/numberField";
+import { markEscapeHandled } from "@/lib/escapeHandled";
 import { focusLinkedField, isHandleClick, linkedFieldsForHandle, linkedFieldsForMeasure, linkedFieldsForRotateHandle, setLinkedFields, type LinkedFieldId } from "@/lib/linkedInspectorFields";
 import { angleBadgePoint } from "@/lib/rotateArrowSpacing";
 import { touchModeShowsHandle } from "@/lib/touchHandleMode";
@@ -197,11 +198,16 @@ export function TransformOverlay({
     const ended = (event: PointerEvent) => {
       if (event.pointerId === dragPointerRef.current) dragPointerRef.current = null;
     };
+    const clear = () => {
+      dragPointerRef.current = null;
+    };
     window.addEventListener("pointerup", ended, true);
     window.addEventListener("pointercancel", ended, true);
+    window.addEventListener("blur", clear);
     return () => {
       window.removeEventListener("pointerup", ended, true);
       window.removeEventListener("pointercancel", ended, true);
+      window.removeEventListener("blur", clear);
     };
   }, []);
   const foreignPointer = (event: { pointerId: number }) => !pointerOwnsDrag(dragPointerRef.current === null ? null : { pointerId: dragPointerRef.current }, event.pointerId);
@@ -323,8 +329,8 @@ export function TransformOverlay({
       ) : null}
       <svg className="transform-guides" viewBox={`0 0 ${box.width} ${box.height}`} preserveAspectRatio="none" aria-hidden="true">
         <defs>
-          <marker id="dimension-arrow" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto" markerUnits="strokeWidth">
-            <path d="M0 4 L8 0 L5.2 4 L8 8 Z" />
+          <marker id="dimension-arrow" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto-start-reverse" markerUnits="strokeWidth">
+            <path d="M8 4 L0 0 L2.8 4 L0 8 Z" />
           </marker>
         </defs>
         {box.guides.map((line, index) => (
@@ -383,7 +389,7 @@ export function TransformOverlay({
           style={overlayPoint(keepVisible, editingDimension.x, editingDimension.y)}
           value={editingDimension.value}
           autoFocus
-          inputMode="decimal"
+          inputMode="text"
           onPointerDown={(event) => event.stopPropagation()}
           onFocus={(event) => selectWholeValue(event.currentTarget)}
           onChange={(event) => onEditingDimensionChange(event.target.value)}
@@ -393,6 +399,8 @@ export function TransformOverlay({
               onCommitDimensionEdit(event.altKey, event.shiftKey);
             }
             if (event.key === "Escape") {
+              event.preventDefault();
+              markEscapeHandled(event.nativeEvent);
               onCancelDimensionEdit();
             }
             if (event.key === "Tab") {
@@ -423,7 +431,11 @@ export function TransformOverlay({
           }}
           onKeyDown={(event) => {
             if (event.key === "Enter") onCommitCornerEdit(event.altKey);
-            if (event.key === "Escape") onCancelCornerEdit();
+            if (event.key === "Escape") {
+              event.preventDefault();
+              markEscapeHandled(event.nativeEvent);
+              onCancelCornerEdit();
+            }
           }}
         />
       ))}
@@ -432,7 +444,7 @@ export function TransformOverlay({
           <input
             value={editingRotation.value}
             autoFocus
-            inputMode="decimal"
+            inputMode="text"
             onPointerDown={(event) => event.stopPropagation()}
             onFocus={(event) => selectWholeValue(event.currentTarget)}
             onChange={(event) => onEditingRotationChange(event.target.value)}
@@ -442,6 +454,8 @@ export function TransformOverlay({
                 onCommitRotationEdit();
               }
               if (event.key === "Escape") {
+                event.preventDefault();
+                markEscapeHandled(event.nativeEvent);
                 onCancelRotationEdit();
               }
             }}
@@ -454,6 +468,8 @@ export function TransformOverlay({
       {box.handles.filter((handle) => (!sizeLocked || (handle.kind !== "scale" && handle.kind !== "height")) && touchModeShowsHandle(handleMode, handle.kind)).map((handle) => (
         <button
           key={handle.key}
+          // A move drag places the handles straight in the page by this key (updateTransformOverlayDom).
+          data-handle-key={handle.key}
           className={`transform-handle ${handle.className}`}
           style={{
             "--overlay-x": `${handle.x}px`,
@@ -505,6 +521,8 @@ export function TransformOverlay({
       {touchModeShowsHandle(handleMode, "rotate") ? box.rotateHandles.map((handle) => (
         <button
           key={handle.key}
+          // A move drag places the rotate arrows straight in the page by this key (updateTransformOverlayDom).
+          data-handle-key={handle.key}
           className={`rotate-handle ${handle.className}`}
           style={{
             "--overlay-x": `${handle.x}px`,
@@ -542,6 +560,8 @@ export function TransformOverlay({
       {locked || !showSlideArrows || !touchModeShowsHandle(handleMode, "slide") ? null : box.slideHandles.map((handle) => (
         <button
           key={handle.key}
+          // A move drag places the slide arrows straight in the page by this key (updateTransformOverlayDom).
+          data-handle-key={handle.key}
           className={`slide-handle ${handle.className}`}
           style={{
             "--overlay-x": `${handle.x}px`,

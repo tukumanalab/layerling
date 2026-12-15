@@ -10,7 +10,7 @@ import { loadedManifoldRuntime } from "@/lib/manifoldHandle";
 import { ADDITION, Brush, Evaluator, HOLLOW_INTERSECTION, HOLLOW_SUBTRACTION, INTERSECTION, SUBTRACTION, type CSGOperation } from "three-bvh-csg";
 import * as THREE from "three";
 import { ownerCoveringTriangle } from "@/lib/partColorCover";
-import { numberLocale, t } from "@/lib/i18n";
+import { numberLocale, t, tPlural } from "@/lib/i18n";
 import { currentLengthUnitLabel, formatLengthMm } from "@/lib/measurementUnits";
 import { sphereTessellation } from "@/lib/sphereTessellation";
 import { roundSideCount } from "@/lib/roundSideCount";
@@ -28,6 +28,7 @@ import { shapeBedFootprint, shapeVerticalExtent } from "@/lib/printBed";
 import { MAX_SPLIT_FIT_PIECES, SPLIT_FIT_AXES, splitFitCell, splitFitConnectorNeedsOneDirection, splitFitDirections, splitFitDividers, splitFitPieceAcross, splitFitPieceFits, splitFitPieceName, splitFitPieceSize, type SplitFitAxisPlan, type SplitFitBed, type SplitFitDivider, type SplitFitPlan } from "@/lib/splitFit";
 import { MAX_SPLIT_PIECES, splitAxisLabel, splitPlaneIntersectsPoints, splitShapeFromWorldPositions, type ModelSplitPlane } from "@/lib/modelSplit";
 import { starSettingsForSize } from "@/lib/starGeometry";
+import { normalizeTClipSeatWall } from "@/lib/skadisGeometry";
 import { canonicalizeShape, cutsAsHoleInGroup, hasFixedSize, cleanRotationDegrees, isNonSolidShape, meshYawDegrees, mirrorSign, normalizeDegrees, preservesEdgeTreatmentSize, resizedImportedCoordinates, resizedShapeSize, shapeDepth, shapeHasShapeDeform, shapeHasTaper, shapeTaperDimensions, shapeWidth, withHoleMode } from "@/lib/workplaneShapes";
 import { closedMeshVolume } from "@/lib/cadProfileExtrusion";
 import { meshSurfaceAreas } from "@/lib/printEstimate";
@@ -309,7 +310,7 @@ function pointInsideHoleShape(point: Vec3, shape: WorkplaneShape, strictInterior
     }
 
     const isRoundTube = (shape.kind === "tube" || shape.kind === "ring") && tubeProfilesOf(shape).profile === "round";
-    if (shape.kind === "cylinder" || shape.kind === "ellipse" || shape.kind === "sphere" || shape.kind === "halfSphere" || shape.kind === "paraboloid" || shape.kind === "curvedCone" || shape.kind === "cone" || shape.kind === "torus" || isRoundTube) {
+    if (shape.kind === "cylinder" || shape.kind === "ellipse" || shape.kind === "sphere" || shape.kind === "halfSphere" || shape.kind === "paraboloid" || shape.kind === "curvedCone" || shape.kind === "head" || shape.kind === "cone" || shape.kind === "torus" || isRoundTube) {
       const nx = local.x / Math.max(POINT_TOLERANCE, innerHalfWidth);
       const nz = local.z / Math.max(POINT_TOLERANCE, innerHalfDepth);
       return nx * nx + nz * nz < 1;
@@ -326,7 +327,7 @@ function pointInsideHoleShape(point: Vec3, shape: WorkplaneShape, strictInterior
   }
 
   const isRoundTube = (shape.kind === "tube" || shape.kind === "ring") && tubeProfilesOf(shape).profile === "round";
-  if (shape.kind === "cylinder" || shape.kind === "ellipse" || shape.kind === "sphere" || shape.kind === "halfSphere" || shape.kind === "paraboloid" || shape.kind === "curvedCone" || shape.kind === "cone" || shape.kind === "torus" || isRoundTube) {
+  if (shape.kind === "cylinder" || shape.kind === "ellipse" || shape.kind === "sphere" || shape.kind === "halfSphere" || shape.kind === "paraboloid" || shape.kind === "curvedCone" || shape.kind === "head" || shape.kind === "cone" || shape.kind === "torus" || isRoundTube) {
     const nx = local.x / Math.max(POINT_TOLERANCE, halfWidth);
     const nz = local.z / Math.max(POINT_TOLERANCE, halfDepth);
     return nx * nx + nz * nz <= 1.0001;
@@ -994,7 +995,7 @@ function shapesToManifoldUnion(runtime: ManifoldToplevel, shapes: WorkplaneShape
  * its connectors may reach into each half (splitConnectorRoom); `connectorDividers` when Split to fit crosses its face
  * with planes of the other directions, which its connectors keep clear of (splitFit.ts).
  */
-type SplitPlaneArgs = Pick<ModelSplitPlane, "axis" | "normal" | "position"> & { connectorRoom?: SplitConnectorRoom; connectorDividers?: SplitFitDivider[] };
+export type SplitPlaneArgs = Pick<ModelSplitPlane, "axis" | "normal" | "position"> & { connectorRoom?: SplitConnectorRoom; connectorDividers?: SplitFitDivider[] };
 
 /**
  * The two halves of a shape's solid, cut by the plane with the skins of no thickness dropped, and the solid they were cut
@@ -1129,11 +1130,10 @@ export function stretchLengthLabel(length: number) {
 /** The status line after a stretch: how many objects got how much longer or shorter. */
 export function stretchNotice(length: number, count: number, lengthLabel: string, fill: StretchFill = "cut", pattern?: StretchPattern) {
   // A stretch replaced keeps the length (Discussion #2494); a pattern says how often it was laid in (Discussion #2493).
-  if (fill === "replace") return t(count === 1 ? "status.stretchReplacedOne" : "status.stretchReplacedMany", { count, length: lengthLabel });
-  const key = length > 0
-    ? count === 1 ? "status.stretchLongerOne" : "status.stretchLongerMany"
-    : count === 1 ? "status.stretchShorterOne" : "status.stretchShorterMany";
-  const made = t(key, { count, length: lengthLabel });
+  if (fill === "replace") return tPlural(count, "status.stretchReplacedOne", "status.stretchReplacedMany", { length: lengthLabel });
+  const made = length > 0
+    ? tPlural(count, "status.stretchLongerOne", "status.stretchLongerMany", { length: lengthLabel })
+    : tPlural(count, "status.stretchShorterOne", "status.stretchShorterMany", { length: lengthLabel });
   return pattern ? `${made}: ${t("status.stretchPattern", { count: pattern.copies, period: stretchLengthLabel(pattern.period) })}` : made;
 }
 
@@ -1373,7 +1373,7 @@ export function mergeSplitConnectorPreviews(previews: readonly SplitConnectorPre
 /** A status message with the note that small holes of the mesh were closed first (#791). */
 export function withClosedHolesNote(message: string, closedHoles = 0) {
   if (closedHoles < 1) return message;
-  const note = closedHoles === 1 ? t("status.holeClosedOne") : t("status.holesClosedMany", { count: closedHoles });
+  const note = tPlural(closedHoles, "status.holeClosedOne", "status.holesClosedMany");
   return `${/[.!?。]$/.test(message) ? message : `${message}.`} ${note}`;
 }
 
@@ -1398,25 +1398,25 @@ export function withConnectorsNote(message: string, kind: SplitConnectorKind, ta
     : kind === "lip"
       ? (() => {
         const base = pieces
-          ? (count === 1 ? t("status.splitLipOnePieces") : t("status.splitLipManyPieces", { count }))
-          : (count === 1 ? t("status.splitLipOne") : t("status.splitLipMany", { count }));
+          ? tPlural(count, "status.splitLipOnePieces", "status.splitLipManyPieces")
+          : tPlural(count, "status.splitLipOne", "status.splitLipMany");
         return tally.lipDepth !== undefined ? `${base} ${t("split.lipMadeShallower", { depth: tally.lipDepth.toFixed(1) })}` : base;
       })()
     : kind === "dowels" && filament !== undefined
-      ? (count === 1 ? t("status.splitFilamentOne", { length: formatFilamentLength(filament) }) : t("status.splitFilamentMany", { count, length: formatFilamentLength(filament) }))
+      ? tPlural(count, "status.splitFilamentOne", "status.splitFilamentMany", { length: formatFilamentLength(filament) })
     : kind === "dowels"
       ? (pieces
-        ? (count === 1 ? t("status.splitDowelsOnePieces") : t("status.splitDowelsManyPieces", { count }))
-        : (count === 1 ? t("status.splitDowelsOne") : t("status.splitDowelsMany", { count })))
+        ? tPlural(count, "status.splitDowelsOnePieces", "status.splitDowelsManyPieces")
+        : tPlural(count, "status.splitDowelsOne", "status.splitDowelsMany"))
       : kind === "magnets"
-        ? (count === 1 ? t("status.splitMagnetsOne") : t("status.splitMagnetsMany", { count, magnets: 2 * count }))
+        ? tPlural(count, "status.splitMagnetsOne", "status.splitMagnetsMany", { magnets: 2 * count })
       : kind === "dovetail"
         ? (pieces
-          ? (count === 1 ? t("status.splitDovetailOnePieces") : t("status.splitDovetailManyPieces", { count }))
-          : (count === 1 ? t("status.splitDovetailOne") : t("status.splitDovetailMany", { count })))
+          ? tPlural(count, "status.splitDovetailOnePieces", "status.splitDovetailManyPieces")
+          : tPlural(count, "status.splitDovetailOne", "status.splitDovetailMany"))
         : pieces
-          ? (count === 1 ? t("status.splitPlugsOnePieces") : t("status.splitPlugsManyPieces", { count }))
-          : (count === 1 ? t("status.splitPlugsOne") : t("status.splitPlugsMany", { count }));
+          ? tPlural(count, "status.splitPlugsOnePieces", "status.splitPlugsManyPieces")
+          : tPlural(count, "status.splitPlugsOne", "status.splitPlugsMany");
   return `${/[.!?。]$/.test(message) ? message : `${message}.`} ${note}`;
 }
 
@@ -1467,7 +1467,7 @@ export function splitFitNotice(parts: readonly WorkplaneShape[], bed: SplitFitBe
     ? t("status.splitFitAllFit")
     : (() => {
       const names = over.slice(0, FIT_NOTICE_NAMES).map((part) => part.name).join(", ") + (over.length > FIT_NOTICE_NAMES ? ", …" : "");
-      return over.length === 1 ? t("status.splitFitOverOne", { names }) : t("status.splitFitOver", { count: over.length, names });
+      return tPlural(over.length, "status.splitFitOverOne", "status.splitFitOver", { names });
     })();
   return `${/[.!?。]$/.test(withConnectors) ? withConnectors : `${withConnectors}.`} ${sentence}`;
 }
@@ -1572,7 +1572,7 @@ async function stretchGroupByParts(
   stretchOptions?: StretchOptions,
 ): Promise<StretchPartsResult | null> {
   const children = openedParts(group);
-  const holesCut = group.groupOperation !== "bundle";
+  const holesCut = group.groupOperation !== "bundle" && children.some((child) => !child.hidden && !child.hole);
   const next: WorkplaneShape[] = [];
   let crossed = false;
   let beyondCount = 0;
@@ -1592,10 +1592,15 @@ async function stretchGroupByParts(
     if (shorter && !(groupCanKeepParts(child) && child.groupedShapes?.length)) {
       const trimmed = await splitOne(child, { ...plane, position: shorter.at });
       if ("missed" in trimmed) {
+        if (!child.hidden) {
+          shownCount += 1;
+          if (shorter.keep === "beyond") beyondCount += 1;
+        }
         next.push(shorter.keep === "before" ? child : shiftedShape(child, offset));
         continue;
       }
       if (!trimmed.parts || trimmed.parts.length < 2) return { parts: null, error: trimmed.parts ? undefined : trimmed.error };
+      if (holesCut && child.tubeBoreHole === true && !child.hole && !child.hidden) return null;
       const piece = trimmed.parts[shorter.keep === "before" ? 1 : 0];
       // Still the part it was, only shorter: under its own id and name, with its folder, look and links.
       const kept = canonicalizeShape(carryPreservedShapeMetadata(child, { ...piece, id: child.id, name: child.name }));
@@ -1627,6 +1632,25 @@ async function stretchGroupByParts(
   // The plane in a gap between the parts still makes the group longer; wholly on one side it is missed. Replacing a
   // stretch of it (Discussion #2494) changes nothing there, so a gap is missed too.
   if (!crossed && (beyondCount === 0 || beyondCount === shownCount || stretchOptions?.fill === "replace")) return { missed: true, beyond: beyondCount > 0 };
+  if (!next.some((part) => !part.hidden && (!holesCut || !part.hole))) return { parts: null, error: t("split.error.stretchTooShort") };
+  if (next.length === 1) {
+    const [part] = next;
+    const finish = !groupShowsPartColors(group) ? group.finish : part.finish ?? group.finish;
+    const appearance = !groupShowsPartColors(group)
+      ? { color: group.color, multicolor: false, gridfinityLabelColor: undefined, paint: undefined }
+      : group.groupOperation === "bundle" ? {} : { paint: undefined };
+    const unwrapped = carryPreservedShapeMetadata(group, {
+      ...part,
+      id: group.id,
+      name: group.name,
+      hidden: group.hidden,
+      ...(group.transparent ? { transparent: true } : {}),
+      ...(finish !== undefined ? { finish } : {}),
+      ...appearance,
+    });
+    const single = canonicalizeShape(group.hole ? withHoleMode(unwrapped, true) : unwrapped);
+    return { parts: [single], closedHoles, ...(pattern ? { pattern } : {}) };
+  }
   const rebuilt = await rebuildGroup(group, next);
   if ("error" in rebuilt) return { parts: null, error: rebuilt.error };
   return { parts: [rebuilt], closedHoles, ...(pattern ? { pattern } : {}) };
@@ -1638,18 +1662,48 @@ async function splitGroupHalf(group: WorkplaneShape, parts: WorkplaneShape[], re
   // A group of one would only be in the way: the part stands for the half, in the colour the group showed it in.
   if (parts.length === 1) {
     const [part] = parts;
+    const finish = !groupShowsPartColors(group) ? group.finish : part.finish ?? group.finish;
     // As the view draws it (groupChildAppearance): a group in one colour gives the part that colour, letters and paint
     // included; a part's own paint shows only where it stood in a bundle.
     const appearance = !groupShowsPartColors(group)
       ? { color: group.color, multicolor: false, gridfinityLabelColor: undefined, paint: undefined }
       : group.groupOperation === "bundle" ? {} : { paint: undefined };
-    const only = { ...part, id, name, hidden: group.hidden, ...appearance };
+    const only = {
+      ...part,
+      id,
+      name,
+      hidden: group.hidden,
+      ...(group.transparent ? { transparent: true } : {}),
+      ...(finish !== undefined ? { finish } : {}),
+      ...appearance,
+    };
     return canonicalizeShape(group.hole ? withHoleMode(only, true) : only);
   }
   const rebuilt = await rebuildGroup(group, parts);
   if ("error" in rebuilt) return null;
-  // The pivot was the whole group's; each half turns round its own middle, as the halves of any other split do.
-  return { ...rebuilt, id, name, rotationPivot: undefined };
+  // The pivot and single-owner links belonged to the whole group; each new half turns round its own middle without claiming the whole group's links.
+  return canonicalizeShape({
+    ...rebuilt,
+    id,
+    name,
+    rotationPivot: undefined,
+    pinnedSizes: undefined,
+    pinnedSelections: undefined,
+    formulas: undefined,
+    lidFor: undefined,
+    insertFor: undefined,
+    moldOf: undefined,
+    supportRibFor: undefined,
+    surfaceFillOf: undefined,
+    vasePartOf: undefined,
+    gridfinityKeyOf: undefined,
+    gridfinityClipOf: undefined,
+    gridfinityLabelOf: undefined,
+    gridfinityLabelShelf: undefined,
+    gridfinityLabelOwnText: undefined,
+    surfaceTextureMask: undefined,
+    keepShapeZone: undefined,
+  });
 }
 
 /**
@@ -1666,7 +1720,7 @@ async function splitGroupByParts(
   rebuildGroup: RebuildStretchedGroup,
 ): Promise<{ parts: WorkplaneShape[]; closedHoles: number } | null> {
   const children = openedParts(group);
-  const holesCut = group.groupOperation !== "bundle" && children.some((child) => !child.hole);
+  const holesCut = group.groupOperation !== "bundle" && children.some((child) => !child.hidden && !child.hole);
   const positive: WorkplaneShape[] = [];
   const negative: WorkplaneShape[] = [];
   let closedHoles = 0;
@@ -1756,6 +1810,7 @@ export async function splitShapesByPlane(
         ? await splitGroupByParts(shape, plane, splitOne, rebuildGroup)
         : null)
       ?? await splitOne(shape, plane, asked, stretch, partOptions);
+    if (!stillCurrent()) return { status: "stale" };
     if ("missed" in result) {
       // Selected with the stretched ones, a part wholly beyond the plane moves along (Discussion #1707): a hole at the
       // end of a case stays at the end. It is not counted as stretched.
@@ -1763,7 +1818,6 @@ export async function splitShapesByPlane(
       if (stretch !== undefined && result.beyond && stretchOptions?.fill !== "replace") replacements.set(shape.id, [shiftedShape(shape, offset)]);
       continue;
     }
-    if (!stillCurrent()) return { status: "stale" };
     if (!result.parts) return { status: "failed", shape, error: result.error ?? t("split.error.failedDefault") };
     replacements.set(shape.id, result.parts);
     for (const part of stretch === undefined ? result.parts.slice(0, 2) : result.parts) made.push(part);
@@ -1964,7 +2018,9 @@ export function splitFitPlaneGroups(planes: readonly ModelSplitPlane[], clear: n
     position: plane.position,
     ...(dividers[index].length ? { connectorDividers: dividers[index] } : {}),
   }));
-  return SPLIT_FIT_AXES.map((axis) => withSplitConnectorRooms(args.filter((plane) => plane.axis === axis))).filter((group) => group.length > 0);
+  // A dovetail's tongues stay on the minus side here: the room each piece has on the plate was counted with them there.
+  const keepSides = (plane: SplitPlaneArgs): SplitPlaneArgs => ({ ...plane, connectorRoom: { ...(plane.connectorRoom ?? { above: Infinity, below: Infinity }), keepSides: true } });
+  return SPLIT_FIT_AXES.map((axis) => withSplitConnectorRooms(args.filter((plane) => plane.axis === axis)).map(keepSides)).filter((group) => group.length > 0);
 }
 
 /** How far apart the rows of dowels of Split to fit stand, and from the pieces, in mm. */
@@ -2136,6 +2192,60 @@ function isPileOfSolids(shape: WorkplaneShape) {
   return Boolean(shape.groupedShapes && shape.groupedShapes.length > 1 && !shape.importedMesh);
 }
 
+/** Meshes side by side as one list of corners and triangles, nothing joined. */
+function piledMeshes(parts: readonly MeshData[]): MeshData {
+  const vertices: Vec3[] = [];
+  const faces: [number, number, number][] = [];
+  for (const part of parts) {
+    const offset = vertices.length;
+    for (const vertex of part.vertices) vertices.push(vertex);
+    for (const [a, c, d] of part.faces) faces.push([a + offset, c + offset, d + offset]);
+  }
+  return { name: parts[0]?.name ?? "", vertices, faces };
+}
+
+/**
+ * How many edges of a mesh a slicer would call broken once the corners are welded as an STL holds them (32-bit numbers):
+ * edges that are not used once each way by two faces (more than two faces, one, or two running the same way), plus the
+ * triangles that collapse to a line. 0 for a closed mesh.
+ */
+function stlEdgeFaults(mesh: MeshData): number {
+  const ids = new Map<string, number>();
+  const weld = new Int32Array(mesh.vertices.length);
+  mesh.vertices.forEach((vertex, index) => {
+    const key = `${Math.fround(vertex[0])},${Math.fround(vertex[1])},${Math.fround(vertex[2])}`;
+    let id = ids.get(key);
+    if (id === undefined) {
+      id = ids.size;
+      ids.set(key, id);
+    }
+    weld[index] = id;
+  });
+  const span = ids.size + 1;
+  // Per edge, the faces running one way count 1 and the faces running the other way 0x10000: a good edge is 0x10001.
+  const uses = new Map<number, number>();
+  const use = (from: number, to: number) => {
+    const key = from < to ? from * span + to : to * span + from;
+    uses.set(key, (uses.get(key) ?? 0) + (from < to ? 1 : 0x10000));
+  };
+  let collapsed = 0;
+  for (const face of mesh.faces) {
+    const p = weld[face[0]], q = weld[face[1]], r = weld[face[2]];
+    if (p === q || q === r || p === r) {
+      collapsed += 1;
+      continue;
+    }
+    use(p, q);
+    use(q, r);
+    use(r, p);
+  }
+  let faults = collapsed;
+  uses.forEach((count) => {
+    if (count !== 0x10001) faults += 1;
+  });
+  return faults;
+}
+
 async function unionOverlappingExportMeshesRaw(shapes: WorkplaneShape[], meshes: MeshData[], cut?: readonly boolean[]) {
   // The meshes whose loose pieces are parts someone drew. A body a loose hole was cut from is none any more. A mesh
   // layerling worked out itself, such as a group cut with its holes, may hold the splinters of that cut, so it is
@@ -2187,6 +2297,24 @@ async function unionOverlappingExportMeshesRaw(shapes: WorkplaneShape[], meshes:
     } finally {
       Array.from(new Set(created)).forEach(disposeManifold);
     }
+    // A textured body and its pattern part (exportPatternPairOf) lie on each other a hair apart in a real wall; joined,
+    // that can leave edges of four faces and slivers that a slicer cannot repair without the texture. When the two as
+    // the closed shells they are are the cleaner file, they stay so, as a slicer joins them when it cuts the layers
+    // (Discussion #2676). A join that comes out clean, as on a plain box, stays one body.
+    const pairedParts = gruppe.length > 1 && exportPatternPairOf(shapes[gruppe[0]]) !== undefined
+      && gruppe.every((index) => exportPatternPairOf(shapes[index]) === exportPatternPairOf(shapes[gruppe[0]]));
+    // The weight estimate and the drawing take the same two shells (exportSolidVolume, buildDrawing): the volume is then
+    // whole where the broken join lost a share of it, and the surface at their meeting faces is counted twice.
+    const unionFaults = vereinigt && pairedParts ? stlEdgeFaults(vereinigt) : 0;
+    if (vereinigt && unionFaults > 0 && stlEdgeFaults(piledMeshes(gruppe.map((index) => meshes[index]))) < unionFaults) {
+      gruppe.forEach((index) => {
+        ergebnis.push(meshes[index]);
+        quellen.push(index);
+        gestutzt.push(Boolean(cut?.[index]));
+        gezeichnet.push(drawnMeshes([index]));
+      });
+      continue;
+    }
     if (vereinigt && vereinigt.faces.length > 0) {
       ergebnis.push(vereinigt);
       quellen.push(gruppe[0]);
@@ -2237,7 +2365,7 @@ export async function exportBodiesWithLooseHoles(visible: readonly WorkplaneShap
   // The kernel is loaded first for every export, not only a painted one: in a fresh worker (after an aborted or timed-out
   // job) a Skadis board, a Gridfinity bin, an arch or a box frame were otherwise built as their stand-ins, a board
   // without holes and a bin without walls (Antigravity round 34). Once loaded this is the same promise again.
-  await manifoldRuntimeIfAny();
+  const runtime = await manifoldRuntimeIfAny();
   const meshes = solids.map((shape) => (options.painted ? paintedWorldMesh(shape)?.mesh ?? paintCutGroupMesh(shape) : undefined) ?? meshForShape(shape));
   const holes = visible.filter((shape) => shape.hole && !isNonSolidShape(shape));
   const untouched = { solids, meshes, cut: solids.map(() => false), holeCutsFailed: 0 };
@@ -2255,48 +2383,68 @@ export async function exportBodiesWithLooseHoles(visible: readonly WorkplaneShap
       && Boolean(bounds && cutterBounds[index] && boundsOverlap(bounds, cutterBounds[index]!, -1e-4)));
   });
   if (reaching.every((list) => list.length === 0)) return untouched;
-  const runtime = await getManifoldRuntime().catch(() => null);
   const keptSolids: WorkplaneShape[] = [];
   const keptMeshes: MeshData[] = [];
   const keptCut: boolean[] = [];
   let holeCutsFailed = 0;
-  meshes.forEach((mesh, index) => {
-    const cutting = reaching[index];
-    if (cutting.length === 0) {
-      keptSolids.push(solids[index]);
-      keptMeshes.push(mesh);
-      keptCut.push(false);
-      return;
-    }
-    const created: ManifoldSolid[] = [];
-    let result: MeshData | null = null;
-    let emptied = false;
+  // Build each overlapping hole's Manifold solid once and reuse it across every solid it touches.
+  const cachedCutters = new Map<MeshData, ManifoldSolid | null>();
+  const sharedCutterCreated: ManifoldSolid[] = [];
+  const cutterManifold = (source: MeshData): ManifoldSolid | null => {
+    if (!runtime) return null;
+    if (cachedCutters.has(source)) return cachedCutters.get(source)!;
+    let built: ManifoldSolid | null = null;
     try {
-      if (!runtime) throw new Error("no manifold runtime");
-      const ofMesh = (source: MeshData) => normalizedMeshManifold(runtime, source, created);
-      const body = ofMesh(mesh);
-      const tools = cutting.map(ofMesh);
-      if (body && tools.every(Boolean)) {
-        const cutter = tools.length === 1 ? tools[0]! : runtime.Manifold.union(tools as ManifoldSolid[]);
-        created.push(cutter);
-        const rest = body.subtract(cutter);
-        created.push(rest);
-        if (rest.status() === "NoError") {
-          if (rest.numTri() > 0) result = manifoldMeshToMeshData(rest.getMesh(), mesh.name);
-          else emptied = true;
-        }
-      }
+      built = normalizedMeshManifold(runtime, source, sharedCutterCreated);
     } catch {
-      result = null;
-    } finally {
-      Array.from(new Set(created)).forEach(disposeManifold);
+      built = null;
     }
-    if (emptied) return;
-    if (!result) holeCutsFailed += 1;
-    keptSolids.push(solids[index]);
-    keptMeshes.push(result ?? mesh);
-    keptCut.push(Boolean(result));
-  });
+    cachedCutters.set(source, built);
+    return built;
+  };
+  try {
+    meshes.forEach((mesh, index) => {
+      const cutting = reaching[index];
+      if (cutting.length === 0) {
+        keptSolids.push(solids[index]);
+        keptMeshes.push(mesh);
+        keptCut.push(false);
+        return;
+      }
+      const created: ManifoldSolid[] = [];
+      let result: MeshData | null = null;
+      let emptied = false;
+      try {
+        if (!runtime) throw new Error("no manifold runtime");
+        const body = normalizedMeshManifold(runtime, mesh, created);
+        const tools = cutting.map(cutterManifold);
+        if (body && tools.every(Boolean)) {
+          const cutter = tools.length === 1 ? tools[0]! : runtime.Manifold.union(tools as ManifoldSolid[]);
+          if (tools.length > 1) created.push(cutter);
+          let rest = body.subtract(cutter);
+          created.push(rest);
+          if (rest.status() === "NoError") {
+            // Not for a body cut along its paint: folding thin triangles merged the rim of a painted patch into its
+            // neighbours and the patch went out in the body's own colour (paintExport.e2e).
+            if (!options.painted) rest = foldCutterPaddingSteps(rest, created);
+            if (rest.numTri() > 0) result = manifoldMeshToMeshData(rest.getMesh(), mesh.name);
+            else emptied = true;
+          }
+        }
+      } catch {
+        result = null;
+      } finally {
+        Array.from(new Set(created)).forEach(disposeManifold);
+      }
+      if (emptied) return;
+      if (!result) holeCutsFailed += 1;
+      keptSolids.push(solids[index]);
+      keptMeshes.push(result ?? mesh);
+      keptCut.push(Boolean(result));
+    });
+  } finally {
+    Array.from(new Set(sharedCutterCreated)).forEach(disposeManifold);
+  }
   return { solids: keptSolids, meshes: keptMeshes, cut: keptCut, holeCutsFailed };
 }
 
@@ -2349,7 +2497,18 @@ export const SECTION_SEEN_FROM_KEYS = {
  * (withBundlesOpened) and as the bundle note says. Transient, export only: it rides along to the geometry worker in
  * the shapes sent there and is never saved; the scene's own shapes never carry it.
  */
-export type ExportScopedShape = WorkplaneShape & { exportBundleScope?: string };
+export type ExportScopedShape = WorkplaneShape & { exportBundleScope?: string; exportPatternPair?: string };
+
+/**
+ * The id of the textured bundle whose body and pattern part (SurfaceTextureSettings.patternPart) this export part is, if
+ * it is one of them. The two are closed shells that lie on each other along the pattern's border, made for a colour
+ * change: joined into one, their meeting faces differ by a hair (the part's points that moved less than PART_STILL stay
+ * on the body), and the join leaves edges of four faces that a slicer cannot repair without taking the texture away
+ * (Discussion #2676). An STL keeps them as the two closed shells they are, which a slicer joins when it cuts the layers.
+ */
+export function exportPatternPairOf(shape: WorkplaneShape): string | undefined {
+  return (shape as ExportScopedShape).exportPatternPair;
+}
 
 /** The bundle an export part came from (expandBundles), if any. */
 export function exportBundleScopeOf(shape: WorkplaneShape): string | undefined {
@@ -2365,7 +2524,11 @@ export function expandBundles(source: readonly WorkplaneShape[], scope?: string)
     if (shape.groupOperation === "bundle" && shape.groupedShapes?.length && !keptWholeForItsDeform(shape)) {
       // The outermost bundle sets the scope; a bundle that is a hole as a whole has none, its holes cut as loose ones.
       const own = scope ?? (shape.hole ? undefined : shape.id);
-      return expandBundles(bundleExportParts(shape).map((part) => (shape.multicolor === false ? { ...part, color: shape.color, multicolor: false, gridfinityLabelColor: undefined, paint: undefined } : part)), own).filter((part) => !part.hidden);
+      const patternPair = shape.surfaceTexture ? shape.id : undefined;
+      return expandBundles(bundleExportParts(shape).map((part) => {
+        const part2: WorkplaneShape = shape.multicolor === false ? { ...part, color: shape.color, multicolor: false, gridfinityLabelColor: undefined, paint: undefined } : part;
+        return patternPair ? ({ ...part2, exportPatternPair: patternPair } as ExportScopedShape) : part2;
+      }), own).filter((part) => !part.hidden);
     }
     if (scope === undefined) return [shape];
     const scoped: ExportScopedShape = { ...shape, exportBundleScope: scope };
@@ -2475,7 +2638,7 @@ function stretchedPartMeshShape(part: WorkplaneShape, world: MeshData): Workplan
     const [x, y, z] = world.vertices[point];
     positions.push(x - centerX, y - bounds.minY, z - centerZ);
   }));
-  return {
+  return carryPreservedShapeMetadata(part, {
     id: part.id,
     name: part.name,
     kind: "mesh",
@@ -2492,7 +2655,7 @@ function stretchedPartMeshShape(part: WorkplaneShape, world: MeshData): Workplan
     ...(part.hole ? { hole: true } : {}),
     locked: part.locked,
     hidden: part.hidden,
-  };
+  });
 }
 
 export function visibleExportShapes(source: readonly WorkplaneShape[]) {
@@ -2502,7 +2665,7 @@ export function visibleExportShapes(source: readonly WorkplaneShape[]) {
   const shown = bodies.filter((shape) => !shape.hidden);
   const hidden = bodies.length - shown.length;
   const visible = expandBundles(shown);
-  const hiddenNote = hidden === 0 ? "" : hidden === 1 ? t("status.exportHiddenSkippedOne") : t("status.exportHiddenSkippedMany", { count: hidden });
+  const hiddenNote = hidden === 0 ? "" : tPlural(hidden, "status.exportHiddenSkippedOne", "status.exportHiddenSkippedMany");
   return { visible, hiddenNote, hiddenCount: hidden };
 }
 
@@ -2719,8 +2882,17 @@ function partColorMeshes(
  * has none, or before the kernel is there. A part in a tapered or twisted group stands where no one matrix puts it: its
  * paint colours the group's faces as they are, each by the part's painted face nearest to it.
  */
+function hasPaintedVisibleSolidChild(shape: WorkplaneShape): boolean {
+  for (const child of shape.groupedShapes ?? []) {
+    if (child.hidden || child.hole) continue;
+    if (child.paint?.length) return true;
+    if (child.groupedShapes?.length && hasPaintedVisibleSolidChild(child)) return true;
+  }
+  return false;
+}
+
 function paintCutGroupMesh(shape: WorkplaneShape): MeshData | null {
-  if (!showsOwnPartColors(shape)) return null;
+  if (!showsOwnPartColors(shape) || !hasPaintedVisibleSolidChild(shape)) return null;
   const runtime = loadedManifoldRuntime();
   if (!runtime) return null;
   const painted: PaintedPartPlacement[] = [];
@@ -3119,9 +3291,15 @@ async function manifoldBooleanMeshShape(selection: WorkplaneShape[], triangleLim
   }
   const cutterShapes = holes.map(paddedCutterShape);
   const residualValidationShapes = holes;
-  const sourceInteriorTriangles = cutterInteriorTriangleCount(sourceMesh, cutterShapes);
-  const sourceTouchedTriangles = cutterTouchedTriangleCount(sourceMesh, cutterShapes);
-  const sourceCutTriangles = Math.max(sourceInteriorTriangles, sourceTouchedTriangles);
+  let cachedSourceCutTriangles: number | null = null;
+  const sourceCutTriangles = () => {
+    if (cachedSourceCutTriangles === null) {
+      const sourceInteriorTriangles = cutterInteriorTriangleCount(sourceMesh, cutterShapes);
+      const sourceTouchedTriangles = cutterTouchedTriangleCount(sourceMesh, cutterShapes);
+      cachedSourceCutTriangles = Math.max(sourceInteriorTriangles, sourceTouchedTriangles);
+    }
+    return cachedSourceCutTriangles;
+  };
 
   const created: ManifoldSolid[] = [];
   let result: ManifoldSolid | null = null;
@@ -3129,7 +3307,7 @@ async function manifoldBooleanMeshShape(selection: WorkplaneShape[], triangleLim
   try {
     const runtime = await getManifoldRuntime();
     const solid = shapesToManifoldUnion(runtime, solids, created, true);
-    const cutterSolid = shapesToManifoldUnion(runtime, holes.map(paddedCutterShape), created, true);
+    const cutterSolid = shapesToManifoldUnion(runtime, cutterShapes, created, true);
     if (!solid || !cutterSolid) {
       return null;
     }
@@ -3155,14 +3333,15 @@ async function manifoldBooleanMeshShape(selection: WorkplaneShape[], triangleLim
         && !shapeBoxFrame(hole));
     if (canUseResidualInteriorValidation) {
       const remainingInteriorTriangles = positionsInteriorTriangleCount(positions, residualValidationShapes, true);
-      if (sourceCutTriangles > 0 && remainingInteriorTriangles > Math.max(12, Math.floor(sourceCutTriangles * 0.35))) {
+      const cutCount = sourceCutTriangles();
+      if (cutCount > 0 && remainingInteriorTriangles > Math.max(12, Math.floor(cutCount * 0.35))) {
         return null;
       }
     }
 
     const group = meshPositionsToGroupShape(selection, solids, positions, options.idPrefix ?? "grouped-manifold-cut", groupChildren);
     const usable = isUsableBooleanGroup(group, sourceMesh.faces.length);
-    const changedEnough = sourceCutTriangles > 0 || !looksLikeUnchangedBooleanResult(group, sourceMesh.faces.length, true);
+    const changedEnough = !looksLikeUnchangedBooleanResult(group, sourceMesh.faces.length, true) || sourceCutTriangles() > 0;
     if (!usable || !changedEnough) {
       return null;
     }
@@ -3643,7 +3822,7 @@ async function manifoldBundleCutShape(selected: WorkplaneShape[], triangleLimit:
         let cutter = shapesToManifoldUnion(runtime, holes.map(paddedCutterShape), created, true);
         if (!cutter) return null;
         if (own.length) {
-          const kept = shapesToManifoldUnion(runtime, own, created, true);
+          const kept = shapesToManifoldUnion(runtime, own.map(paddedCutterShape), created, true);
           if (!kept) return null;
           cutter = cutter.subtract(kept);
           created.push(cutter);
@@ -3685,17 +3864,18 @@ export type IntersectionPlan = {
 
 function intersectionPlanForSelection(groupable: WorkplaneShape[]): IntersectionPlan | null {
   const candidates = groupable.filter((shape) => !shape.locked);
-  if (candidates.some((shape) => shape.hole)) {
-    // Each shape counts as it looks, groups and tubes whole: opened, the bore of a tube or the holes of a bundle went
-    // into the holes' side and came out of the intersection as solid rods.
-    const shown = candidates.filter(shownInCut);
+  // Each shape counts as it looks, groups and tubes whole: opened, the bore of a tube or the holes of a bundle went
+  // into the holes' side and came out of the intersection as solid rods. Hidden parts stay in `children` so editing an
+  // intersection keeps them in `groupedShapes`, while only visible parts take part in the cut.
+  const shown = candidates.filter(shownInCut);
+  if (shown.some((shape) => shape.hole)) {
     const solids = shown.filter((shape) => !shape.hole);
     const holes = shown.filter((shape) => shape.hole);
-    return solids.length && holes.length ? { operands: [solids, holes], colorSource: solids, children: shown } : null;
+    return solids.length && holes.length ? { operands: [solids, holes], colorSource: solids, children: candidates } : null;
   }
   // Eine Gruppe zaehlt hier als ein Koerper, so wie sie aussieht - also mit
   // ihren Bohrungen, nicht als lose Teile.
-  return candidates.length >= 2 ? { operands: candidates.map((shape) => [shape]), colorSource: candidates, children: candidates } : null;
+  return shown.length >= 2 ? { operands: shown.map((shape) => [shape]), colorSource: shown, children: candidates } : null;
 }
 
 export function canIntersectShapes(groupable: WorkplaneShape[]) {
@@ -3732,7 +3912,7 @@ function withoutTouchingSheets(result: ManifoldSolid, created: ManifoldSolid[]):
 }
 
 async function manifoldIntersectionMeshShape(plan: IntersectionPlan, triangleLimit: number): Promise<IntersectionAttempt> {
-  const sourceTriangleCount = plan.children.reduce((total, shape) => total + meshForShape(shape).faces.length, 0);
+  const sourceTriangleCount = plan.operands.flat().reduce((total, shape) => total + meshForShape(shape).faces.length, 0);
   if (sourceTriangleCount > triangleLimit) {
     return { status: "unsupported" };
   }
@@ -3866,11 +4046,12 @@ export type HullBuildResult = {
   failureNotice: string;
 };
 
-/** Whether a selection can be hulled: two shapes or more, at least one of them a solid. */
+/** Whether a selection can be hulled: two visible unlocked shapes or more, at least one a solid (or all holes). */
 export function canHullShapes(shapes: WorkplaneShape[]) {
-  const solids = shapes.filter((shape) => !shape.hole && !isNonSolidShape(shape));
+  const shown = shapes.filter((shape) => !shape.locked && !shape.hidden && !isNonSolidShape(shape));
+  const solids = shown.filter((shape) => !shape.hole);
   // Holes only make a hole: two cylinder holes, a slot (#1055).
-  return shapes.length >= 2 && (solids.length >= 1 || shapes.every((shape) => shape.hole && !isNonSolidShape(shape)));
+  return shown.length >= 2 && (solids.length >= 1 || shown.every((shape) => shape.hole));
 }
 
 /**
@@ -3891,7 +4072,8 @@ export type HullBuildOptions = {
 };
 
 export async function buildHullShapeFromSelection(groupable: WorkplaneShape[], triangleLimit: number, options: HullBuildOptions = {}): Promise<HullBuildResult> {
-  const shapes = groupable.filter((shape) => !isNonSolidShape(shape));
+  const children = groupable.filter((shape) => !shape.locked && !isNonSolidShape(shape));
+  const shapes = children.filter(shownInCut);
   if (!canHullShapes(shapes)) return { group: null, failureNotice: t("status.hullNeedsShapes") };
   const holesOnly = shapes.every((shape) => shape.hole);
   const solids = holesOnly ? shapes : shapes.filter((shape) => !shape.hole);
@@ -3929,13 +4111,14 @@ export async function buildHullShapeFromSelection(groupable: WorkplaneShape[], t
       }
     }
     if (holes.length) {
-      const cutter = shapesToManifoldUnion(runtime, holes, created);
+      const cutter = shapesToManifoldUnion(runtime, holes.map(paddedCutterShape), created, true);
       if (!cutter) return { group: null, failureNotice: t("status.hullFailed") };
       result = result.subtract(cutter);
       created.push(result);
+      result = foldCutterPaddingSteps(result, created);
     }
     if (result.status() !== "NoError" || result.numTri() < 1) return { group: null, failureNotice: t("status.hullFailed") };
-    const group = meshPositionsToGroupShape(shapes, solids, manifoldMeshToPositions(result.getMesh()), "grouped-hull");
+    const group = meshPositionsToGroupShape(shapes, solids, manifoldMeshToPositions(result.getMesh()), "grouped-hull", children);
     return group
       ? { group: { ...group, name: "Hull", hole: holesOnly, ...(keepHoles ? { hullKeepHoles: true } : {}) }, failureNotice: "" }
       : { group: null, failureNotice: t("status.hullFailed") };
@@ -4550,6 +4733,13 @@ export function splitBoreTube(shape: WorkplaneShape): WorkplaneShape[] {
 const boreSolids = new WeakMap<WorkplaneShape, WorkplaneShape>();
 
 function splitBoreTubeParts(shape: WorkplaneShape): WorkplaneShape[] {
+  // A T-Clip seat that cuts its own hole (Discussion #2482): the seat stays the solid it is, and the same seat built as
+  // its hole, its slot and its cone (tClipSeatCut) cuts the part it is grouped with. Same box and turn, so it lines up.
+  if (shape.tubeBoreHole === true && !shape.hole && !shape.importedMesh && shape.kind === "skadis") {
+    if (shape.skadisPart !== "tClipSeat") return [shape];
+    const { tubeBoreHole: _flag, tClipSeatWall: wall, ...rest } = shape;
+    return [rest, { ...rest, id: derivedLocalId(shape.id, "bore"), hole: true, tClipSeatCut: normalizeTClipSeatWall(wall) }];
+  }
   // A filleted or chamfered tube stays the solid it is, its ends rounded; the bore of the tube it was cuts the rest (#1067).
   const tube = shape.tubeBoreHole === true && !shape.hole ? tubeBeforeEdgeTreatments(shape) : null;
   if (tube) return [{ ...shape, tubeBoreHole: undefined }, ...splitBoreTubeParts({ ...tube, tubeBoreHole: true }).slice(1)];
@@ -4805,13 +4995,35 @@ function showsSeveralColors(shapes: WorkplaneShape[]): boolean {
 
 function withMulticolorGroupsOpened(selection: WorkplaneShape[]): WorkplaneShape[] {
   return selection.flatMap((shape) => {
-    if (shape.hole || shape.groupOperation === "bundle" || !shape.groupedShapes?.length || !groupShowsPartColors(shape)) return [shape];
-    // Only a group that is still nothing but its parts: opened, a twist, a fillet, a texture, a wrap or a vase of the
-    // group was gone, and a hole among its parts reached into what it is grouped with now, as a filled-in inlay.
-    if (shapeHasShapeDeform(shape) || shape.edgeTreatments?.length || shape.cadBrep || shape.surfaceTexture || shape.cylinderWrap || shape.vase) return [shape];
+    if (shape.hole || (shape.groupOperation !== undefined && shape.groupOperation !== "group") || !shape.groupedShapes?.length || !groupShowsPartColors(shape)) return [shape];
+    if (shape.locked || shape.shapeLocked || shape.hidden || !groupOpensAsDrawn(shape)) return [shape];
+    // Only a group that is still nothing but its parts: opened, a twist, a fillet, a texture, a wrap, a vase, paint, a
+    // generator card or a body link of the group was gone, and a hole among its parts reached into what it is grouped with now.
+    if (
+      shapeHasShapeDeform(shape)
+      || shape.edgeTreatments?.length
+      || shape.cadBrep
+      || shape.surfaceTexture
+      || shape.cylinderWrap
+      || shape.vase
+      || shape.paint?.length
+      || shape.sbcBoard
+      || shape.qrCode
+      || shape.fan
+      || shape.foldingHandle
+      || shape.lidFor
+      || shape.insertFor
+      || shape.moldOf
+      || shape.supportRibFor
+      || shape.vasePartOf
+      || shape.surfaceFillOf
+      || shape.gridfinityKeyOf
+      || shape.gridfinityClipOf
+      || shape.gridfinityLabelOf
+    ) return [shape];
     if (shape.groupedShapes.some((part) => !part.hidden && (part.hole || part.tubeBoreHole === true))) return [shape];
     const parts = shape.groupedShapes.filter((part) => !part.hole && !part.hidden);
-    if (new Set(parts.map((part) => part.color)).size < 2) return [shape];
+    if (new Set(parts.map((part) => exportColorKey(part.color) ?? part.color)).size < 2) return [shape];
     return restoreGroupedChildren(shape);
   });
 }

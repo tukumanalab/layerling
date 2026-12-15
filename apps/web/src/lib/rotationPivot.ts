@@ -737,6 +737,30 @@ function shapePivotFrame(shape: WorkplaneShape) {
  * `keep: "top"` keeps the middle of the top face instead, as after a pull on the lower handle.
  */
 export function heightPatchKeepingBase(shape: WorkplaneShape, patch: Partial<WorkplaneShape>, keep: "base" | "top" = "base"): Partial<WorkplaneShape> {
+  // A patch that sets the position itself is left alone by both.
+  const kept = heightPatchKeepingItsFace(shape, patch, keep);
+  return "x" in patch || "z" in patch || "elevation" in patch ? kept : lyingClampPatchKeepingBottom(shape, kept);
+}
+
+/**
+ * A pipe clamp's settings (its stand-off plate, pipe, wall, screws) set its width and depth. Lying on its side, one of them
+ * stands up, so the clamp grew through the plate or floated over it; its lowest point stays instead (Discussion #2730,
+ * Antigravity round 1). A clamp on its own base, also on a sloped workplane, does not rise with them and stays as it is.
+ */
+function lyingClampPatchKeepingBottom(shape: WorkplaneShape, patch: Partial<WorkplaneShape>): Partial<WorkplaneShape> {
+  if (shape.kind !== "pipeClamp" || shape.importedMesh || shape.cadBrep || shape.groupedShapes?.length) return patch;
+  if (patch.width === undefined && patch.depth === undefined) return patch;
+  const turn = quaternionForShape(shape);
+  if (Math.abs(new THREE.Vector3(0, 1, 0).applyQuaternion(turn).y) > 1e-6) return patch;
+  const next = { ...shape, ...patch };
+  const acrossX = Math.abs(new THREE.Vector3(1, 0, 0).applyQuaternion(turn).y);
+  const acrossZ = Math.abs(new THREE.Vector3(0, 0, 1).applyQuaternion(turn).y);
+  const grown = (acrossX * (shapeWidth(next) - shapeWidth(shape)) + acrossZ * (shapeDepth(next) - shapeDepth(shape))) / 2;
+  if (Math.abs(grown) < 1e-9) return patch;
+  return { ...patch, elevation: (shape.elevation ?? 0) + (shape.height - next.height) / 2 + grown };
+}
+
+function heightPatchKeepingItsFace(shape: WorkplaneShape, patch: Partial<WorkplaneShape>, keep: "base" | "top"): Partial<WorkplaneShape> {
   const height = patch.height;
   if (typeof height !== "number" || !Number.isFinite(height) || height === shape.height) return patch;
   if ("x" in patch || "z" in patch || "elevation" in patch) return patch;
@@ -783,6 +807,16 @@ export function shapePivotWorld(shape: WorkplaneShape): PivotPoint | null {
   const { size, mirror, center, turn } = shapePivotFrame(shape);
   const point = new THREE.Vector3(...stored).multiply(size).multiply(mirror).applyQuaternion(turn).add(center);
   return { x: point.x, y: point.y, z: point.z };
+}
+
+/**
+ * Where a body turns about in the world: its own pivot, or else its centre, about which a body without one turns.
+ * The inspector shows this point, so the pivot can be typed in before one is set (Discussion #2699).
+ */
+export function shapePivotOrCentre(shape: WorkplaneShape): PivotPoint {
+  const own = shapePivotWorld(shape);
+  if (own) return own;
+  return { x: shape.x, y: (shape.elevation ?? 0) + shape.height / 2, z: shape.z };
 }
 
 /** The value to store on a body for a pivot at a point in the world. */

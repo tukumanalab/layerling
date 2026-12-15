@@ -231,24 +231,26 @@ function guidePageOf(path) {
 async function storedPage(path) {
   const page = guidePageOf(path);
   if (page) return caches.match(guideKey(page), { cacheName: GUIDE_CACHE });
-  return caches.match(PRECACHED.has(path) ? path : "/", { cacheName: CACHE });
+  const html = (path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path) + ".html";
+  const target = PRECACHED.has(path) ? path : PRECACHED.has(html) ? html : "/";
+  return caches.match(target, { cacheName: CACHE });
 }
 
 async function fromNetworkOrStoredPage(request) {
   const url = new URL(request.url);
+  const fresh = fetch(request).catch(() => null);
   let timer;
   const timeout = new Promise((resolve) => {
     timer = setTimeout(() => resolve(null), NAVIGATION_TIMEOUT_MS);
   });
-  let response = null;
   try {
-    response = await Promise.race([fetch(request).catch(() => null), timeout]);
+    const response = await Promise.race([fresh, timeout]);
     if (response && response.status < 500) return response;
   } finally {
     clearTimeout(timer);
   }
   const stored = await storedPage(url.pathname);
-  return stored || response || fetch(request);
+  return stored || (await fresh) || fetch(request);
 }
 
 // Files whose name changes with their content never go stale.
@@ -263,16 +265,26 @@ async function storedFirst(request, path) {
 }
 
 // Everything else keeps its name across versions; while online it comes fresh
-// from the server, offline from the stored copy.
+// from the server, offline or after NAVIGATION_TIMEOUT_MS from the stored copy.
+// manifold.js and manifold.wasm belong together: they always wait for the
+// server while online, so a slow one is never paired with a stored one of
+// another version. A request that timed out is not sent a second time.
 async function networkFirst(request, path) {
+  const fresh = fetch(request).catch(() => null);
+  let timer;
+  const timeout = path.startsWith("/manifold.")
+    ? fresh
+    : new Promise((resolve) => {
+        timer = setTimeout(() => resolve(null), NAVIGATION_TIMEOUT_MS);
+      });
   try {
-    const response = await fetch(request);
-    if (response.ok) return response;
-  } catch {
-    // offline - fall through to the stored copy
+    const response = await Promise.race([fresh, timeout]);
+    if (response && response.ok) return response;
+  } finally {
+    clearTimeout(timer);
   }
   const stored = GUIDE_FILES.has(path) ? await caches.match(guideKey(path), { cacheName: GUIDE_CACHE }) : await caches.match(path, { cacheName: CACHE });
-  return stored || fetch(request);
+  return stored || (await fresh) || fetch(request);
 }
 
 // The Japanese typeface: stored by the first fetch, and from then on served from here. The files

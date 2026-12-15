@@ -69,7 +69,7 @@ At the left edge is a narrow bar. Every button, from the top, at a glance; the b
 | {{icon:ToolbarNoteIcon}} | {{ui:editor.tool.note}} | Places a note on the design | [[N]] |
 | {{icon:eye}} | {{ui:visibility.notes}} | Shows or hides the notes and reference points | [[Shift]]+[[N]] |
 
-Some buttons show only where they can be used: the two for fingers on a touch screen, the second view on a computer, and the eye and the arrow of the workplane while it lies on a face. With {{ui:workspace.measureBar}} on, the tape measure, the framing square, the protractor and the section view stand in a bar of their own instead.
+Some buttons show only where they can be used: the two for fingers on a touch screen, the second view on a computer, and the eye and the arrow of the workplane while it lies on a face. With {{ui:workspace.measureBar}} on, the tape measure, the framing square and the protractor stand in a bar of their own instead (the section view moves there too only when the view bar is hidden).
 
 In more detail:
 
@@ -94,7 +94,7 @@ You can also keep four views of your own in each design. [[Shift]]+[[7]], [[Shif
 
 ### Detail level
 
-{{ui:detail.title}} in the view bar opens a slider for how much is drawn around your model, from {{ui:detail.level5}} to {{ui:detail.level1}}. {{ui:detail.level4}} leaves out the notes and the plate labels, {{ui:detail.level3}} also the reference points and the distances while moving and to the origin, {{ui:detail.level2}} also the dimensions at the selection, the snap guide lines and the axis arrows, and {{ui:detail.level1}} also the grid.
+{{ui:detail.title}} in the view bar opens a slider for how much is drawn around your model, from {{ui:detail.level5}} to {{ui:detail.level1}}. {{ui:detail.level4}} leaves out the notes and the plate labels, {{ui:detail.level3}} also the reference points, the distances while moving and to the origin, and the height above the plate, {{ui:detail.level2}} also the dimensions at the selection, the snap guide lines and the axis arrows, and {{ui:detail.level1}} also the grid. {{ui:detail.distances}} covers the distances while moving, to the origin and the height above the plate, while {{ui:detail.dimensions}} covers the size boxes of the selection (width, depth, height) and the angles.
 
 Below the slider every one of these has its own switch; change one, and the level is called {{ui:detail.own}}. {{ui:detail.handles}}, the squares and arrows at the selection, stay at every level until you switch them off here. What you switch off in the settings stays off at every level. Holding [[V]] shows everything for a moment, also what [[Q]] and [[Shift+Q]] have hidden. A field you click meanwhile stays open after you let go. Only the view changes: snapping and measuring work on, a measurement of the tape measure always stays, and neither the design nor an export changes. The sketch has its own slider, for notes, the edges of other parts, dimensions and grid, and this browser remembers both.
 
@@ -105,6 +105,8 @@ Below the slider every one of these has its own switch; change one, and the leve
 ## Looking inside: the section view
 
 {{ui:camera.sectionView}}, the cut tool below the workplane buttons, cuts the view open along a plane so you can check walls, cavities and parts that fit into each other. Nothing is cut for real: the design, its files and every export stay whole. Where the plane goes through a solid, the cut is filled with the colour of the body a little darker, and a hole inside it stays empty, so you can tell solid from hollow; the filled face appears a moment after the plane stops moving. Under {{ui:camera.sectionCutFace}} you choose how the cut looks: {{ui:camera.sectionCutFaceHatch}}, the start, hatches it like a drawing, and a body that lies inside another is hatched the other way, so the two stand apart; {{ui:camera.sectionCutFaceFill}} fills it plain; {{ui:camera.sectionCutFaceOpen}} leaves it open, and you look into the skin of the body. The choice holds for every design.
+
+![The Section view tool window beside a body cut open along the X axis: the cut shows the hole inside.](shot:section-view)
 
 - Choose the axis the plane stands across: X (width), Y (depth) or Z (height), as in the position fields. The plane starts in the middle of your design.
 - {{ui:camera.sectionOrientation}} sets what these axes follow. {{ui:camera.sectionOrientationWorld}} takes the design's axes. {{ui:camera.sectionOrientationWorkplane}} takes the workplane's: Z then cuts parallel to it, X and Y square to it, and the position counts from its origin. With the workplane on a sloped face you cut parallel to that face, and the cut moves along when you move the workplane. {{ui:camera.sectionOrientationView}} turns the plane to face the screen: it takes away what lies in front, and the slider pushes it deeper into the design along your line of sight, for example to reach a buried part and click it. When you turn the view, the cut turns with it; zooming and moving the view leave it where it is. Switch off {{ui:camera.sectionFollowView}} to hold the cut still and look at the cut face from the side.
@@ -147,17 +149,17 @@ When a design holds more than one plate can print, a box with its lid and insert
 
 - Every plate is as large as the workplane, and the plates lie side by side to the right of the first one, 20 mm apart. A body belongs to the plate the middle of its footprint stands on, so dragging it across puts it on the other plate. A design holds up to 12 plates.
 - A click on a plate in the bar looks at it, and new shapes, imported files and pasted parts then land on it. {{ui:plates.showAll}} looks at all of them. A double click on a plate, or {{ui:plates.rename}}, gives it a name such as "Lid", which is written on the plate.
-- {{ui:plates.selectBodies}}, the button beside the plates' arrows, selects every visible body on the active plate. That is how a whole plate goes into another design: select it, press [[Ctrl]]+[[C]] to copy it or [[Ctrl]]+[[X]] to take it out, open the other design, click the plate it should go on and press [[Ctrl]]+[[V]]. The parts land on that plate laid out as they were. [[Delete]] empties the plate instead.
+- {{ui:plates.selectBodies}}, the button after {{ui:plates.remove}}, selects every visible body on the active plate. That is how a whole plate goes into another design: select it, press [[Ctrl]]+[[C]] to copy it or [[Ctrl]]+[[X]] to take it out, open the other design, click the plate it should go on and press [[Ctrl]]+[[V]]. The parts land on that plate laid out as they were. [[Delete]] empties the plate instead.
 - A new sketch on the plate starts on the active plate too: the sketch area shows that plate with the bodies on it, and the finished body stands there.
 - {{ui:plates.moveLeft}} and {{ui:plates.moveRight}} change the order, the bodies moving with their plate. {{ui:plates.remove}} takes the active plate away; its bodies go onto the first plate at the same spot.
 - {{ui:plates.arrange}} lays the selected bodies, or all of them, out row by row on the plates, the largest first, 5 mm apart, and adds plates while they are needed. A body larger than a plate stays where it is.
   A selection starts on the plate it stands on, or on the active plate when it spans several, and goes on onto the following plates, never back onto earlier ones; what finds no room there stays where it is.
-- {{ui:plates.perRow}}, the list beside it, sets how many plates stand in a row: eight plates can stand as two rows of four. The next row lies in front, and the bodies move with their plates. Undo takes back the bodies' move only, not the rows, so change the rows back in the list instead.
+- {{ui:plates.perRow}}, the list beside it, sets how many plates stand in a row: eight plates can stand as two rows of four. The next row lies in front, and the bodies move with their plates; Undo restores the rows and the bodies together.
 - {{ui:plates.export}} writes the active plate as a 3MF in one click, under the plate's name and whatever is selected. [[Shift]] and a click opens the export window with that plate chosen, for another format.
 - With a printer chosen, every body is checked against its own plate, and the build height counts from the lowest body on that plate. A plate with a body that does not fit shows its number in red.
 - In the properties, X counts from the middle of the body's own plate.
 
-The export window then offers {{ui:export.plates}}: all plates in one file, side by side as in the design; one file per plate, packed in a ZIP (STL, 3MF and OBJ); or a single plate, set where the first plate is. A slicer opens every file as one plate, so to print the plates one after another, take the files per plate. In OrcaSlicer, Arrange on a 3MF of all plates puts bodies too large to share a plate one to a plate. Moving bodies between plates and arranging them can be undone; adding, naming, ordering and removing plates is kept with the design but not undone.
+The export window then offers {{ui:export.plates}}: all plates in one file, side by side as in the design; one file per plate, packed in a ZIP (STL, 3MF and OBJ); or a single plate, set where the first plate is. A slicer opens every file as one plate, so to print the plates one after another, take the files per plate. In OrcaSlicer, Arrange on a 3MF of all plates puts bodies too large to share a plate one to a plate. Moving bodies between plates, arranging them, ordering plates and removing a plate can be undone; adding an empty plate and naming a plate are kept with the design without an undo step.
 
 ## Grid and snapping
 
@@ -178,7 +180,9 @@ The cogwheel in the title row ({{ui:editor.workspaceSettings}}) opens the settin
 
 ### Appearance: theme and view cube
 
-{{ui:workspace.theme}} sets the colour scheme of the whole program: {{ui:workspace.themeSystem}} follows your computer, the others are {{ui:workspace.themeLight}}, {{ui:workspace.themeDark}} and {{ui:workspace.themeGraphite}}. You can also change it at the top right of the editor.
+{{ui:workspace.theme}} sets the colour scheme of the whole program: {{ui:workspace.themeSystem}} follows your computer, the others are {{ui:workspace.themeLight}}, {{ui:workspace.themeSilver}}, {{ui:workspace.themeDark}} and {{ui:workspace.themeGraphite}}. You can also change it at the top right of the editor.
+
+![The editor in the Silver colour scheme: neutral grey surfaces and a light work area.](shot:editor-silver)
 
 {{ui:workspace.shapeColors}} puts the colour a new shape starts with on the pictures of the shape library (the colour of its kind, or the one you saved with {{ui:inspector.saveDefaults}}). Switch it off if you prefer grey pictures; your browser remembers the choice.
 
@@ -189,6 +193,8 @@ The cogwheel in the title row ({{ui:editor.workspaceSettings}}) opens the settin
 {{ui:workspace.toolbarSize}} makes the buttons of the ribbon on top, its shape menu, the view bar on the left and the properties panel on the right smaller or larger: {{ui:workspace.toolbarSizeSmall}}, {{ui:workspace.toolbarSizeMedium}} (as it always was) or {{ui:workspace.toolbarSizeLarge}}. Small leaves more room for the workplane on a laptop; large is easier to hit on a big screen or with a finger. With large buttons the groups of the ribbon go onto a second row when the window is too narrow for them. The size sits in the {{ui:workspace.ribbon}} tab of the settings, is kept in this browser and holds for every design.
 
 {{ui:workspace.ribbonButtons}} takes the groups and buttons you never use out of the ribbon. Click a group to open its list: {{ui:workspace.ribbonGroupShown}} takes the whole group out, the tick next to a button just that button. {{ui:workspace.ribbonShowAll}} brings everything back. A group with no button left disappears and the others move up, so more of the ribbon fits in one row.
+
+![The Ribbon page of the workspace settings with the list of groups and buttons that can be taken out of the ribbon.](shot:settings-ribbon)
 
 What you take out only leaves the ribbon: the command search ([[Ctrl]]+[[K]]) still finds it, and its key still runs it. The arrows next to a group move it up or down the list, and so along the ribbon; {{ui:workspace.ribbonResetOrder}} brings back the order it came with. The arrows beside a button move it the same way inside its group. Help always stays. The Shapes group moves and can be taken out like any other; its panel still opens from the command search. The choice is kept in this browser and goes into the file of {{ui:workspace.exportSettings}}. It applies to the 3D editor; the sketch has a bar of its own. There {{ui:editor.group.clipboard}} and {{ui:editor.group.history}} stand at the front, as long as they stand before {{ui:editor.group.shapes}} in the 3D ribbon; moved behind {{ui:editor.group.shapes}}, they stay behind {{ui:sketch.group.select}}.
 
@@ -210,7 +216,7 @@ The sketch view has its own colours: {{ui:workspace.sketchBackground}} for the w
 
 ![The settings under Appearance: background and workplane colours for the light theme, and the switch for edge lines on all bodies.](shot:settings-appearance)
 
-![The editor in the dark colour scheme. You set the colour scheme at the top right: System, Light, Dark or Graphite.](shot:editor-dark)
+![The editor in the dark colour scheme. You set the colour scheme at the top right: System, Light, Silver, Dark or Graphite.](shot:editor-dark)
 
 ### Appearance: axis arrows and edge lines
 
@@ -230,7 +236,7 @@ The sketch view has its own colours: {{ui:workspace.sketchBackground}} for the w
 
 ### Appearance: measures on the workplane
 
-{{ui:workspace.showMoveDimensions}} shows by how much you move while dragging or with the arrow keys, {{ui:workspace.showOriginDimensions}} the distances of the selection to the origin of the plate, also with several bodies selected. With {{ui:workspace.dimensionsAlwaysVisible}} these measures stay visible permanently, and not only while you drag. While a turned body is selected, its angles show below it on the workplane; {{ui:workspace.showRotationAngles}} switches that off. More in [Measuring and notes](chapter:measuring-and-notes).
+{{ui:workspace.showMoveDimensions}} shows by how much you move while dragging or with the arrow keys, {{ui:workspace.showOriginDimensions}} the distances of the selection to the origin of the plate, also with several bodies selected. With {{ui:workspace.dimensionsAlwaysVisible}} these measures — and the height above the plate when a body does not sit on it — stay visible permanently, and not only while you drag. While a turned body is selected, its angles show below it on the workplane; {{ui:workspace.showRotationAngles}} switches that off. More in [Measuring and notes](chapter:measuring-and-notes).
 
 ### Controls: selecting and moving
 

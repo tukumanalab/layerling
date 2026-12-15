@@ -16,7 +16,6 @@ Myszą:
 | trzymasz [[Ctrl]] / [[Cmd]] i przeciągasz lewym przyciskiem | też przesuwasz widok (na touchpadzie MacBooka: przytrzymaj [[Cmd]], dociśnij i przeciągnij). Na Macu przytrzymanie zamiast tego Control obraca widok, bo Control-klik to na Macu prawy klik |
 | klikasz dwukrotnie pustą płaszczyznę roboczą albo obok płyty | przesuwasz widok tak, żeby to miejsce znalazło się na środku, a widok obraca się potem wokół niego |
 | klikasz prawym przyciskiem, potem {{ui:contextMenu.centreView}} | przesuwa widok tak, że miejsce pod wskaźnikiem, na bryle albo na płaszczyźnie roboczej, trafia na środek; widok obraca się potem wokół niego |
-| klikasz dwukrotnie puste miejsce płaszczyzny roboczej albo obok płyty | przesuwasz widok tak, że to miejsce jest na środku; potem widok obraca się wokół niego |
 
 Szybkość przybliżania kółkiem ustawia {{ui:workspace.zoomSpeed}} w ustawieniach, w sekcji {{ui:workspace.controls}}: suwak od 1 do 14, na początek 5. Ustawia on tylko kółko i touchpad: przyciski oraz klawisze [[+]] i [[−]] zawsze przybliżają tymi samymi małymi krokami. Jeden ząbek kółka myszy przybliża tak samo w każdej przeglądarce, a touchpad przybliża zależnie od tego, jak daleko przesuniesz palce. Tuż pod nim {{ui:workspace.panSpeed}} ustawia, jak szybko widok podąża za myszą przy przesuwaniu: suwak od 1 do 9; przy 5, od czego zaczyna, chwycony punkt zostaje pod kursorem.
 
@@ -70,7 +69,7 @@ Przy lewej krawędzi jest wąski pasek. Wszystkie jego przyciski od góry na jed
 | {{icon:ToolbarNoteIcon}} | {{ui:editor.tool.note}} | Umieszcza notatkę w projekcie | [[N]] |
 | {{icon:eye}} | {{ui:visibility.notes}} | Pokazuje lub ukrywa notatki i punkty odniesienia | [[Shift]]+[[N]] |
 
-Niektóre przyciski są tylko tam, gdzie działają: dwa dla palców na ekranie dotykowym, drugi widok na komputerze, a oko i strzałka płaszczyzny roboczej, gdy leży ona na ścianie. Gdy {{ui:workspace.measureBar}} jest włączone, miarka, kątownik, kątomierz i przekrój stoją we własnym pasku.
+Niektóre przyciski są tylko tam, gdzie działają: dwa dla palców na ekranie dotykowym, drugi widok na komputerze, a oko i strzałka płaszczyzny roboczej, gdy leży ona na ścianie. Gdy {{ui:workspace.measureBar}} jest włączone, miarka, kątownik i kątomierz stoją we własnym pasku (przekrój przenosi się tam również tylko wtedy, gdy pasek widoku jest ukryty).
 
 Dokładniej:
 
@@ -95,7 +94,7 @@ W każdym projekcie możesz też zachować cztery własne widoki. [[Shift]]+[[7]
 
 ### Poziom szczegółów
 
-{{ui:detail.title}} na pasku widoku otwiera suwak określający, ile jest rysowane wokół modelu, od {{ui:detail.level5}} do {{ui:detail.level1}}. {{ui:detail.level4}} pomija notatki i etykiety płyty, {{ui:detail.level3}} także punkty odniesienia oraz odległości przy przesuwaniu i od początku układu, {{ui:detail.level2}} także wymiary zaznaczenia, linie przyciągania i strzałki osi, a {{ui:detail.level1}} także siatkę.
+{{ui:detail.title}} na pasku widoku otwiera suwak określający, ile jest rysowane wokół modelu, od {{ui:detail.level5}} do {{ui:detail.level1}}. {{ui:detail.level4}} pomija notatki i etykiety płyty, {{ui:detail.level3}} także punkty odniesienia, odległości przy przesuwaniu i od początku układu oraz wysokość nad płytą, {{ui:detail.level2}} także wymiary zaznaczenia, linie przyciągania i strzałki osi, a {{ui:detail.level1}} także siatkę. {{ui:detail.distances}} obejmuje odległości przy przesuwaniu, od początku układu i wysokość nad płytą, natomiast {{ui:detail.dimensions}} obejmuje pola wymiarów zaznaczenia (szerokość, głębokość, wysokość) oraz kąty.
 
 Pod suwakiem każdy z tych elementów ma własny przełącznik; po zmianie któregoś poziom nazywa się {{ui:detail.own}}. {{ui:detail.handles}}, czyli kwadraty i strzałki przy zaznaczeniu, zostają na każdym poziomie, dopóki ich tu nie wyłączysz. To, co wyłączysz w ustawieniach, pozostaje wyłączone na każdym poziomie. Przytrzymanie [[V]] na chwilę pokazuje wszystko, także to, co ukryły [[Q]] i [[Shift+Q]]. Pole kliknięte w tym czasie pozostaje otwarte po puszczeniu klawisza. Zmienia się tylko widok: przyciąganie i pomiary działają dalej, pomiary miarki są zawsze widoczne, a projekt i eksport się nie zmieniają. Szkic ma własny suwak dla notatek, krawędzi innych części, wymiarów i siatki, a ta przeglądarka pamięta oba.
 
@@ -106,6 +105,8 @@ Pod suwakiem każdy z tych elementów ma własny przełącznik; po zmianie któr
 ## Zajrzyj do środka: widok przekroju
 
 {{ui:camera.sectionView}}, narzędzie cięcia pod przyciskami płaszczyzny roboczej, rozcina widok wzdłuż płaszczyzny, żeby sprawdzić ścianki, wnęki i części, które w siebie wchodzą. Nic nie jest naprawdę cięte: projekt, jego pliki i każdy eksport zostają całe. Tam, gdzie płaszczyzna przechodzi przez bryłę, przekrój jest wypełniony nieco ciemniejszym kolorem bryły, a otwór w niej zostaje pusty, dzięki czemu widać, co jest pełne, a co puste; wypełniona powierzchnia pojawia się chwilę po zatrzymaniu płaszczyzny. W sekcji {{ui:camera.sectionCutFace}} wybierasz wygląd przekroju: {{ui:camera.sectionCutFaceHatch}}, ustawienie domyślne, kreskuje go jak rysunek, a bryła leżąca wewnątrz innej jest kreskowana w drugą stronę, więc obie się od siebie odróżniają; {{ui:camera.sectionCutFaceFill}} wypełnia go jednym kolorem; {{ui:camera.sectionCutFaceOpen}} zostawia go otwartym i widzisz wnętrze powłoki bryły. Wybór obowiązuje dla każdego projektu.
+
+![Okno narzędzia Widok przekroju obok bryły przeciętej wzdłuż osi X: przekrój pokazuje otwór w środku.](shot:section-view)
 
 - Wybierz oś, w poprzek której stoi płaszczyzna: X (szerokość), Y (głębokość) albo Z (wysokość), tak jak w polach pozycji. Płaszczyzna zaczyna na środku projektu.
 - {{ui:camera.sectionOrientation}} określa, czym kierują się te osie. {{ui:camera.sectionOrientationWorld}} bierze osie projektu. {{ui:camera.sectionOrientationWorkplane}} bierze osie płaszczyzny roboczej: Z tnie wtedy równolegle do niej, X i Y prostopadle, a pozycja liczy się od jej początku. Gdy płaszczyzna robocza leży na pochyłej ścianie, tniesz tak równolegle do tej ściany, a przekrój przesuwa się, gdy przestawisz płaszczyznę roboczą. {{ui:camera.sectionOrientationView}} ustawia płaszczyznę przodem do ekranu: usuwa to, co leży przed nią, a suwakiem przesuwasz ją w kierunku patrzenia głębiej w projekt, na przykład aby dotrzeć do zasłoniętej części i ją kliknąć. Gdy obrócisz widok, przekrój obraca się razem z nim; powiększanie i przesuwanie widoku zostawiają go na miejscu. Wyłącz {{ui:camera.sectionFollowView}}, aby zatrzymać przekrój i obejrzeć powierzchnię przekroju z boku.
@@ -148,17 +149,17 @@ Gdy projekt zawiera więcej, niż zmieści jeden stół, na przykład pudełko z
 
 - Każdy stół jest tak duży jak płaszczyzna robocza, a stoły leżą obok siebie na prawo od pierwszego, 20 mm od siebie. Bryła należy do stołu, na którym stoi środek jej podstawy, więc po przeciągnięciu na drugą stronę trafia na inny stół. Projekt ma do 12 stołów.
 - Kliknięcie stołu na pasku pokazuje go, a nowe kształty, importowane pliki i wklejone części trafiają potem na niego. {{ui:plates.showAll}} pokazuje wszystkie. Dwukrotne kliknięcie stołu lub {{ui:plates.rename}} nadaje mu nazwę, np. „Pokrywka”, która jest napisana na stole.
-- {{ui:plates.selectBodies}}, przycisk obok strzałek płyt, zaznacza wszystkie widoczne bryły na aktywnej płycie. Tak cała płyta trafia do innego projektu: zaznacz ją, naciśnij [[Ctrl]]+[[C]], aby skopiować, lub [[Ctrl]]+[[X]], aby wyjąć, otwórz drugi projekt, kliknij płytę, na którą ma trafić, i naciśnij [[Ctrl]]+[[V]]. Części lądują na tej płycie ułożone jak wcześniej. [[Delete]] zamiast tego opróżnia płytę.
+- {{ui:plates.selectBodies}}, przycisk za {{ui:plates.remove}}, zaznacza wszystkie widoczne bryły na aktywnej płycie. Tak cała płyta trafia do innego projektu: zaznacz ją, naciśnij [[Ctrl]]+[[C]], aby skopiować, lub [[Ctrl]]+[[X]], aby wyjąć, otwórz drugi projekt, kliknij płytę, na którą ma trafić, i naciśnij [[Ctrl]]+[[V]]. Części lądują na tej płycie ułożone jak wcześniej. [[Delete]] zamiast tego opróżnia płytę.
 - Nowy szkic na stole też zaczyna się na aktywnym stole: obszar szkicu pokazuje ten stół z jego bryłami, a gotowa bryła stoi właśnie tam.
 - {{ui:plates.moveLeft}} i {{ui:plates.moveRight}} zmieniają kolejność, a bryły przesuwają się ze swoim stołem. {{ui:plates.remove}} usuwa aktywny stół; jego bryły trafiają na pierwszy stół w to samo miejsce.
 - {{ui:plates.arrange}} układa zaznaczone bryły, albo wszystkie, rząd po rzędzie na stołach, największe najpierw, 5 mm od siebie, i dodaje stoły, dopóki są potrzebne. Bryła większa niż stół zostaje na miejscu.
   Zaznaczenie zaczyna na stole, na którym stoi, albo na aktywnym stole, gdy leży na kilku, i idzie dalej na kolejne stoły, nigdy z powrotem na wcześniejsze; co nie znajdzie tam miejsca, zostaje na miejscu.
-- {{ui:plates.perRow}}, lista obok, ustala, ile stołów stoi w rzędzie: osiem stołów może stać w dwóch rzędach po cztery. Następny rząd leży przed nim, a bryły przesuwają się ze swoim stołem. Cofnij przywraca tylko przesunięcie brył, nie rzędy; rzędy zmień z powrotem na liście.
+- {{ui:plates.perRow}}, lista obok, ustala, ile stołów stoi w rzędzie: osiem stołów może stać w dwóch rzędach po cztery. Następny rząd leży przed nim, a bryły przesuwają się ze swoim stołem; Cofnij przywraca rzędy i bryły razem.
 - {{ui:plates.export}} zapisuje aktywny stół jednym kliknięciem jako 3MF, pod nazwą stołu i niezależnie od zaznaczenia. [[Shift]] i kliknięcie otwiera okno eksportu z wybranym stołem, dla innego formatu.
 - Przy wybranej drukarce każda bryła jest sprawdzana względem własnego stołu, a wysokość druku liczy się od najniższej bryły na tym stole. Stół z bryłą, która się nie mieści, pokazuje swoją liczbę na czerwono.
 - We właściwościach X liczy się od środka własnego stołu bryły.
 
-Okno eksportu oferuje wtedy {{ui:export.plates}}: wszystkie stoły w jednym pliku, obok siebie jak w projekcie; jeden plik na stół, spakowane w ZIP (STL, 3MF i OBJ); albo pojedynczy stół, ustawiony w miejscu pierwszego. Slicer otwiera każdy plik jako jeden stół, więc aby drukować stoły po kolei, użyj plików na stół. W OrcaSlicerze polecenie „Ustaw” w pliku 3MF wszystkich stołów kładzie bryły, które nie mieszczą się razem na jednym stole, po jednej na stół. Przenoszenie brył między stołami i ich rozkładanie można cofnąć; dodawanie, nazywanie, porządkowanie i usuwanie stołów zapisuje się z projektem, ale się nie cofa.
+Okno eksportu oferuje wtedy {{ui:export.plates}}: wszystkie stoły w jednym pliku, obok siebie jak w projekcie; jeden plik na stół, spakowane w ZIP (STL, 3MF i OBJ); albo pojedynczy stół, ustawiony w miejscu pierwszego. Slicer otwiera każdy plik jako jeden stół, więc aby drukować stoły po kolei, użyj plików na stół. W OrcaSlicerze polecenie „Ustaw” w pliku 3MF wszystkich stołów kładzie bryły, które nie mieszczą się razem na jednym stole, po jednej na stół. Przenoszenie brył między stołami, ich rozkładanie, porządkowanie stołów i usuwanie stołu można cofnąć; dodawanie pustego stołu i nazywanie stołu zapisują się z projektem bez kroku cofania.
 
 ## Siatka i przyciąganie
 
@@ -179,7 +180,9 @@ Koło zębate w wierszu tytułu ({{ui:editor.workspaceSettings}}) otwiera ustawi
 
 ### Wygląd: motyw i kostka widoku
 
-{{ui:workspace.theme}} ustawia kolory całego programu: {{ui:workspace.themeSystem}} podąża za komputerem, pozostałe to {{ui:workspace.themeLight}}, {{ui:workspace.themeDark}} i {{ui:workspace.themeGraphite}}. Możesz go też zmienić w prawym górnym rogu edytora.
+{{ui:workspace.theme}} ustawia kolory całego programu: {{ui:workspace.themeSystem}} podąża za komputerem, pozostałe to {{ui:workspace.themeLight}}, {{ui:workspace.themeSilver}}, {{ui:workspace.themeDark}} i {{ui:workspace.themeGraphite}}. Możesz go też zmienić w prawym górnym rogu edytora.
+
+![Edytor w schemacie kolorów Srebrny: neutralne szare powierzchnie i jasny obszar roboczy.](shot:editor-silver)
 
 {{ui:workspace.shapeColors}} pokazuje na obrazkach biblioteki kształtów kolor, z jakim startuje nowy kształt (kolor jego rodzaju albo ten, który zapisałeś przyciskiem {{ui:inspector.saveDefaults}}). Wyłącz to, jeśli wolisz szare obrazki. Przeglądarka zapamiętuje ten wybór.
 
@@ -190,6 +193,8 @@ Koło zębate w wierszu tytułu ({{ui:editor.workspaceSettings}}) otwiera ustawi
 {{ui:workspace.toolbarSize}} zmniejsza lub powiększa przyciski wstążki na górze, jej menu kształtów, pasek widoku po lewej i panel właściwości po prawej: {{ui:workspace.toolbarSizeSmall}}, {{ui:workspace.toolbarSizeMedium}} (jak zawsze) albo {{ui:workspace.toolbarSizeLarge}}. Mały zostawia na laptopie więcej miejsca na płaszczyznę roboczą, duży łatwiej trafić na dużym ekranie albo palcem. Przy dużych przyciskach grupy wstążki przechodzą do drugiego rzędu, gdy okno jest dla nich za wąskie. Rozmiar jest na karcie {{ui:workspace.ribbon}} w ustawieniach; zapamiętuje go ta przeglądarka i obowiązuje on w każdym projekcie.
 
 {{ui:workspace.ribbonButtons}} usuwa ze wstążki grupy i przyciski, których nigdy nie używasz. Kliknij grupę, aby otworzyć jej listę: {{ui:workspace.ribbonGroupShown}} usuwa całą grupę, znacznik przy przycisku tylko ten przycisk. {{ui:workspace.ribbonShowAll}} przywraca wszystko. Grupa bez przycisków znika, a pozostałe się przesuwają, więc w jednym rzędzie mieści się więcej wstążki.
+
+![Strona Wstążka w ustawieniach obszaru roboczego z listą grup i przycisków, które można usunąć ze wstążki.](shot:settings-ribbon)
 
 To, co usuniesz, znika tylko ze wstążki: wyszukiwanie poleceń ([[Ctrl]]+[[K]]) nadal to znajduje, a klawisz nadal to uruchamia. Strzałki przy grupie przesuwają ją na liście w górę lub w dół, a tym samym wzdłuż wstążki; {{ui:workspace.ribbonResetOrder}} przywraca kolejność fabryczną. Strzałki przy przycisku przesuwają go tak samo w jego grupie. Pomoc zostaje zawsze. Grupę Kształty można przesuwać i usuwać jak każdą inną; jej panel nadal otwiera się z wyszukiwania poleceń. Wybór zapamiętuje ta przeglądarka i trafia on też do pliku z {{ui:workspace.exportSettings}}. Dotyczy edytora 3D; szkic ma własny pasek. Tam {{ui:editor.group.clipboard}} i {{ui:editor.group.history}} stoją na początku, dopóki na wstążce 3D stoją przed {{ui:editor.group.shapes}}; przesunięte za {{ui:editor.group.shapes}}, zostają za {{ui:sketch.group.select}}.
 
@@ -211,7 +216,7 @@ Widok szkicu ma własne kolory: {{ui:workspace.sketchBackground}} dla okna wokó
 
 ![Ustawienia w sekcji Wygląd: kolory tła i płaszczyzny roboczej dla motywu jasnego oraz przełącznik linii krawędzi na wszystkich bryłach.](shot:settings-appearance)
 
-![Edytor w ciemnym motywie kolorów. Motyw ustawiasz w prawym górnym rogu: systemowy, jasny, ciemny albo grafitowy.](shot:editor-dark)
+![Edytor w ciemnym motywie kolorów. Motyw ustawiasz w prawym górnym rogu: systemowy, jasny, srebrny, ciemny albo grafitowy.](shot:editor-dark)
 
 ### Wygląd: strzałki osi i linie krawędzi
 
@@ -231,7 +236,7 @@ Widok szkicu ma własne kolory: {{ui:workspace.sketchBackground}} dla okna wokó
 
 ### Wygląd: wymiary na płaszczyźnie roboczej
 
-{{ui:workspace.showMoveDimensions}} pokazuje podczas przeciągania, o ile przesuwasz, a {{ui:workspace.showOriginDimensions}} odległości zaznaczenia od początku układu płyty, także przy kilku zaznaczonych bryłach. Z {{ui:workspace.dimensionsAlwaysVisible}} te wymiary są widoczne cały czas, a nie tylko podczas przeciągania. Dopóki obrócona bryła jest zaznaczona, jej kąty widać pod nią na płaszczyźnie roboczej. {{ui:workspace.showRotationAngles}} to wyłącza. Więcej w rozdziale [Pomiary i notatki](chapter:measuring-and-notes).
+{{ui:workspace.showMoveDimensions}} pokazuje podczas przeciągania, o ile przesuwasz, a {{ui:workspace.showOriginDimensions}} odległości zaznaczenia od początku układu płyty, także przy kilku zaznaczonych bryłach. Z {{ui:workspace.dimensionsAlwaysVisible}} te wymiary — a dla bryły, która nie stoi na płycie, także wysokość nad płytą — są widoczne cały czas, a nie tylko podczas przeciągania. Dopóki obrócona bryła jest zaznaczona, jej kąty widać pod nią na płaszczyźnie roboczej. {{ui:workspace.showRotationAngles}} to wyłącza. Więcej w rozdziale [Pomiary i notatki](chapter:measuring-and-notes).
 
 ### Sterowanie: zaznaczanie i przesuwanie
 

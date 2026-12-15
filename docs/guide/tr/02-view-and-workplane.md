@@ -69,7 +69,7 @@ Sol kenarda dar bir çubuk vardır. En üstten itibaren her düğmeye bir bakı�
 | {{icon:ToolbarNoteIcon}} | {{ui:editor.tool.note}} | Tasarım üzerine bir not yerleştirir | [[N]] |
 | {{icon:eye}} | {{ui:visibility.notes}} | Notları ve referans noktalarını gösterir veya gizler | [[Shift]]+[[N]] |
 
-Bazı düğmeler yalnızca kullanılabildikleri yerde görünür: dokunmatik ekranda parmaklar için olan ikisi, bilgisayarda ikinci görünüm ve çalışma düzlemi bir yüzeyin üzerinde dururken onun gözü ile oku. {{ui:workspace.measureBar}} açıkken şerit metre, gönye, açıölçer ve kesit görünümü bunun yerine kendi çubuklarında yer alır.
+Bazı düğmeler yalnızca kullanılabildikleri yerde görünür: dokunmatik ekranda parmaklar için olan ikisi, bilgisayarda ikinci görünüm ve çalışma düzlemi bir yüzeyin üzerinde dururken onun gözü ile oku. {{ui:workspace.measureBar}} açıkken şerit metre, gönye ve açıölçer bunun yerine kendi çubuklarında yer alır (kesit görünümü yalnızca görünüm çubuğu gizlendiğinde oraya taşınır).
 
 Daha ayrıntılı olarak:
 
@@ -94,7 +94,7 @@ Her tasarımda kendi dört görünümünüzü de saklayabilirsiniz. [[Shift]]+[[
 
 ### Ayrıntı düzeyi
 
-Görünüm çubuğundaki {{ui:detail.title}}, modelinizin etrafında ne kadar detay çizileceğini {{ui:detail.level5}} ile {{ui:detail.level1}} arasında ayarlayan bir kaydırıcı açar. {{ui:detail.level4}} notları ve plaka etiketlerini, {{ui:detail.level3}} ayrıca referans noktalarını ve taşırken görünen mesafeler ile orijine olan mesafeleri, {{ui:detail.level2}} ayrıca seçimdeki ölçüleri, yakalama kılavuz çizgilerini ve eksen oklarını, {{ui:detail.level1}} ise bunlara ek olarak ızgarayı da gizler.
+Görünüm çubuğundaki {{ui:detail.title}}, modelinizin etrafında ne kadar detay çizileceğini {{ui:detail.level5}} ile {{ui:detail.level1}} arasında ayarlayan bir kaydırıcı açar. {{ui:detail.level4}} notları ve plaka etiketlerini, {{ui:detail.level3}} ayrıca referans noktalarını, taşırken görünen mesafeleri, orijine olan mesafeleri ve plakanın üzerindeki yüksekliği, {{ui:detail.level2}} ayrıca seçimdeki ölçüleri, yakalama kılavuz çizgilerini ve eksen oklarını, {{ui:detail.level1}} ise bunlara ek olarak ızgarayı da gizler. {{ui:detail.distances}} taşırken görünen mesafeleri, orijine olan mesafeleri ve plakanın üzerindeki yüksekliği; {{ui:detail.dimensions}} ise seçimin ölçü kutularını (genişlik, derinlik, yükseklik) ve açıları kapsar.
 
 Kaydırıcının altında bunların her birinin kendi anahtarı vardır; birini değiştirdiğinizde düzey {{ui:detail.own}} adını alır. Seçimdeki kareler ve oklar olan {{ui:detail.handles}}, burada kapatmadığınız sürece her düzeyde kalır. Ayarlarda kapattığınız şeyler her düzeyde kapalı kalır. [[V]] tuşunu basılı tutmak, [[Q]] ve [[Shift+Q]] ile gizlenenler de dahil her şeyi bir anlığına gösterir. Bu sırada tıkladığınız bir alan, tuşu bıraktıktan sonra da açık kalır. Yalnızca görünüm değişir: yakalama ve ölçüm çalışmaya devam eder, şerit metrenin bir ölçümü her zaman kalır ve ne tasarım ne de bir dışa aktarma değişir. Çizimin notlar, diğer parçaların kenarları, ölçüler ve ızgara için kendi kaydırıcısı vardır ve bu tarayıcı her ikisini de hatırlar.
 
@@ -105,6 +105,8 @@ Kaydırıcının altında bunların her birinin kendi anahtarı vardır; birini 
 ## İçine bakma: kesit görünümü
 
 Çalışma düzlemi düğmelerinin altındaki kesme aracı olan {{ui:camera.sectionView}}, duvarları, oyukları ve birbirine geçen parçaları kontrol edebilmeniz için görünümü bir düzlem boyunca keserek açar. Gerçekte hiçbir şey kesilmez: tasarım, dosyaları ve her dışa aktarım bütün kalır. Düzlemin bir katının içinden geçtiği yerde kesit yüzeyi gövdenin renginden biraz daha koyu bir renkle doldurulur, içindeki bir delik ise boş kalır; böylece dolu ile içi boşu ayırt edebilirsiniz. Dolu yüzey, düzlem hareketini durdurduktan kısa bir an sonra görünür. {{ui:camera.sectionCutFace}} altında kesitin nasıl görüneceğini seçersiniz: başlangıç seçeneği olan {{ui:camera.sectionCutFaceHatch}}, kesiti teknik çizimdeki gibi tarar ve başka bir gövdenin içinde kalan gövde ters yönde taranır; böylece ikisi birbirinden ayrılır. {{ui:camera.sectionCutFaceFill}} düz dolgu yapar; {{ui:camera.sectionCutFaceOpen}} ise açık bırakır ve gövdenin kabuğunun içine bakarsınız. Bu seçim her tasarım için geçerlidir.
+
+![X ekseni boyunca kesilip açılmış bir gövdenin yanında Kesit görünümü aracının penceresi: kesit içteki deliği gösterir.](shot:section-view)
 
 - Düzlemin keseceği ekseni seçin: konum alanlarında olduğu gibi X (genişlik), Y (derinlik) veya Z (yükseklik). Düzlem tasarımınızın ortasından başlar.
 - {{ui:camera.sectionOrientation}} bu eksenlerin neyi izleyeceğini belirler. {{ui:camera.sectionOrientationWorld}} tasarımın eksenlerini alır. {{ui:camera.sectionOrientationWorkplane}} çalışma düzlemininkileri alır: bu durumda Z ona paralel keser, X ve Y ona dik olur ve konum onun orijininden itibaren sayılır. Çalışma düzlemi eğik bir yüzeyin üzerindeyken o yüzeye paralel kesersiniz ve çalışma düzlemini taşıdığınızda kesit de onunla birlikte hareket eder. {{ui:camera.sectionOrientationView}} düzlemi ekrana bakacak şekilde çevirir: önde kalanları kaldırır ve kaydırıcı onu bakış doğrultunuz boyunca tasarımın daha derinine iter; örneğin gömülü bir parçaya ulaşıp ona tıklamak için. Görünümü döndürdüğünüzde kesit de onunla birlikte döner; yakınlaştırmak ve görünümü kaydırmak onu yerinde bırakır. Kesiti sabit tutup kesit yüzüne yandan bakmak için {{ui:camera.sectionFollowView}} seçeneğini kapatın.
@@ -147,17 +149,17 @@ Bir tasarım tek bir tablanın basabileceğinden fazlasını içerdiğinde — �
 
 - Her tabla çalışma düzlemi kadar büyüktür ve tablalar ilkinin sağında, aralarında 20 mm boşlukla yan yana durur. Bir gövde, taban izinin ortasının üzerinde durduğu tablaya aittir; bu yüzden onu sürükleyip geçirerek diğer tablaya koyarsınız. Bir tasarım en fazla 12 tabla tutabilir.
 - Çubuktaki bir tablaya tıklamak ona odaklanır; yeni şekiller, içe aktarılan dosyalar ve yapıştırılan parçalar artık onun üzerine konur. {{ui:plates.showAll}} hepsini birden gösterir. Bir tablaya çift tıklamak veya {{ui:plates.rename}} öğesini seçmek, tablaya üzerine yazılan "Kapak" gibi bir ad verir.
-- Tablaların oklarının yanındaki {{ui:plates.selectBodies}} düğmesi, etkin tabladaki tüm görünür gövdeleri seçer. Bütün bir tabla başka bir tasarıma böyle aktarılır: tablayı seçin, kopyalamak için [[Ctrl]]+[[C]] veya kesip almak için [[Ctrl]]+[[X]] tuşlarına basın, diğer tasarımı açın, gitmesi gereken tablaya tıklayın ve [[Ctrl]]+[[V]] tuşlarına basın. Parçalar o tablaya önceki yerleşimleriyle konur. [[Delete]] ise bunun yerine tablayı boşaltır.
+- {{ui:plates.remove}} düğmesinden sonraki {{ui:plates.selectBodies}} düğmesi, etkin tabladaki tüm görünür gövdeleri seçer. Bütün bir tabla başka bir tasarıma böyle aktarılır: tablayı seçin, kopyalamak için [[Ctrl]]+[[C]] veya kesip almak için [[Ctrl]]+[[X]] tuşlarına basın, diğer tasarımı açın, gitmesi gereken tablaya tıklayın ve [[Ctrl]]+[[V]] tuşlarına basın. Parçalar o tablaya önceki yerleşimleriyle konur. [[Delete]] ise bunun yerine tablayı boşaltır.
 - Tabla üzerinde yeni bir eskiz de etkin tablada başlar: eskiz alanı o tablayı üzerindeki gövdelerle birlikte gösterir ve biten gövde orada durur.
 - {{ui:plates.moveLeft}} ve {{ui:plates.moveRight}} sırayı değiştirir; gövdeler tablalarıyla birlikte taşınır. {{ui:plates.remove}} etkin tablayı kaldırır; üzerindeki gövdeler aynı konumuyla ilk tablaya gider.
 - {{ui:plates.arrange}} seçili gövdeleri veya tümünü en büyükten başlayarak 5 mm aralıklarla tablalara satır satır yerleştirir ve gerektikçe yeni tabla ekler. Bir tabladan büyük olan gövde olduğu yerde kalır.
   Seçim, üzerinde durduğu tabladan veya birden çok tablaya yayılmışsa etkin tabladan başlar ve sonraki tablalarda devam eder, hiçbir zaman öncekilere dönmez; orada yer bulamayan olduğu yerde kalır.
-- Yanındaki {{ui:plates.perRow}} listesi bir satırda kaç tablanın duracağını belirler: sekiz tabla dörderli iki satır halinde durabilir. Sonraki satır önde yer alır ve gövdeler tablalarıyla birlikte taşınır. Geri alma yalnızca gövdelerin hareketini geri alır, satırları değil; bu nedenle satır sayısını listeden geri değiştirin.
+- Yanındaki {{ui:plates.perRow}} listesi bir satırda kaç tablanın duracağını belirler: sekiz tabla dörderli iki satır halinde durabilir. Sonraki satır önde yer alır ve gövdeler tablalarıyla birlikte taşınır; Geri Al, satırları ve gövdeleri birlikte eski hâline getirir.
 - {{ui:plates.export}}, seçili ne olursa olsun etkin tablayı tek tıklamayla tablanın adıyla bir 3MF olarak yazar. Başka bir biçim için [[Shift]] ile tıklamak dışa aktarma penceresini o tabla seçili halde açar.
 - Bir yazıcı seçiliyse her gövde kendi tablasına göre kontrol edilir ve baskı yüksekliği o tabladaki en alçak gövdeden itibaren sayılır. Sığmayan bir gövde içeren tablanın numarası kırmızı görünür.
 - Özelliklerde X, gövdenin kendi tablasının ortasından itibaren sayılır.
 
-Dışa aktarma penceresi bu durumda {{ui:export.plates}} seçeneğini sunar: tasarımdaki gibi yan yana tek dosyada tüm tablalar; bir ZIP içinde paketlenmiş tabla başına bir dosya (STL, 3MF ve OBJ); veya ilk tablanın konumuna yerleştirilmiş tek bir tabla. Dilimleyici her dosyayı tek bir tabla olarak açar; bu yüzden tablaları birbiri ardına basmak için tabla başına dosya seçeneğini kullanın. OrcaSlicer'da tüm tablaları içeren bir 3MF dosyasında “Hizala”, aynı tablaya birlikte sığmayan gövdeleri her tablaya bir tane gelecek şekilde yerleştirir. Gövdeleri tablalar arasında taşımak ve yerleştirmek geri alınabilir; tabla ekleme, adlandırma, sıralama ve kaldırma tasarımla birlikte saklanır ancak geri alınmaz.
+Dışa aktarma penceresi bu durumda {{ui:export.plates}} seçeneğini sunar: tasarımdaki gibi yan yana tek dosyada tüm tablalar; bir ZIP içinde paketlenmiş tabla başına bir dosya (STL, 3MF ve OBJ); veya ilk tablanın konumuna yerleştirilmiş tek bir tabla. Dilimleyici her dosyayı tek bir tabla olarak açar; bu yüzden tablaları birbiri ardına basmak için tabla başına dosya seçeneğini kullanın. OrcaSlicer'da tüm tablaları içeren bir 3MF dosyasında “Hizala”, aynı tablaya birlikte sığmayan gövdeleri her tablaya bir tane gelecek şekilde yerleştirir. Gövdeleri tablalar arasında taşımak, yerleştirmek, tablaları sıralamak ve bir tablayı kaldırmak geri alınabilir; boş bir tabla ekleme ve bir tablayı adlandırma geri alma adımı olmadan tasarımla birlikte saklanır.
 
 ## Izgara ve yakalama
 
@@ -178,7 +180,9 @@ Alanların üstündeki {{ui:workspace.search}}, alanını bilmeden bir ayarı bu
 
 ### Görünüm: tema ve görünüm küpü
 
-{{ui:workspace.theme}} tüm programın renk şemasını belirler: {{ui:workspace.themeSystem}} bilgisayarınızı izler, diğerleri {{ui:workspace.themeLight}}, {{ui:workspace.themeDark}} ve {{ui:workspace.themeGraphite}} seçenekleridir. Bunu düzenleyicinin sağ üstünden de değiştirebilirsiniz.
+{{ui:workspace.theme}} tüm programın renk şemasını belirler: {{ui:workspace.themeSystem}} bilgisayarınızı izler, diğerleri {{ui:workspace.themeLight}}, {{ui:workspace.themeSilver}}, {{ui:workspace.themeDark}} ve {{ui:workspace.themeGraphite}} seçenekleridir. Bunu düzenleyicinin sağ üstünden de değiştirebilirsiniz.
+
+![Gümüş renk düzeninde düzenleyici: nötr gri yüzeyler ve açık bir çalışma alanı.](shot:editor-silver)
 
 {{ui:workspace.shapeColors}}, yeni bir şeklin başlangıç rengini şekil kitaplığındaki resimlere koyar (türünün rengini veya {{ui:inspector.saveDefaults}} ile kaydettiğiniz rengi). Gri resimleri tercih ediyorsanız kapatın; tarayıcınız bu seçimi hatırlar.
 
@@ -189,6 +193,8 @@ Alanların üstündeki {{ui:workspace.search}}, alanını bilmeden bir ayarı bu
 {{ui:workspace.toolbarSize}} üstteki şeridin düğmelerini, şekil menüsünü, soldaki görünüm çubuğunu ve sağdaki özellikler panelini küçültür veya büyütür: {{ui:workspace.toolbarSizeSmall}}, {{ui:workspace.toolbarSizeMedium}} (her zamanki boyutu) veya {{ui:workspace.toolbarSizeLarge}}. Küçük boyut dizüstü bilgisayarlarda çalışma düzlemi için daha fazla alan bırakır; büyük boyuta ise geniş ekranlarda veya dokunarak basmak daha kolaydır. Büyük düğmelerde pencere yeterince geniş değilse şerit grupları ikinci bir satıra geçer. Boyut ayarı, ayarların {{ui:workspace.ribbon}} sekmesinde yer alır, bu tarayıcıda saklanır ve her tasarım için geçerlidir.
 
 {{ui:workspace.ribbonButtons}} hiç kullanmadığınız grupları ve düğmeleri şeritten çıkarır. Listesini açmak için bir gruba tıklayın: {{ui:workspace.ribbonGroupShown}} tüm grubu kaldırır, bir düğmenin yanındaki onay işareti ise yalnızca o düğmeyi çıkarır. {{ui:workspace.ribbonShowAll}} her şeyi geri getirir. İçinde hiç düğme kalmayan bir grup gizlenir ve diğerleri yana kayar; böylece şeridin daha büyük bir bölümü tek satıra sığar.
+
+![Çalışma alanı ayarlarının Şerit sayfası: şeritten çıkarılabilen grupların ve düğmelerin listesi.](shot:settings-ribbon)
 
 Çıkardığınız öğeler yalnızca şeritten kaldırılır: komut araması ([[Ctrl]]+[[K]]) onları yine bulur ve kısayol tuşları çalışmaya devam eder. Bir grubun yanındaki oklar grubu listede yukarı veya aşağı, dolayısıyla şerit boyunca taşır; {{ui:workspace.ribbonResetOrder}} varsayılan sırayı geri getirir. Bir düğmenin yanındaki oklar da aynı şekilde düğmeyi kendi grubu içinde taşır. Yardım her zaman yerinde kalır. Şekiller grubu diğer gruplar gibi taşınabilir ve çıkarılabilir; paneli yine de komut aramasından açılabilir. Bu tercih bu tarayıcıda saklanır ve {{ui:workspace.exportSettings}} dosyasına da kaydedilir. Ayar 3B düzenleyici için geçerlidir; çizim görünümünün kendine ait bir çubuğu vardır. Orada {{ui:editor.group.clipboard}} ve {{ui:editor.group.history}}, 3B şeritte {{ui:editor.group.shapes}} grubunun önünde oldukları sürece en önde yer alırlar; {{ui:editor.group.shapes}} grubunun arkasına taşınırlarsa {{ui:sketch.group.select}} grubunun arkasında kalırlar.
 
@@ -210,7 +216,7 @@ Bir grubun listesinde {{ui:workspace.ribbonGroupShown}} seçeneğinin altında b
 
 ![Görünüm altındaki ayarlar: açık tema için arka plan ve çalışma düzlemi renkleri ile tüm gövdelerde kenar çizgileri anahtarı.](shot:settings-appearance)
 
-![Koyu renk şemasındaki düzenleyici. Renk şemasını sağ üstten seçebilirsiniz: Sistem, Açık, Koyu veya Grafit.](shot:editor-dark)
+![Koyu renk şemasındaki düzenleyici. Renk şemasını sağ üstten seçebilirsiniz: Sistem, Açık, Gümüş, Koyu veya Grafit.](shot:editor-dark)
 
 ### Görünüm: eksen okları ve kenar çizgileri
 
@@ -230,7 +236,7 @@ Altındaki {{ui:workspace.holeOpacity}}, deliklerin yüzde 10 ile 90 arasında n
 
 ### Görünüm: çalışma düzlemindeki ölçüler
 
-{{ui:workspace.showMoveDimensions}} sürüklerken veya ok tuşlarıyla hareket ettirirken ne kadar kaydırdığınızı, {{ui:workspace.showOriginDimensions}} ise seçimin tablanın orijinine olan uzaklığını (birden fazla gövde seçiliyken de) gösterir. {{ui:workspace.dimensionsAlwaysVisible}} ile bu ölçüler yalnızca sürüklerken değil, kalıcı olarak görünür kalır. Döndürülmüş bir gövde seçiliyken açıları altında, çalışma düzlemi üzerinde gösterilir; {{ui:workspace.showRotationAngles}} bunu kapatır. Ayrıntılar için [Ölçüm ve notlar](chapter:measuring-and-notes) bölümüne bakın.
+{{ui:workspace.showMoveDimensions}} sürüklerken veya ok tuşlarıyla hareket ettirirken ne kadar kaydırdığınızı, {{ui:workspace.showOriginDimensions}} ise seçimin tablanın orijinine olan uzaklığını (birden fazla gövde seçiliyken de) gösterir. {{ui:workspace.dimensionsAlwaysVisible}} ile bu ölçüler — ve tabla üzerinde durmayan bir gövdenin tabladan yüksekliği — yalnızca sürüklerken değil, kalıcı olarak görünür kalır. Döndürülmüş bir gövde seçiliyken açıları altında, çalışma düzlemi üzerinde gösterilir; {{ui:workspace.showRotationAngles}} bunu kapatır. Ayrıntılar için [Ölçüm ve notlar](chapter:measuring-and-notes) bölümüne bakın.
 
 ### Kontroller: seçme ve taşıma
 

@@ -16,11 +16,11 @@ import { horizontalPlacementWorkplane, placementWorkplaneIsBase, placementWorkpl
 import { printerPresetById } from "@/lib/printBed";
 import { firstPlateCornerLabel, plateCenterX, plateCenterZ, plateCount } from "@/lib/buildPlates";
 import { DEFAULT_WORKPLANE_WORKSPACE, effectiveViewSettings, viewPixelRatio, orbitControlsZoomSpeed, orbitControlsPanSpeed } from "@/lib/workplaneSettings";
-import { axisCrossWidth, mmPerScreenPixel, workplaneGridBandWidths, AXIS_ARROW_COLORS, axisArrowLayout, fillLightPosition, keyLightPosition, sceneLightLevels, shadowBlurRadius, softSceneLightLevels, workplaneGridLayout, workplaneGridLines, workplaneGridPalette, workplaneLabelLayout, workplaneThemePalette, WORKPLANE_LABEL_ASPECT, WORKPLANE_LINE_ELEVATION, type WorkplaneGridLayout } from "@/lib/workplaneGrid";
+import { axisCrossWidth, mmPerScreenPixel, worldLengthForScreenPixels, workplaneGridBandWidths, AXIS_ARROW_COLORS, axisArrowLayout, fillLightPosition, keyLightPosition, sceneLightLevels, shadowBlurRadius, softSceneLightLevels, workplaneGridLayout, workplaneGridLines, workplaneGridPalette, workplaneLabelLayout, workplaneThemePalette, WORKPLANE_LABEL_ASPECT, WORKPLANE_LINE_ELEVATION, type WorkplaneGridLayout } from "@/lib/workplaneGrid";
 import type { WorkplaneWorkspaceSettings } from "@/types/layerling";
 import { pivotKeptAhead, ZOOM_PIVOT_REACH_MM } from "@/lib/zoomPivot";
-import { RENDER_LAYER_SHAPES } from "@/components/workplane/viewportPicking";
-import { RENDER_LAYER_HELPERS, type ShapeRenderRecord, type ThreeState, setObjectRenderLayer, freezeStaticObjectMatrices, disposeChildren, disposeObject } from "@/components/workplane/ViewportOverlays";
+import { intersectShapeLayer, RENDER_LAYER_SHAPES } from "@/components/workplane/viewportPicking";
+import { RENDER_LAYER_HELPERS, type ShapeRenderRecord, type ThreeState, pointCutAway, setObjectRenderLayer, freezeStaticObjectMatrices, disposeChildren, disposeObject } from "@/components/workplane/ViewportOverlays";
 import { RENDER_LAYER_MODIFIERS, RENDER_LAYER_PREVIEWS, clamp, pullModifierEdgeTowardCamera, WORKPLANE_LABEL_FONT_STACK } from "./viewportShapeObjects";
 import { CAMERA_DAMPING_PER_60HZ_FRAME } from "@/lib/cameraInertia";
 import { markSyntheticCameraDragRelease } from "@/lib/rightClick";
@@ -53,10 +53,14 @@ export function movePivotToDepthUnder(state: ThreeState, ndcX: number, ndcY: num
   state.raycaster.setFromCamera(state.pointer, state.camera);
   const layers = state.raycaster.layers.mask;
   state.raycaster.layers.set(RENDER_LAYER_SHAPES);
-  const hit = state.raycaster.intersectObjects(state.shapeLayer.children, true).find((entry) => (
-    entry.object instanceof THREE.Mesh && entry.object.visible && !(state.sectionPlane && state.sectionPlane.distanceToPoint(entry.point) < -0.001)
-  ));
-  state.raycaster.layers.mask = layers;
+  let hit: THREE.Intersection | undefined;
+  try {
+    hit = intersectShapeLayer(state).find((entry) => (
+      entry.object instanceof THREE.Mesh && entry.object.visible && !pointCutAway(state, entry.point)
+    ));
+  } finally {
+    state.raycaster.layers.mask = layers;
+  }
   const point = hit?.point ?? state.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
   const forward = state.camera.getWorldDirection(new THREE.Vector3());
   // Nothing to zoom towards under the pointer (the sky, a spot past the plate): the pivot stays ahead of the camera.
@@ -76,6 +80,13 @@ export function movePivotToDepthUnder(state: ThreeState, ndcX: number, ndcY: num
 export const RENDER_LAYER_WORKPLANE = 0;
 
 export type WorkspaceSettings = WorkplaneWorkspaceSettings;
+const lastWorkspaceByState = new WeakMap<ThreeState, WorkspaceSettings>();
+
+/** The pixel ratio the view's settings give on a screen of this density: the second view's window follows it on its own screen. */
+export function viewPixelRatioFor(state: ThreeState, devicePixelRatio: number) {
+  const workspace = lastWorkspaceByState.get(state);
+  return workspace ? viewPixelRatio(workspace, devicePixelRatio) : Math.min(Math.max(1, devicePixelRatio || 1), 2);
+}
 
 export function createThreeScene(host: HTMLDivElement): ThreeState {
   installSafariBufferUploads();
@@ -188,6 +199,8 @@ export function createThreeScene(host: HTMLDivElement): ThreeState {
   const resize = () => {
     const width = Math.max(1, host.clientWidth);
     const height = Math.max(1, host.clientHeight);
+    const pixelRatio = viewPixelRatioFor(state, window.devicePixelRatio);
+    if (renderer.getPixelRatio() !== pixelRatio) renderer.setPixelRatio(pixelRatio);
     renderer.setSize(width, height);
     updateCameraViewport(state.camera, width, height);
     [state.transformGuideLayer, state.moveDimensionLayer, state.originDimensionLayer, state.cornerRulerLayer, state.modifierLayer].forEach((layer) => {
@@ -347,6 +360,7 @@ export function createThreeScene(host: HTMLDivElement): ThreeState {
   const pullPivotToSurface = (event: WheelEvent) => {
     if (event.deltaY >= 0) return;
     const rect = renderer.domElement.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
     movePivotToDepthUnder(state, ((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
   };
   // A mouse notch counts as one whatever number the browser sends for it (#331): the step that stands
@@ -428,6 +442,7 @@ export function rebuildWorkplane(
   state.scene.background = new THREE.Color(palette.sceneBackground);
   // Fast mode turns shadows, edge lines and camera inertia off together, and draws fewer pixels.
   const view = effectiveViewSettings(workspace);
+  lastWorkspaceByState.set(state, workspace);
   state.renderer.shadowMap.enabled = view.showShadows;
   state.controls.enableDamping = view.cameraInertia;
   const pixelRatio = viewPixelRatio(workspace, window.devicePixelRatio);
@@ -625,8 +640,10 @@ export function syncWorkplaneHoverPreview(
     state.scene.add(layer);
   }
   if (!workplane) {
-    layer.visible = false;
-    state.needsRender = true;
+    if (layer.visible) {
+      layer.visible = false;
+      state.needsRender = true;
+    }
     return;
   }
 
@@ -1282,6 +1299,68 @@ export type SplitConnectorMarks = {
   tongues?: ReadonlyArray<{ foot: ReadonlyArray<readonly [number, number, number]>; top: ReadonlyArray<readonly [number, number, number]>; rise: readonly [number, number, number] }>;
 };
 
+/**
+ * Screen-space dimensions of the split plane's drag arrow in CSS pixels (Discussion #2681):
+ * built in pixel units and scaled each frame by mm-per-pixel so it stays readable on small parts
+ * without turning into a giant arrow over long ones, keeping Issue #2429's proportions and halo.
+ */
+export const SPLIT_ARROW_GROUP_NAME = "SplitPlaneArrow";
+export const SPLIT_ARROW_LENGTH_PX = 80;
+const SPLIT_ARROW_MIN_HEAD_PX = 12;
+const SPLIT_ARROW_MIN_CONE_WIDTH_PX = 10;
+const SPLIT_ARROW_MIN_SHAFT_RADIUS_PX = 1.4;
+const SPLIT_ARROW_MIN_HALO_GROW_PX = 1.7;
+const SPLIT_ARROW_FALLBACK_MM = 12;
+
+const splitArrowCenter = new THREE.Vector3();
+const splitArrowCameraPos = new THREE.Vector3();
+const splitArrowCameraLook = new THREE.Vector3();
+const splitArrowViewport = new THREE.Vector2();
+
+/**
+ * Scales the split plane's drag arrow (shaft, cone, halo and hit ball) to keep SPLIT_ARROW_LENGTH_PX CSS pixels
+ * long at the current camera and viewport height. Works for both perspective and orthographic cameras, and for
+ * both the main 3D view and the second view.
+ */
+export function updateSplitPlaneArrowScale(
+  container: THREE.Object3D | null | undefined,
+  camera: THREE.Camera | null | undefined,
+  viewportHeight: number,
+) {
+  if (!container || !camera) return;
+  const arrowRoot = container.getObjectByName(SPLIT_ARROW_GROUP_NAME);
+  if (!arrowRoot) return;
+  camera.updateMatrixWorld();
+  arrowRoot.getWorldPosition(splitArrowCenter);
+  let worldLength = SPLIT_ARROW_FALLBACK_MM;
+  if ((camera as THREE.PerspectiveCamera).isPerspectiveCamera) {
+    const persp = camera as THREE.PerspectiveCamera;
+    camera.getWorldPosition(splitArrowCameraPos);
+    camera.getWorldDirection(splitArrowCameraLook);
+    const depth = splitArrowCenter.sub(splitArrowCameraPos).dot(splitArrowCameraLook);
+    worldLength = worldLengthForScreenPixels(
+      { perspective: true, fovDegrees: persp.fov, zoom: persp.zoom },
+      depth,
+      viewportHeight,
+      SPLIT_ARROW_LENGTH_PX,
+      SPLIT_ARROW_FALLBACK_MM,
+    );
+  } else if ((camera as THREE.OrthographicCamera).isOrthographicCamera) {
+    const ortho = camera as THREE.OrthographicCamera;
+    worldLength = worldLengthForScreenPixels(
+      { perspective: false, top: ortho.top, bottom: ortho.bottom, zoom: ortho.zoom },
+      0,
+      viewportHeight,
+      SPLIT_ARROW_LENGTH_PX,
+      SPLIT_ARROW_FALLBACK_MM,
+    );
+  }
+  const nextScale = worldLength / SPLIT_ARROW_LENGTH_PX;
+  if (Math.abs(arrowRoot.scale.x - nextScale) <= 1e-9) return;
+  arrowRoot.scale.setScalar(nextScale);
+  arrowRoot.updateMatrixWorld(true);
+}
+
 /** The way a connector mark faces: along the normal of the plane its point lies on, where the marks carry one. */
 function splitMarkNormal(plane: ModelSplitPlane, marks: SplitConnectorMarks, index: number) {
   const own = marks.normals?.[index];
@@ -1290,10 +1369,11 @@ function splitMarkNormal(plane: ModelSplitPlane, marks: SplitConnectorMarks, ind
 
 export function syncSplitPlane(state: ThreeState | null, plane: ModelSplitPlane | null, handleActive = false, selectedIds: readonly string[] = [], connectorMarks: SplitConnectorMarks | null = null, stretchLength: number | null = null, stretchFlipped = false) {
   if (!state) return;
+  const hadPlane = state.splitLayer.visible || state.splitLayer.children.length > 0;
   disposeChildren(state.splitLayer);
   if (!plane) {
     state.splitLayer.visible = false;
-    state.needsRender = true;
+    if (hadPlane) state.needsRender = true;
     return;
   }
 
@@ -1352,44 +1432,53 @@ export function syncSplitPlane(state: ThreeState | null, plane: ModelSplitPlane 
   // Into more pieces the planes stand where the count puts them (Discussion #2244), and to fit the printer where the plate
   // puts them: no arrow to drag them by.
   const evenly = Boolean(plane.fixed || plane.others?.length);
-  const normalLength = Math.max(8, size * 0.18);
-  const headLength = Math.max(2.5, normalLength * 0.18);
-  // The arrow (Issue #2429): the orange of the other handles, with a light halo all round as the rotate arrows have, so it
-  // reads on red, grey and white alike. Drawn as bodies, not as a one-pixel line, so the halo has something to surround.
-  const shaftLength = normalLength - headLength;
-  const coneWidth = Math.max(2.2, normalLength * 0.14);
   // Stretch turned round (Discussion #2428): the arrow points to the side that moves, behind the plane.
   const side = stretchFlipped ? -1 : 1;
   // Made only where they are shown: with the planes spread evenly they were built and dropped on every update.
   if (!evenly) {
+    // The arrow (Issue #2429, Discussion #2681): the orange of the other handles, with a light halo all round as the
+    // rotate arrows have, so it reads on red, grey and white alike. Built in CSS-pixel units and scaled per frame by
+    // updateSplitPlaneArrowScale so its size on screen stays constant regardless of the part's length or zoom.
+    const arrowLength = SPLIT_ARROW_LENGTH_PX;
+    const headLength = Math.max(SPLIT_ARROW_MIN_HEAD_PX, arrowLength * 0.18);
+    const shaftLength = arrowLength - headLength;
+    const coneWidth = Math.max(SPLIT_ARROW_MIN_CONE_WIDTH_PX, arrowLength * 0.14);
+    const shaftRadius = Math.max(SPLIT_ARROW_MIN_SHAFT_RADIUS_PX, arrowLength * 0.018);
+    const haloGrow = Math.max(SPLIT_ARROW_MIN_HALO_GROW_PX, arrowLength * 0.022);
+
+    const arrowRoot = new THREE.Group();
+    arrowRoot.name = SPLIT_ARROW_GROUP_NAME;
     const normalGuide = new THREE.Group();
     const arrowParts = (color: string, grow: number, order: number) => {
       const material = new THREE.MeshBasicMaterial({ color, transparent: true, depthTest: false, depthWrite: false });
-      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(Math.max(0.3, normalLength * 0.018) + grow, Math.max(0.3, normalLength * 0.018) + grow, shaftLength, 12), material);
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(shaftRadius + grow, shaftRadius + grow, shaftLength, 12), material);
       shaft.rotation.x = Math.PI / 2;
-      shaft.position.set(0, 0, -normalLength / 2 + shaftLength / 2);
+      shaft.position.set(0, 0, -arrowLength / 2 + shaftLength / 2);
       const cone = new THREE.Mesh(new THREE.ConeGeometry(coneWidth / 2 + grow, headLength + grow, 16), material);
       cone.rotation.x = Math.PI / 2;
-      cone.position.set(0, 0, normalLength / 2 - headLength / 2);
+      cone.position.set(0, 0, arrowLength / 2 - headLength / 2);
       shaft.renderOrder = order;
       cone.renderOrder = order;
       shaft.raycast = () => {};
       cone.raycast = () => {};
       return [shaft, cone];
     };
-    normalGuide.add(...arrowParts("#fffcf7", Math.max(0.5, normalLength * 0.022), 902.5), ...arrowParts(handleActive ? "#f0973a" : "#d3710c", 0, 903));
+    normalGuide.add(...arrowParts("#fffcf7", haloGrow, 902.5), ...arrowParts(handleActive ? "#f0973a" : "#d3710c", 0, 903));
     if (stretchFlipped) normalGuide.rotation.x = Math.PI;
-    root.add(normalGuide);
+    arrowRoot.add(normalGuide);
 
-    // The cone alone is a small target; this invisible ball around it takes the
+    // The cone alone is a small target; this invisible ball around it (~22 px radius on screen) takes the
     // pointer for dragging the plane along its normal.
     const handleHit = new THREE.Mesh(
       new THREE.SphereGeometry(headLength * 1.5, 12, 8),
       new THREE.MeshBasicMaterial({ visible: false }),
     );
-    handleHit.position.set(0, 0, side * (normalLength / 2 - headLength / 2));
+    handleHit.position.set(0, 0, side * (arrowLength / 2 - headLength / 2));
     handleHit.userData.splitPlaneHandle = true;
-    root.add(handleHit);
+    arrowRoot.add(handleHit);
+
+    arrowRoot.scale.setScalar(SPLIT_ARROW_FALLBACK_MM / arrowLength);
+    root.add(arrowRoot);
   }
 
   // Stretch (Discussion #2235): a second, dashed outline on the arrow's side, as far from the plane as the length. Made
@@ -1596,6 +1685,10 @@ export function syncSplitPlane(state: ThreeState | null, plane: ModelSplitPlane 
   }
   // The layer was rebuilt: its matrices are current at once, or a pointer move before the next frame would pick the arrow at the origin.
   state.splitLayer.updateMatrixWorld(true);
+  if (state.camera && state.renderer) {
+    state.renderer.getSize(splitArrowViewport);
+    updateSplitPlaneArrowScale(state.splitLayer, state.camera, splitArrowViewport.y);
+  }
   state.splitLayer.visible = true;
   state.needsRender = true;
 }

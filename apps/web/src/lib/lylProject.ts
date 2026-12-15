@@ -49,7 +49,7 @@ import { isThreadProfile } from "@/lib/threadProfiles";
 import { PORT_PROFILES } from "@/lib/portGeometry";
 import { normalizePaintStroke, PAINT_MAX_STROKES } from "@/lib/paint";
 import { MAX_GEAR_TEETH, MIN_GEAR_TEETH } from "@/lib/gearGeometry";
-import { GRIDFINITY_LABEL_FONTS, GRIDFINITY_LABEL_TEXT_KEYS, MAX_GRIDFINITY_LABEL_TEXT_LENGTH, MAX_GRIDFINITY_OUTLINE_POINTS, withoutStaleBaseplateMagnets } from "@/lib/gridfinityGeometry";
+import { GRIDFINITY_LABEL_FONTS, GRIDFINITY_LABEL_OUTSIDE_KEYS, GRIDFINITY_LABEL_TEXT_KEYS, MAX_GRIDFINITY_LABEL_TEXT_LENGTH, MAX_GRIDFINITY_OUTLINE_POINTS, withoutStaleBaseplateMagnets } from "@/lib/gridfinityGeometry";
 import type { PortProfile } from "@/types/layerling";
 import { normalizeSnapGrid, normalizeWorkspaceSettings } from "@/lib/workplaneSettings";
 import type { CadDisplayEdge, GridSize, ProjectAsset, ProjectAssetSourceFormat, ProjectAttachment, SketchOperation, SketchRevolveSettings, WorkplaneNote, WorkplaneShape, WorkplaneWorkspaceSettings } from "@/types/layerling";
@@ -103,7 +103,7 @@ export const LYL_LIMITS = {
 
 const SHAPE_KINDS = new Set([
   "box", "roundedBox", "cylinder", "slot", "ellipse", "sphere", "sketch", "scribble", "cone", "pyramid", "roof", "text", "roundRoof",
-  "halfSphere", "paraboloid", "curvedCone", "torus", "tube", "bentTube", "star", "heart", "crescent", "sector", "gear", "hirth", "pulley", "patties", "honeycomb", "hinge", "knurl", "dovetail", "skadis", "screwBoss", "snapFit", "latch", "rib", "counterbore", "countersink", "doubleCountersink", "finishingWasher", "teardrop", "port", "loft", "vase", "thread", "spring", "gridfinity", "ring", "wedge", "cove", "archPart", "pictureFrame", "windowFrame", "vesaPlate", "pipeClamp", "cagedLadder", "entryStairs", "gratingPlatform", "polygon", "icosahedron", "ruler", "mesh",
+  "halfSphere", "paraboloid", "curvedCone", "head", "torus", "tube", "bentTube", "star", "heart", "crescent", "sector", "gear", "hirth", "pulley", "patties", "honeycomb", "hinge", "knurl", "dovetail", "skadis", "screwBoss", "snapFit", "latch", "rib", "counterbore", "countersink", "doubleCountersink", "finishingWasher", "teardrop", "port", "loft", "vase", "thread", "spring", "gridfinity", "ring", "wedge", "cove", "archPart", "pictureFrame", "windowFrame", "vesaPlate", "pipeClamp", "cagedLadder", "entryStairs", "gratingPlatform", "polygon", "icosahedron", "ruler", "mesh",
 ]);
 
 /** A pulley's number settings (types/layerling.ts), checked on reading a design. */
@@ -242,6 +242,8 @@ function customFontCharacters(states: WorkplaneShape[][]) {
     texts.forEach((text) => textCharacters(text.trim() || " ", glyphs).forEach((character) => used.add(character)));
     characters.set(font, used);
   };
+  // The text a swappable label of a bin carries as its own (Discussion #2509): it is drawn in the bin's font.
+  let ownTexts = new Map<string, string[]>();
   const visit = (shape: WorkplaneShape) => {
     // A text or bin stood up or turned is a mesh that keeps its fields and its parametricSource: turning it back builds
     // its letters again, so they travel too.
@@ -259,13 +261,23 @@ function customFontCharacters(states: WorkplaneShape[][]) {
     }
     // A bin's letters (#1308).
     if (isCustomFontId(shape.gridfinityLabelFont) && kindOrSource("gridfinity")) {
-      use(shape.gridfinityLabelFont, [...Object.values(GRIDFINITY_LABEL_TEXT_KEYS).map((key) => shape[key] ?? ""), ...(shape.gridfinityCompartmentLabels ?? []).map((label) => label.text ?? "")]);
+      use(shape.gridfinityLabelFont, [...Object.values(GRIDFINITY_LABEL_TEXT_KEYS).map((key) => shape[key] ?? ""), ...(shape.gridfinityCompartmentLabels ?? []).map((label) => label.text ?? ""), ...(ownTexts.get(shape.id) ?? [])]);
     }
     shape.groupedShapes?.forEach(visit);
     // The body as it was before a fillet or chamfer: taking the edges back, or changing them, builds its text again.
     shape.edgeTreatmentHistory?.forEach((entry) => visit(entry.before));
   };
-  states.forEach((shapes) => shapes.forEach(visit));
+  states.forEach((shapes) => {
+    ownTexts = new Map();
+    // Also a label inside a group or bundle, or as it was before a fillet: taking it out builds its letters again.
+    const collect = (shape: WorkplaneShape) => {
+      if (shape.gridfinityLabelOf && shape.gridfinityLabelOwnText) ownTexts.set(shape.gridfinityLabelOf, [...(ownTexts.get(shape.gridfinityLabelOf) ?? []), shape.gridfinityLabelOwnText]);
+      shape.groupedShapes?.forEach(collect);
+      shape.edgeTreatmentHistory?.forEach((entry) => collect(entry.before));
+    };
+    shapes.forEach(collect);
+    shapes.forEach(visit);
+  });
   return characters;
 }
 
@@ -647,16 +659,23 @@ function decodeDisplayEdges(bytes: Uint8Array): CadDisplayEdge[] {
 }
 
 function decodeDataUrl(dataUrl: string) {
-  const match = dataUrl.match(/^data:([^;,]+)?(;base64)?,([\s\S]*)$/);
+  const match = dataUrl.match(/^data:([^;,]+)?((?:;[^;,]+)*),([\s\S]*)$/);
   if (!match) throw new Error("Embedded image has an invalid data URL");
   const mediaType = match[1] || "application/octet-stream";
-  if (match[2]) {
+  const params = match[2] ?? "";
+  if (/(?:^|;)base64$/i.test(params)) {
     const binary = globalThis.atob(match[3].replace(/\s/g, ""));
     const bytes = new Uint8Array(binary.length);
     for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
     return { mediaType, bytes };
   }
-  return { mediaType, bytes: strToU8(decodeURIComponent(match[3])) };
+  let text = match[3];
+  try {
+    text = decodeURIComponent(text);
+  } catch {
+    // Keep raw text when an inline non-base64 data URL (such as an SVG with width="100%") contains an unescaped '%'.
+  }
+  return { mediaType, bytes: strToU8(text) };
 }
 
 function bytesToDataUrl(bytes: Uint8Array, mediaType: string) {
@@ -1419,10 +1438,14 @@ function unzipProjectJson(bytes: Uint8Array) {
   });
 }
 
+function parseJsonBytes(bytes: Uint8Array): unknown {
+  return JSON.parse(strFromU8(bytes).replace(/^\uFEFF/, ""));
+}
+
 function packagedLylMetadata(projectJson: Uint8Array | null): { projectName?: unknown; description?: unknown } | null {
   if (!projectJson) return null;
   try {
-    const metadata = (JSON.parse(strFromU8(projectJson)) as { metadata?: unknown } | null)?.metadata;
+    const metadata = (parseJsonBytes(projectJson) as { metadata?: unknown } | null)?.metadata;
     return metadata && typeof metadata === "object" ? metadata as { projectName?: unknown; description?: unknown } : null;
   } catch {
     return null;
@@ -1867,6 +1890,10 @@ function validateShapeDefinition(definition: Record<string, unknown>, label: str
   if (!SHAPE_KINDS.has(kind)) throw new Error(`${label} has unknown shape type '${kind}'`);
   stringValue(definition.color, `${label}.color`);
   ["x", "z", "size", "width", "depth", "height", "rotation"].forEach((field) => finiteNumber(definition[field], `${label}.${field}`));
+  // (null as well as left out: a number that was not finite came out of JSON as null, and such a file opened before.)
+  for (const field of ["y", "rotationX", "rotationZ"] as const) {
+    if (definition[field] !== undefined && definition[field] !== null) finiteNumber(definition[field], `${label}.${field}`);
+  }
   if ((definition.width as number) <= 0 || (definition.depth as number) <= 0 || (definition.height as number) <= 0) {
     throw new Error(`${label} has non-positive dimensions`);
   }
@@ -1902,6 +1929,10 @@ function validateShapeDefinition(definition: Record<string, unknown>, label: str
   }
   // The slot a swap label was laid out for: a wall, or a compartment as "column,row".
   if (definition.gridfinityLabelShelf !== undefined && typeof definition.gridfinityLabelShelf !== "string") throw new Error(`${label}.gridfinityLabelShelf must be a name`);
+  // A swap label's own text, in place of its shelf's.
+  if (definition.gridfinityLabelOwnText !== undefined && (typeof definition.gridfinityLabelOwnText !== "string" || definition.gridfinityLabelOwnText.length > MAX_GRIDFINITY_LABEL_TEXT_LENGTH)) {
+    throw new Error(`${label}.gridfinityLabelOwnText must be a string of at most ${MAX_GRIDFINITY_LABEL_TEXT_LENGTH} characters`);
+  }
   // A Rounded box's own corner radii (Discussion #1470), also on a box frame made of one.
   if (definition.cornerFillets !== undefined) {
     const corners = definition.cornerFillets;
@@ -1985,8 +2016,11 @@ function validateShapeDefinition(definition: Record<string, unknown>, label: str
     throw new Error(`${label}.keyringTab must be true or false`);
   }
   // A reference image's see-through (#680): 0.1 to 1, or none on an old picture plate.
-  if (definition.imagePlate !== undefined && !isReferenceImageOpacity((definition.imagePlate as { opacity?: unknown } | null)?.opacity)) {
-    throw new Error(`${label}.imagePlate.opacity must be a number from 0.1 to 1`);
+  if (definition.imagePlate !== undefined) {
+    const plate = objectRecord(definition.imagePlate, `${label}.imagePlate`);
+    if (!isReferenceImageOpacity(plate.opacity)) {
+      throw new Error(`${label}.imagePlate.opacity must be a number from 0.1 to 1`);
+    }
   }
   // A pattern plate's settings: an object of known choices and numbers. Each is clamped where it is read, so only
   // what could not be read at all is refused.
@@ -2064,6 +2098,9 @@ function validateShapeDefinition(definition: Record<string, unknown>, label: str
   // A name tag's key ring hole (#215): a known side, a diameter within range, how far beyond the letters it sits; where it was put freely (#598).
   if (definition.textKeyring !== undefined && !isTextKeyring(definition.textKeyring)) {
     throw new Error(`${label}.textKeyring must be a side (left, right or top), a diameter of 1 to 20 mm and an offset, and a free place (#598) with corners of -1 or 1 if it has one`);
+  }
+  if (definition.textKeyring2 !== undefined && !isTextKeyring(definition.textKeyring2)) {
+    throw new Error(`${label}.textKeyring2 must be a side (left, right or top), a diameter of 1 to 20 mm and an offset, and a free place (#598) with corners of -1 or 1 if it has one`);
   }
   if (definition.parametricSource !== undefined) {
     // Was der Koerper vor dem Drehen war. Fehlt oder stimmt hier etwas nicht,
@@ -2232,7 +2269,7 @@ function validateShapeDefinition(definition: Record<string, unknown>, label: str
       const centerHoleSize = finiteNumber(definition.centerHoleSize, `${label}.centerHoleSize`);
       if (centerHoleSize < 0) throw new Error(`${label}.centerHoleSize cannot be negative`);
     }
-    if (!["spur", "helical", "herringbone", "bevel", "internal", "rack", "worm", "wormWheel"].includes(definition.gearType as string)) throw new Error(`${label}.gearType is invalid`);
+    if (!["spur", "helical", "herringbone", "bevel", "internal", "rack", "worm", "wormWheel", "ratchet"].includes(definition.gearType as string)) throw new Error(`${label}.gearType is invalid`);
     if (definition.gearRim !== undefined) {
       const rim = finiteNumber(definition.gearRim, `${label}.gearRim`);
       if (rim <= 0) throw new Error(`${label}.gearRim must be positive`);
@@ -2250,6 +2287,13 @@ function validateShapeDefinition(definition: Record<string, unknown>, label: str
     }
     if (definition.wormThroated !== undefined && typeof definition.wormThroated !== "boolean") {
       throw new Error(`${label}.wormThroated must be a boolean`);
+    }
+    if (definition.ratchetToothDepth !== undefined) {
+      const depth = finiteNumber(definition.ratchetToothDepth, `${label}.ratchetToothDepth`);
+      if (depth < 0.15 || depth > 1) throw new Error(`${label}.ratchetToothDepth is outside the supported range`);
+    }
+    if (definition.ratchetDirection !== undefined && definition.ratchetDirection !== "clockwise" && definition.ratchetDirection !== "anticlockwise") {
+      throw new Error(`${label}.ratchetDirection is invalid`);
     }
     if (definition.helixAngle !== undefined) {
       const helixAngle = finiteNumber(definition.helixAngle, `${label}.helixAngle`);
@@ -2370,6 +2414,14 @@ function validateShapeDefinition(definition: Record<string, unknown>, label: str
     const cornerRelief = finiteNumber(definition.cornerRelief, `${label}.cornerRelief`);
     if (cornerRelief < 0 || cornerRelief > 1e6) throw new Error(`${label}.cornerRelief is outside the supported range`);
   }
+  if (kind === "head") {
+    // Lenient on purpose: the geometry clamps the values itself; only nonsense is refused.
+    for (const key of ["headCrown", "headJaw", "headNeck", "headTop"] as const) {
+      if (definition[key] === undefined) continue;
+      const value = finiteNumber(definition[key], `${label}.${key}`);
+      if (value < -1e6 || value > 1e6) throw new Error(`${label}.${key} is outside the supported range`);
+    }
+  }
   if (kind === "curvedCone") {
     // Lenient on purpose: the geometry clamps the values itself; only nonsense is refused.
     for (const key of ["curvedConeTop", "curvedConeBend"] as const) {
@@ -2389,6 +2441,7 @@ function validateShapeDefinition(definition: Record<string, unknown>, label: str
   if (kind === "latch") {
     // Lenient on purpose: the geometry clamps the values itself; only nonsense is refused.
     if (definition.latchPart !== undefined && definition.latchPart !== "both" && definition.latchPart !== "pins" && definition.latchPart !== "clip") throw new Error(`${label}.latchPart must be "both", "pins" or "clip"`);
+    if (definition.latchPinsFitBox !== undefined && typeof definition.latchPinsFitBox !== "boolean") throw new Error(`${label}.latchPinsFitBox must be boolean`);
     for (const key of ["latchWidth", "latchGrip", "latchSpacing"] as const) {
       if (definition[key] === undefined) continue;
       const value = finiteNumber(definition[key], `${label}.${key}`);
@@ -2432,6 +2485,9 @@ function validateShapeDefinition(definition: Record<string, unknown>, label: str
     }
     if (definition.gridfinityLabelCorner !== undefined && definition.gridfinityLabelCorner !== "round" && definition.gridfinityLabelCorner !== "chamfer") {
       throw new Error(`${label}.gridfinityLabelCorner is invalid`);
+    }
+    for (const key of Object.values(GRIDFINITY_LABEL_OUTSIDE_KEYS)) {
+      if (definition[key] !== undefined && definition[key] !== "wall") throw new Error(`${label}.${key} is invalid`);
     }
     // The letters on the shelves (#1308): a text as long as a text shape's, in a built-in font or a font of one's own, whose letters the design brings along.
     for (const key of Object.values(GRIDFINITY_LABEL_TEXT_KEYS)) {
@@ -2688,11 +2744,11 @@ function validateShapeDefinition(definition: Record<string, unknown>, label: str
     if (definition.pipeClampPlay !== undefined && finiteNumber(definition.pipeClampPlay, `${label}.pipeClampPlay`) < 0) {
       throw new Error(`${label}.pipeClampPlay must not be below 0`);
     }
-    if (definition.pipeClampScrewSize !== undefined && !["M3", "M4", "M5", "M6", "M8"].includes(String(definition.pipeClampScrewSize))) {
+    if (definition.pipeClampScrewSize !== undefined && (typeof definition.pipeClampScrewSize !== "string" || !["M3", "M4", "M5", "M6", "M8"].includes(definition.pipeClampScrewSize))) {
       throw new Error(`${label}.pipeClampScrewSize must be M3, M4, M5, M6 or M8`);
     }
-    if (definition.pipeClampParts !== undefined && definition.pipeClampParts !== "onePiece" && definition.pipeClampParts !== "twoHalves" && definition.pipeClampParts !== "strap") {
-      throw new Error(`${label}.pipeClampParts must be onePiece, twoHalves or strap`);
+    if (definition.pipeClampParts !== undefined && definition.pipeClampParts !== "onePiece" && definition.pipeClampParts !== "twoHalves" && definition.pipeClampParts !== "strap" && definition.pipeClampParts !== "pClip") {
+      throw new Error(`${label}.pipeClampParts must be onePiece, twoHalves, strap or pClip`);
     }
     if (definition.pipeClampDiameter2 !== undefined && finiteNumber(definition.pipeClampDiameter2, `${label}.pipeClampDiameter2`) < 0) {
       throw new Error(`${label}.pipeClampDiameter2 must not be below 0`);
@@ -2705,6 +2761,20 @@ function validateShapeDefinition(definition: Record<string, unknown>, label: str
     }
     if (definition.pipeClampNutPocket !== undefined && typeof definition.pipeClampNutPocket !== "boolean") {
       throw new Error(`${label}.pipeClampNutPocket must be a boolean`);
+    }
+    if (definition.pipeClampSingleEar !== undefined && typeof definition.pipeClampSingleEar !== "boolean") {
+      throw new Error(`${label}.pipeClampSingleEar must be a boolean`);
+    }
+    if (definition.pipeClampSpacer !== undefined && typeof definition.pipeClampSpacer !== "boolean") {
+      throw new Error(`${label}.pipeClampSpacer must be a boolean`);
+    }
+    if (definition.pipeClampSlots !== undefined && typeof definition.pipeClampSlots !== "boolean") {
+      throw new Error(`${label}.pipeClampSlots must be a boolean`);
+    }
+    for (const key of ["pipeClampSpacerThickness", "pipeClampSlotWidth", "pipeClampSlotPitch", "pipeClampSlotDepth"] as const) {
+      if (definition[key] !== undefined && finiteNumber(definition[key], `${label}.${key}`) <= 0) {
+        throw new Error(`${label}.${key} must be above 0`);
+      }
     }
   }
   if (kind === "archPart") {
@@ -2793,16 +2863,17 @@ function validateShapeDefinition(definition: Record<string, unknown>, label: str
   }
   if (kind === "skadis") {
     // The bin, cup and board beside the hook; lenient the same way, the geometry clamps the values.
-    if (definition.skadisPart !== undefined && !["hook", "bin", "cup", "board", "label", "rail", "railPeg", "openGrid", "openGridSnap", "tClip", "tClipSeat", "joiner", "edgeJoiner"].includes(definition.skadisPart as string)) {
-      throw new Error(`${label}.skadisPart must be hook, bin, cup, board, label, rail, railPeg, openGrid, openGridSnap, tClip, tClipSeat, joiner or edgeJoiner`);
+    if (definition.skadisPart !== undefined && !["hook", "bin", "cup", "board", "label", "rail", "railPeg", "openGrid", "openGridSnap", "openGridConnector", "tClip", "tClipSeat", "joiner", "edgeJoiner"].includes(definition.skadisPart as string)) {
+      throw new Error(`${label}.skadisPart must be hook, bin, cup, board, label, rail, railPeg, openGrid, openGridSnap, openGridConnector, tClip, tClipSeat, joiner or edgeJoiner`);
     }
-    for (const key of ["skadisWall", "skadisFloor", "skadisCornerRadius", "skadisBoard", "skadisLabelWidth", "skadisLabelHeight", "skadisLabelThickness", "skadisNotchWidth", "skadisNotchDepth", "skadisSlotChamfer", "skadisSplitBed", "skadisScrewSpacing"] as const) {
+    for (const key of ["skadisWall", "skadisFloor", "skadisCornerRadius", "skadisBoard", "skadisLabelWidth", "skadisLabelHeight", "skadisLabelThickness", "skadisNotchWidth", "skadisNotchDepth", "skadisSlotChamfer", "skadisSplitBed", "skadisScrewSpacing", "tClipSeatWall", "skadisScrewSize"] as const) {
       if (definition[key] === undefined) continue;
       const value = finiteNumber(definition[key], `${label}.${key}`);
       if (value < 0 || value > 1e6) throw new Error(`${label}.${key} is outside the supported range`);
     }
     // The board's open edges (Discussion #1427): a comma-separated list of left, right, top and bottom.
-    if (definition.skadisOpenEdges !== undefined && (typeof definition.skadisOpenEdges !== "string" || definition.skadisOpenEdges.split(",").some((edge) => !["left", "right", "top", "bottom"].includes(edge.trim())))) {
+    // Read as normalizeSkadisOpenEdges reads it: words split at commas or spaces, any case; empty is a closed board.
+    if (definition.skadisOpenEdges !== undefined && (typeof definition.skadisOpenEdges !== "string" || definition.skadisOpenEdges.split(/[\s,]+/).filter(Boolean).some((edge) => !["left", "right", "top", "bottom"].includes(edge.toLowerCase())))) {
       throw new Error(`${label}.skadisOpenEdges must list left, right, top or bottom, comma-separated`);
     }
     if (definition.skadisScrewHoles !== undefined && typeof definition.skadisScrewHoles !== "boolean") throw new Error(`${label}.skadisScrewHoles must be true or false`);
@@ -2837,7 +2908,8 @@ function validateShapeDefinition(definition: Record<string, unknown>, label: str
     if (definition.bentTubeProfile !== undefined && !BENT_TUBE_PROFILE_VALUES.has(definition.bentTubeProfile as string)) {
       throw new Error(`${label}.bentTubeProfile is invalid`);
     }
-    if (definition.bentTubeInnerProfile !== undefined && definition.bentTubeInnerProfile !== "none" && !BENT_TUBE_PROFILE_VALUES.has(definition.bentTubeInnerProfile as string)) {
+    // The opening keeps a regular profile, as on the bent tube: the inspector and the AI connection never offer a rectangle.
+    if (definition.bentTubeInnerProfile !== undefined && definition.bentTubeInnerProfile !== "none" && !BENT_TUBE_INNER_PROFILE_VALUES.has(definition.bentTubeInnerProfile as string)) {
       throw new Error(`${label}.bentTubeInnerProfile is invalid`);
     }
     if (definition.washer !== undefined && typeof definition.washer !== "boolean") {
@@ -3563,7 +3635,7 @@ async function readPackagedLyl(bytes: Uint8Array, currentStateOnly = false, boun
     throw new Error(`Could not expand .lyl package: ${error instanceof Error ? error.message : "corrupt ZIP data"}`);
   }
   try {
-    raw = JSON.parse(strFromU8(files["project.json"]));
+    raw = parseJsonBytes(files["project.json"]);
   } catch {
     throw new Error("project.json is malformed");
   }
@@ -3621,15 +3693,20 @@ export async function withLylProjectName(input: ArrayBuffer | Uint8Array, projec
   if (matches(packagedLylMetadata(await unzipProjectJson(bytes)))) return bytes;
   const { files, validated } = await readPackagedLyl(bytes);
   if (matches(validated.document.metadata)) return bytes;
-  const raw = JSON.parse(strFromU8(files["project.json"])) as { metadata: { projectName: string; description?: string } };
+  const raw = parseJsonBytes(files["project.json"]) as { metadata: { projectName: string; description?: string } };
   raw.metadata.projectName = name;
   if (text !== undefined) {
     if (text) raw.metadata.description = text;
     else delete raw.metadata.description;
   }
-  files["project.json"] = strToU8(JSON.stringify(raw));
+  const nextProjectJson = strToU8(JSON.stringify(raw));
+  if (nextProjectJson.byteLength > LYL_LIMITS.projectJsonBytes) throw new Error(PROJECT_TOO_LARGE_TEXT);
   // What went in without deflate (attached photos and PDF files) goes in so again (Antigravity round 40).
-  const { stored } = inspectZipBeforeExpansion(bytes);
+  const { sizes, expandedBytes, stored } = inspectZipBeforeExpansion(bytes);
+  if (expandedBytes - (sizes.get("project.json") ?? 0) + nextProjectJson.byteLength > LYL_LIMITS.expandedBytes) {
+    throw new Error(EXPANDED_LIMIT_MESSAGE);
+  }
+  files["project.json"] = nextProjectJson;
   stored.delete("project.json");
   return zipAsync(Object.fromEntries(Object.entries(files).sort(([a], [b]) => a.localeCompare(b))), 1, stored);
 }
@@ -3652,8 +3729,15 @@ export function lylThumbnailFiles(png: Uint8Array | null | undefined): Record<st
 export async function withLylThumbnail(input: ArrayBuffer | Uint8Array, png: Uint8Array | null | undefined): Promise<Uint8Array> {
   const bytes = projectInputBytes(input);
   const prefix = strFromU8(bytes.subarray(0, Math.min(bytes.length, 64))).trimStart();
-  if (!png || png.byteLength === 0 || prefix.startsWith("{")) return bytes;
-  const { stored } = inspectZipBeforeExpansion(bytes);
+  if (!png || png.byteLength === 0 || png.byteLength > LYL_LIMITS.assetBytes || prefix.startsWith("{")) return bytes;
+  const { sizes, expandedBytes, stored } = inspectZipBeforeExpansion(bytes);
+  const priorBytes = sizes.get(LYL_THUMBNAIL_FILE);
+  if (
+    (priorBytes === undefined && sizes.size >= LYL_LIMITS.entries)
+    || expandedBytes - (priorBytes ?? 0) + png.byteLength > LYL_LIMITS.expandedBytes
+  ) {
+    return bytes;
+  }
   const files = await unzipAsync(bytes);
   files[LYL_THUMBNAIL_FILE] = png;
   stored.delete(LYL_THUMBNAIL_FILE);
@@ -3668,7 +3752,7 @@ export async function importLylProject(input: ArrayBuffer | Uint8Array, options:
     if (bytes.byteLength > LYL_LIMITS.projectJsonBytes) throw new Error("Legacy JSON project exceeds the supported size limit");
     let raw: unknown;
     try {
-      raw = JSON.parse(strFromU8(bytes));
+      raw = parseJsonBytes(bytes);
     } catch {
       throw new Error("Legacy JSON project is malformed");
     }

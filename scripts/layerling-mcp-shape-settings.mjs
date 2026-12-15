@@ -11,7 +11,7 @@
 export const bodySettingKeys = ["taperTopWidth", "taperTopDepth", "taperBottomWidth", "taperBottomDepth", "extrudeTwist", "extrudeTopOffsetX", "extrudeTopOffsetZ", "slopeEnd", "slopeSide", "slopeCurve", "slopeFrom", "sideDrop", "sideCurve", "narrowEnd", "narrowSide", "narrowCurve", "narrowStart"];
 
 export const settingKinds = {
-  sides: ["cylinder", "slot", "ellipse", "polygon", "roof", "cone", "pyramid", "roundRoof", "curvedCone", "torus", "tube", "counterbore", "countersink", "doubleCountersink", "finishingWasher", "teardrop"],
+  sides: ["cylinder", "slot", "ellipse", "polygon", "roof", "cone", "pyramid", "roundRoof", "curvedCone", "head", "torus", "tube", "counterbore", "countersink", "doubleCountersink", "finishingWasher", "teardrop", "sector"],
   steps: ["sphere", "halfSphere", "paraboloid", "torus"],
   washer: ["tube"],
   bevel: ["tube", "text"],
@@ -20,6 +20,10 @@ export const settingKinds = {
   baseRadius: ["cone"],
   curvedConeTop: ["curvedCone"],
   curvedConeBend: ["curvedCone"],
+  headCrown: ["head"],
+  headJaw: ["head"],
+  headNeck: ["head"],
+  headTop: ["head"],
   screwBossFastener: ["screwBoss"],
   screwBossSize: ["screwBoss"],
   screwBossHole: ["screwBoss"],
@@ -77,6 +81,8 @@ export const settingKinds = {
   wormDiameterFactor: ["gear"],
   wormHand: ["gear"],
   wormThroated: ["gear"],
+  ratchetToothDepth: ["gear"],
+  ratchetDirection: ["gear"],
   hirthSteepFlank: ["hirth"],
   hirthReverse: ["hirth"],
   gearType: ["gear"],
@@ -142,7 +148,8 @@ export const settingKinds = {
   knurlAngle: ["knurl"],
   knurlChamfer: ["knurl"],
   hingeKnuckles: ["hinge"],
-  tubeBoreHole: ["tube", "bentTube"],
+  tubeBoreHole: ["tube", "bentTube", "skadis"],
+  tClipSeatWall: ["skadis"],
   hingeKnuckleWidth: ["hinge"],
   hingeStyle: ["hinge"],
   hingeConeSize: ["hinge"],
@@ -197,6 +204,10 @@ export const settingKinds = {
   gridfinityLabelCorner: ["gridfinity"],
   gridfinityLabelCornerSize: ["gridfinity"],
   gridfinityLabelSwap: ["gridfinity"],
+  gridfinityLabelOutsideBack: ["gridfinity"],
+  gridfinityLabelOutsideFront: ["gridfinity"],
+  gridfinityLabelOutsideLeft: ["gridfinity"],
+  gridfinityLabelOutsideRight: ["gridfinity"],
   gridfinityLabelBackText: ["gridfinity"],
   gridfinityLabelFrontText: ["gridfinity"],
   gridfinityLabelLeftText: ["gridfinity"],
@@ -341,6 +352,7 @@ export const settingKinds = {
   skadisSlotChamfer: ["skadis"],
   skadisSplitBed: ["skadis"],
   skadisScrewSpacing: ["skadis"],
+  skadisScrewSize: ["skadis"],
   skadisOpenEdges: ["skadis"],
   portProfile: ["port"],
   portClearance: ["port"],
@@ -430,6 +442,13 @@ export const settingKinds = {
   pipeClampSinkHead: ["pipeClamp"],
   pipeClampNutPocket: ["pipeClamp"],
   pipeClampParts: ["pipeClamp"],
+  pipeClampSingleEar: ["pipeClamp"],
+  pipeClampSpacer: ["pipeClamp"],
+  pipeClampSpacerThickness: ["pipeClamp"],
+  pipeClampSlots: ["pipeClamp"],
+  pipeClampSlotWidth: ["pipeClamp"],
+  pipeClampSlotPitch: ["pipeClamp"],
+  pipeClampSlotDepth: ["pipeClamp"],
   pipeClampDiameter2: ["pipeClamp"],
   pipeClampScrewRows: ["pipeClamp"],
   text: ["text"],
@@ -519,10 +538,13 @@ export function similarSettingNames(wanted, names) {
     .map((entry) => entry.name);
 }
 
+/** Read-only status markers that read_scene reports inside settings: accepted on round-trip and stripped before sending. */
+const readOnlySettingKeys = new Set(["pictureFrameHangersNoRoom"]);
+
 /** Die Namen im settings-Objekt, die es weder als Einstellung noch als Angabe des Werkzeugs gibt. */
 export function unknownShapeSettings(args, { schema, toolProperties }) {
   const settings = parsedSettings(args);
-  return settings ? Object.keys(settings).filter((key) => !(key in schema) && !(key in toolProperties)) : [];
+  return settings ? Object.keys(settings).filter((key) => !(key in schema) && !(key in toolProperties) && !readOnlySettingKeys.has(key)) : [];
 }
 
 function parsedSettings(args) {
@@ -568,6 +590,7 @@ export function flattenShapeSettings(args, { schema, toolProperties, kind }) {
   // A side count read back beside sidesFollowSize: true is only the number drawn at this size, not a fixed one;
   // sent back, it must not pin the count (Antigravity, round 35). A sides given directly fixes it and wins.
   const given = { ...settings };
+  for (const key of readOnlySettingKeys) delete given[key];
   if (flat.sides !== undefined) delete given.sidesFollowSize;
   else if (given.sidesFollowSize === true) delete given.sides;
   return { ...given, ...flat };

@@ -69,7 +69,7 @@ La marginea din stânga se află o bară îngustă. Fiecare buton, de sus în jo
 | {{icon:ToolbarNoteIcon}} | {{ui:editor.tool.note}} | Plasează o notiță pe proiect | [[N]] |
 | {{icon:eye}} | {{ui:visibility.notes}} | Arată sau ascunde notițele și punctele de reper | [[Shift]]+[[N]] |
 
-Unele butoane apar doar acolo unde pot fi folosite: cele două pentru degete pe un ecran tactil, a doua vizualizare pe un calculator, iar ochiul și săgeata planului de lucru cât timp acesta se află pe o față. Cu {{ui:workspace.measureBar}} pornit, ruleta, echera, raportorul și vederea în secțiune stau în schimb într-o bară proprie.
+Unele butoane apar doar acolo unde pot fi folosite: cele două pentru degete pe un ecran tactil, a doua vizualizare pe un calculator, iar ochiul și săgeata planului de lucru cât timp acesta se află pe o față. Cu {{ui:workspace.measureBar}} pornit, ruleta, echera și raportorul stau în schimb într-o bară proprie (vederea în secțiune se mută și ea acolo doar când bara de vizualizare este ascunsă).
 
 Mai în detaliu:
 
@@ -94,7 +94,7 @@ Un proiect se deschide așa cum l-ai lăsat: unghiul, mărirea și poziția vizu
 
 ### Nivelul de detaliu
 
-{{ui:detail.title}} din bara de vizualizare deschide un cursor pentru cât se desenează în jurul modelului tău, de la {{ui:detail.level5}} la {{ui:detail.level1}}. {{ui:detail.level4}} omite notițele și etichetele platformei, {{ui:detail.level3}} și punctele de reper și distanțele de la mutare și până la origine, {{ui:detail.level2}} și cotele de la selecție, liniile ajutătoare de fixare și săgețile axelor, iar {{ui:detail.level1}} și grila.
+{{ui:detail.title}} din bara de vizualizare deschide un cursor pentru cât se desenează în jurul modelului tău, de la {{ui:detail.level5}} la {{ui:detail.level1}}. {{ui:detail.level4}} omite notițele și etichetele platformei, {{ui:detail.level3}} și punctele de reper, distanțele de la mutare și până la origine, precum și înălțimea deasupra platformei, {{ui:detail.level2}} și cotele de la selecție, liniile ajutătoare de fixare și săgețile axelor, iar {{ui:detail.level1}} și grila. {{ui:detail.distances}} cuprinde distanțele la mutare, până la origine și înălțimea deasupra platformei, iar {{ui:detail.dimensions}} cuprinde casetele cu dimensiunile selecției (lățime, adâncime, înălțime) și unghiurile.
 
 Sub cursor, fiecare dintre acestea are propriul comutator; schimbă unul și nivelul se numește {{ui:detail.own}}. {{ui:detail.handles}}, pătratele și săgețile de la selecție, rămân la fiecare nivel până le oprești aici. Ce oprești în setări rămâne oprit la fiecare nivel. Ținând apăsat [[V]], se arată totul pentru un moment, inclusiv ce au ascuns [[Q]] și [[Shift+Q]]. Un câmp pe care faci clic între timp rămâne deschis după ce îl dai drumul. Se schimbă doar vizualizarea: fixarea și măsurarea merg mai departe, o măsurătoare a ruletei rămâne mereu, iar nici proiectul, nici o exportare nu se schimbă. Schița are propriul cursor, pentru notițe, muchiile altor piese, cote și grilă, iar acest browser le reține pe amândouă.
 
@@ -105,6 +105,8 @@ Sub cursor, fiecare dintre acestea are propriul comutator; schimbă unul și niv
 ## Privind înăuntru: vederea în secțiune
 
 {{ui:camera.sectionView}}, instrumentul de tăiere de sub butoanele planului de lucru, taie vizualizarea de-a lungul unui plan, ca să poți verifica pereți, cavități și piese care se potrivesc una în alta. Nu se taie nimic în realitate: proiectul, fișierele lui și fiecare exportare rămân întregi. Acolo unde planul trece printr-un solid, tăietura este umplută cu culoarea corpului, puțin mai închisă, iar o gaură din ea rămâne goală, ca să deosebești plinul de gol; fața umplută apare la o clipă după ce planul se oprește din mișcare. La {{ui:camera.sectionCutFace}} alegi cum arată tăietura: {{ui:camera.sectionCutFaceHatch}}, cea inițială, o hașurează ca pe un desen, iar un corp aflat în interiorul altuia este hașurat în sens invers, ca cele două să se deosebească; {{ui:camera.sectionCutFaceFill}} o umple uniform; {{ui:camera.sectionCutFaceOpen}} o lasă deschisă, iar tu privești în pielea corpului. Alegerea este valabilă pentru fiecare proiect.
+
+![Fereastra instrumentului Vedere în secțiune lângă un corp tăiat de-a lungul axei X: secțiunea arată gaura din interior.](shot:section-view)
 
 - Alege axa peste care stă planul: X (lățime), Y (adâncime) sau Z (înălțime), ca în câmpurile de poziție. Planul pornește la mijlocul proiectului tău.
 - {{ui:camera.sectionOrientation}} stabilește ce urmează aceste axe. {{ui:camera.sectionOrientationWorld}} ia axele proiectului. {{ui:camera.sectionOrientationWorkplane}} le ia pe cele ale planului de lucru: Z taie atunci paralel cu el, X și Y perpendicular pe el, iar poziția se măsoară de la originea lui. Cu planul de lucru pe o față înclinată, tai paralel cu acea față, iar tăietura se mută odată cu planul de lucru când îl muți. {{ui:camera.sectionOrientationView}} întoarce planul cu fața spre ecran: ia ce se află în față, iar cursorul îl împinge mai adânc în proiect de-a lungul liniei tale de privire, de exemplu pentru a ajunge la o piesă îngropată și a face clic pe ea. Când rotești vizualizarea, tăietura se rotește odată cu ea; mărirea și mutarea vizualizării o lasă unde este. Oprește {{ui:camera.sectionFollowView}} pentru a ține tăietura pe loc și a privi fața tăiată din lateral.
@@ -147,17 +149,17 @@ Când un proiect conține mai mult decât poate printa o platformă, de exemplu 
 
 - Fiecare platformă este la fel de mare ca planul de lucru, iar platformele stau una lângă alta, la dreapta primei, la 20 mm distanță. Un corp aparține platformei pe care stă mijlocul amprentei sale, așa că tragerea lui peste granița dintre platforme îl pune pe cealaltă platformă. Un proiect conține până la 12 platforme.
 - Un clic pe o platformă din bară o privește, iar formele noi, fișierele importate și piesele lipite aterizează atunci pe ea. {{ui:plates.showAll}} le privește pe toate. Un dublu clic pe o platformă sau {{ui:plates.rename}} îi dă un nume, cum ar fi „Capac”, care se scrie pe platformă.
-- {{ui:plates.selectBodies}}, butonul de lângă săgețile platformelor, selectează fiecare corp vizibil de pe platforma activă. Așa ajunge o platformă întreagă într-un alt proiect: selecteaz-o, apasă [[Ctrl]]+[[C]] pentru a o copia sau [[Ctrl]]+[[X]] pentru a o scoate, deschide celălalt proiect, fă clic pe platforma pe care trebuie să ajungă și apasă [[Ctrl]]+[[V]]. Piesele aterizează pe acea platformă așezate cum erau. [[Delete]] golește în schimb platforma.
+- {{ui:plates.selectBodies}}, butonul de după {{ui:plates.remove}}, selectează fiecare corp vizibil de pe platforma activă. Așa ajunge o platformă întreagă într-un alt proiect: selecteaz-o, apasă [[Ctrl]]+[[C]] pentru a o copia sau [[Ctrl]]+[[X]] pentru a o scoate, deschide celălalt proiect, fă clic pe platforma pe care trebuie să ajungă și apasă [[Ctrl]]+[[V]]. Piesele aterizează pe acea platformă așezate cum erau. [[Delete]] golește în schimb platforma.
 - O schiță nouă pe platformă pornește tot pe platforma activă: zona schiței arată acea platformă cu corpurile de pe ea, iar corpul terminat stă acolo.
 - {{ui:plates.moveLeft}} și {{ui:plates.moveRight}} schimbă ordinea, corpurile mutându-se odată cu platforma lor. {{ui:plates.remove}} scoate platforma activă; corpurile ei trec pe prima platformă în același loc.
 - {{ui:plates.arrange}} așază corpurile selectate, sau pe toate, rând cu rând pe platforme, cel mai mare primul, la 5 mm distanță, și adaugă platforme cât timp este nevoie. Un corp mai mare decât o platformă rămâne unde este.
   O selecție începe pe platforma pe care stă, sau pe platforma activă când se întinde pe mai multe, și continuă pe platformele următoare, niciodată înapoi pe cele anterioare; ce nu găsește loc acolo rămâne unde este.
-- {{ui:plates.perRow}}, lista de lângă el, stabilește câte platforme stau într-un rând: opt platforme pot sta ca două rânduri de câte patru. Rândul următor se află în față, iar corpurile se mută odată cu platformele lor. Anularea reia doar mutarea corpurilor, nu și rândurile, așa că schimbă rândurile înapoi din listă.
+- {{ui:plates.perRow}}, lista de lângă el, stabilește câte platforme stau într-un rând: opt platforme pot sta ca două rânduri de câte patru. Rândul următor se află în față, iar corpurile se mută odată cu platformele lor; Anularea readuce împreună atât rândurile, cât și corpurile.
 - {{ui:plates.export}} scrie platforma activă ca 3MF dintr-un singur clic, sub numele platformei și ce este selectat. [[Shift]] și un clic deschide fereastra de exportare cu acea platformă aleasă, pentru un alt format.
 - Cu o imprimantă aleasă, fiecare corp este verificat față de propria platformă, iar înălțimea de construcție se numără de la cel mai de jos corp de pe acea platformă. O platformă cu un corp care nu încape își arată numărul în roșu.
 - În proprietăți, X se numără de la mijlocul platformei proprii a corpului.
 
-Fereastra de exportare oferă atunci {{ui:export.plates}}: toate platformele într-un singur fișier, una lângă alta ca în proiect; câte un fișier pe platformă, împachetate într-un ZIP (STL, 3MF și OBJ); sau o singură platformă, setată acolo unde se află prima platformă. Un slicer deschide fiecare fișier ca pe o singură platformă, așa că pentru a printa platformele una după alta, ia fișierele pe platformă. În OrcaSlicer, „Arrange” într-un 3MF cu toate platformele pune corpurile care nu încap împreună pe o platformă, câte unul pe platformă. Mutarea corpurilor între platforme și aranjarea lor pot fi anulate; adăugarea, denumirea, ordonarea și eliminarea platformelor se păstrează cu proiectul, dar nu se anulează.
+Fereastra de exportare oferă atunci {{ui:export.plates}}: toate platformele într-un singur fișier, una lângă alta ca în proiect; câte un fișier pe platformă, împachetate într-un ZIP (STL, 3MF și OBJ); sau o singură platformă, setată acolo unde se află prima platformă. Un slicer deschide fiecare fișier ca pe o singură platformă, așa că pentru a printa platformele una după alta, ia fișierele pe platformă. În OrcaSlicer, „Arrange” într-un 3MF cu toate platformele pune corpurile care nu încap împreună pe o platformă, câte unul pe platformă. Mutarea corpurilor între platforme, aranjarea lor, ordonarea platformelor și eliminarea unei platforme pot fi anulate; adăugarea unei platforme goale și denumirea unei platforme se păstrează cu proiectul fără un pas de anulare.
 
 ## Grila și fixarea
 
@@ -178,7 +180,9 @@ Roata dințată din rândul de titlu ({{ui:editor.workspaceSettings}}) deschide 
 
 ### Aspect: temă și cub de vizualizare
 
-{{ui:workspace.theme}} stabilește schema de culori a întregului program: {{ui:workspace.themeSystem}} urmează calculatorul tău, celelalte sunt {{ui:workspace.themeLight}}, {{ui:workspace.themeDark}} și {{ui:workspace.themeGraphite}}. O poți schimba și în dreapta sus în editor.
+{{ui:workspace.theme}} stabilește schema de culori a întregului program: {{ui:workspace.themeSystem}} urmează calculatorul tău, celelalte sunt {{ui:workspace.themeLight}}, {{ui:workspace.themeSilver}}, {{ui:workspace.themeDark}} și {{ui:workspace.themeGraphite}}. O poți schimba și în dreapta sus în editor.
+
+![Editorul în schema de culori Argintiu: suprafețe gri neutre și o zonă de lucru deschisă.](shot:editor-silver)
 
 {{ui:workspace.shapeColors}} pune culoarea cu care pornește o formă nouă pe imaginile din biblioteca de forme (culoarea tipului ei sau cea salvată cu {{ui:inspector.saveDefaults}}). Oprește-l dacă preferi imagini gri; browserul își amintește alegerea.
 
@@ -189,6 +193,8 @@ Roata dințată din rândul de titlu ({{ui:editor.workspaceSettings}}) deschide 
 {{ui:workspace.toolbarSize}} face mai mici sau mai mari butoanele panglicii de sus, meniul ei de forme, bara de vizualizare din stânga și panoul de proprietăți din dreapta: {{ui:workspace.toolbarSizeSmall}}, {{ui:workspace.toolbarSizeMedium}} (ca întotdeauna până acum) sau {{ui:workspace.toolbarSizeLarge}}. Mic lasă mai mult loc planului de lucru pe un laptop; mare se nimerește mai ușor pe un ecran mare sau cu degetul. Cu butoane mari, grupurile panglicii trec pe un al doilea rând când fereastra este prea îngustă pentru ele. Mărimea se află în fila {{ui:workspace.ribbon}} a setărilor, se păstrează în acest browser și este valabilă pentru toate proiectele.
 
 {{ui:workspace.ribbonButtons}} scoate din panglică grupurile și butoanele pe care nu le folosești niciodată. Fă clic pe un grup ca să îi deschizi lista: {{ui:workspace.ribbonGroupShown}} scoate tot grupul, bifa de lângă un buton doar acel buton. {{ui:workspace.ribbonShowAll}} aduce totul înapoi. Un grup fără niciun buton rămas dispare, iar celelalte urcă, așa că încape mai mult din panglică pe un singur rând.
+
+![Pagina Panglică din setările spațiului de lucru, cu lista grupurilor și a butoanelor care pot fi scoase din panglică.](shot:settings-ribbon)
 
 Ce scoți doar iese din panglică: căutarea de comenzi ([[Ctrl]]+[[K]]) tot îl găsește, iar tasta lui tot îl execută. Săgețile de lângă un grup îl mută în sus sau în jos în listă, și deci de-a lungul panglicii; {{ui:workspace.ribbonResetOrder}} readuce ordinea cu care a venit. Săgețile de lângă un buton îl mută la fel în interiorul grupului său. Ajutorul rămâne mereu. Grupul Forme se mută și poate fi scos ca oricare altul; panoul lui se deschide în continuare din căutarea de comenzi. Alegerea se păstrează în acest browser și intră în fișierul din {{ui:workspace.exportSettings}}. Se aplică editorului 3D; schița are o bară proprie. Acolo {{ui:editor.group.clipboard}} și {{ui:editor.group.history}} stau în față, atâta timp cât stau înaintea lui {{ui:editor.group.shapes}} în panglica 3D; mutate după {{ui:editor.group.shapes}}, rămân după {{ui:sketch.group.select}}.
 
@@ -210,7 +216,7 @@ Vederea schiței are culorile ei proprii: {{ui:workspace.sketchBackground}} pent
 
 ![Setările de la Aspect: culorile fundalului și ale planului de lucru pentru tema deschisă și comutatorul pentru liniile de muchii de pe toate corpurile.](shot:settings-appearance)
 
-![Editorul în schema de culori întunecată. Schema de culori o stabilești în dreapta sus: Sistem, Luminos, Întunecat sau Grafit.](shot:editor-dark)
+![Editorul în schema de culori întunecată. Schema de culori o stabilești în dreapta sus: Sistem, Luminos, Argintiu, Întunecat sau Grafit.](shot:editor-dark)
 
 ### Aspect: săgețile axelor și liniile de muchii
 
@@ -230,7 +236,7 @@ Vederea schiței are culorile ei proprii: {{ui:workspace.sketchBackground}} pent
 
 ### Aspect: cotele pe planul de lucru
 
-{{ui:workspace.showMoveDimensions}} arată cu cât te muți la tragere sau cu tastele săgeți, {{ui:workspace.showOriginDimensions}} distanțele selecției față de originea platformei, și cu mai multe corpuri selectate. Cu {{ui:workspace.dimensionsAlwaysVisible}}, aceste cote rămân vizibile permanent, nu doar în timp ce tragi. Cât timp un corp rotit este selectat, unghiurile lui apar sub el pe planul de lucru; {{ui:workspace.showRotationAngles}} oprește asta. Mai multe în [Măsurare și notițe](chapter:measuring-and-notes).
+{{ui:workspace.showMoveDimensions}} arată cu cât te muți la tragere sau cu tastele săgeți, {{ui:workspace.showOriginDimensions}} distanțele selecției față de originea platformei, și cu mai multe corpuri selectate. Cu {{ui:workspace.dimensionsAlwaysVisible}}, aceste cote — precum și înălțimea deasupra platformei când un corp nu stă pe ea — rămân vizibile permanent, nu doar în timp ce tragi. Cât timp un corp rotit este selectat, unghiurile lui apar sub el pe planul de lucru; {{ui:workspace.showRotationAngles}} oprește asta. Mai multe în [Măsurare și notițe](chapter:measuring-and-notes).
 
 ### Comenzi: selectare și mutare
 

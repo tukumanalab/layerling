@@ -208,7 +208,7 @@ Bővebben: [Biztonsági mentés és továbbadás](chapter:files-and-saving#bizto
 
 ### Túl nagy a tervem a mentéshez. Mit tegyek?
 
-Az előzményei és a hálói együtt túl sok helyet foglalnak. A layerling már kevesebb előzménylépéssel is megpróbálta, mielőtt ezt jelezte. Töröld az előzményeket az előzménynézetben, egyszerűsítsd a legnehezebb importált hálókat, vagy ments .lyl-t csak a jelenlegi állapottal. A szerkesztő piros üzenetében ott a {{ui:historyView.delete}} gomb, így ehhez nem kell megnyitnod az előzménynézetet. Ha az üzenet azt mondja, hogy egy objektum túl nagy, akkor egyetlen háló vagy egy importált fájl több, mint amennyi egy projektfájlba belefér: ilyenkor nem az előzmények vannak útban, és csak a háló egyszerűsítése vagy az objektum eltávolítása segít.
+Az előzményei és a hálói együtt túl sok helyet foglalnak. A korlát 64 MB a projekt egyszerű szöveges adataira, tömörítés előtt; nem a lemezen lévő fájl mérete, amely tömörítve legfeljebb 512 MB lehet. A szöveget egy darabban kell beolvasni a böngészőlapba és objektumokká alakítani, ami a méretének többszörösét foglalja el a memóriában, egy böngészőlap pedig csak néhány GB-ot kap, bármennyi RAM is van a számítógépben. A layerling már kevesebb előzménylépéssel is megpróbálta, mielőtt ezt jelezte. Töröld az előzményeket az előzménynézetben, egyszerűsítsd a legnehezebb importált hálókat, vagy ments .lyl-t csak a jelenlegi állapottal. A szerkesztő piros üzenetében ott a {{ui:historyView.delete}} gomb, így ehhez nem kell megnyitnod az előzménynézetet. Ha az üzenet azt mondja, hogy egy objektum túl nagy, akkor egyetlen háló vagy egy importált fájl több, mint amennyi egy projektfájlba belefér: ilyenkor nem az előzmények vannak útban, és csak a háló egyszerűsítése vagy az objektum eltávolítása segít.
 
 Bővebben: [Biztonsági mentés és továbbadás](chapter:files-and-saving#biztonsagi-mentes-es-tovabbadas) és [Importált háló egyszerűsítése](chapter:files-and-saving#importalt-halo-egyszerusitese)
 
@@ -404,7 +404,7 @@ Továbbiak: [Ismétlés: sor és kör](chapter:select-and-arrange#ismetles-sor-e
 
 ### Hogyan választhatom ki, hogy kettévágáskor melyik fél kapja a csapokat?
 
-A {{ui:split.connectors.plugs}}, {{ui:split.connectors.lip}} és {{ui:split.connectors.dovetail}} kötéseknél a csapok, a perem vagy a csapnyelv mindig a vágósík nyila mögötti félre (a mínusz félre) kerülnek, a furatok, a mélyedés vagy a horony pedig arra a félre, amerre a nyíl mutat (a plusz félre). Kattints a {{ui:split.swapSides}} gombra a {{ui:split.title}} ablakban a sík 180°-os helybeni megfordításához — a két fél szerepet cserél anélkül, hogy a vágás elmozdulna.
+A {{ui:split.connectors.plugs}}, {{ui:split.connectors.lip}} és {{ui:split.connectors.dovetail}} kötéseknél a csapok, a perem vagy a csapnyelv mindig a vágósík nyila mögötti félre (a mínusz félre) kerülnek, a furatok, a mélyedés vagy a horony pedig arra a félre, amerre a nyíl mutat (a plusz félre). Kattints a {{ui:split.swapSides}} gombra a {{ui:split.title}} ablakban a sík 180°-os helybeni megfordításához — a két fél szerepet cserél anélkül, hogy a vágás elmozdulna. A fecskefark magától felcseréli őket annál a vágásnál, ahol a mínuszos félben több hornyának van hely, mint a pluszos félben, például egy, a vágás csak egyik oldalán megvastagított alkatrésznél; így minden vágás megtartja a nyelveit.
 
 Bővebben: [Kettévágás](chapter:solids-and-holes#kettevagas)
 

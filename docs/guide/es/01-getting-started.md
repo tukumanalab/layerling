@@ -13,7 +13,7 @@ Abre [layerling.com](https://layerling.com/). En la página de inicio, haz clic 
 
 Si ya tienes un archivo con el que quieres seguir trabajando, usa {{ui:dashboard.importGeometry}}. Sirve tanto para diseños de layerling (`.lyl`) como para archivos STL, OBJ, 3MF, STEP o SVG.
 
-Todos tus diseños aparecen después en la página de inicio, con una imagen de vista previa. Se guardan en el almacenamiento de tu navegador, automáticamente después de cada cambio, así que no hay botón de guardar. **layerling no se hace responsable de los diseños guardados en el navegador.** Un navegador puede fallar, o una actualización suya puede dar problemas, así que de vez en cuando haz una copia de seguridad de tus diseños con {{ui:dashboard.backupAll}}, en la página de inicio, o guárdalos como archivos. Una copia de seguridad se recupera con {{ui:dashboard.restoreBackup}}. Cómo meter diseños en un archivo y pasárselos a otras personas lo explica [Archivos y guardado](chapter:files-and-saving). Si quieres un aviso, activa {{ui:workspace.confirmTabClose}} en los ajustes (la rueda dentada de la cinta): el navegador preguntará antes de cerrar o recargar una pestaña con un diseño abierto. Este ajuste vale para todos los diseños de este navegador.
+Todos tus diseños aparecen después en la página de inicio, con una imagen de vista previa. Se guardan en el almacenamiento de tu navegador, automáticamente después de cada cambio, así que no hay botón de guardar. **layerling no se hace responsable de los diseños guardados en el navegador.** Un navegador puede fallar, o una actualización suya puede dar problemas, así que de vez en cuando haz una copia de seguridad de tus diseños con {{ui:dashboard.backupAll}}, en la página de inicio, o guárdalos como archivos. Una copia de seguridad se recupera con {{ui:dashboard.restoreBackup}}. Cómo meter diseños en un archivo y pasárselos a otras personas lo explica [Archivos y guardado](chapter:files-and-saving). Si quieres un aviso, activa {{ui:workspace.confirmTabClose}} en los ajustes (la rueda dentada de la fila del título): el navegador preguntará antes de cerrar o recargar una pestaña con un diseño abierto. Este ajuste vale para todos los diseños de este navegador.
 
 ## El editor de un vistazo
 
@@ -34,7 +34,7 @@ Pasa el ratón por encima de un botón para ver su nombre. Si no tienes claro qu
 
 ### Pegar
 
-{{ui:editor.tool.paste}} ([[Ctrl]]+[[V]]) añade al diseño lo que hayas copiado con {{ui:editor.tool.copy}}. {{ui:common.duplicate}} copia y pega en un solo paso. Al pegar, cada pieza queda un poco al lado de donde estaba. Las piezas que vienen de otro programa pueden caer lejos de la placa, y para ellas está {{ui:workspace.pasteCentered}} en los ajustes, dentro de {{ui:workspace.controls}}: al pegar, las piezas se juntan en el centro del plano de trabajo y bajan hasta él. Para pegar en un lugar concreto, haz clic derecho allí y elige {{ui:contextMenu.pasteHere}}, o señala el lugar y pulsa [[Ctrl]]+[[Shift]]+[[V]]. Las piezas llegan juntas con su centro a ese lugar y quedan apoyadas en el plano de trabajo.
+{{ui:editor.tool.paste}} ([[Ctrl]]+[[V]]) añade al diseño lo que hayas copiado con {{ui:editor.tool.copy}}. {{ui:common.duplicate}} copia y pega en un solo paso. Al pegar, cada pieza queda un poco al lado de donde estaba. Las piezas que vienen de otro programa pueden caer lejos de la placa, y para ellas está {{ui:workspace.pasteCentered}} en los ajustes, dentro de {{ui:workspace.controls}}: al pegar, las piezas se juntan en el centro del plano de trabajo y bajan hasta él. Para pegar en un lugar concreto, haz clic derecho allí y elige {{ui:contextMenu.pasteHere}}, o señala el lugar y pulsa [[Ctrl]]+[[Mayús]]+[[V]]. Las piezas llegan juntas con su centro a ese lugar y quedan apoyadas en el plano de trabajo.
 
 ### Eliminar
 
@@ -50,7 +50,7 @@ Pasa el ratón por encima de un botón para ver su nombre. Si no tienes claro qu
 
 ### Tema
 
-{{ui:common.theme}}, arriba del todo, elige el aspecto de layerling: como el de tu sistema, claro, oscuro o grafito.
+{{ui:common.theme}}, arriba del todo, elige el aspecto de layerling: como el de tu sistema, claro, plata, oscuro o grafito.
 
 ### Cambiar nombre del diseño
 
@@ -90,7 +90,7 @@ En la parte de abajo de la ventana: {{ui:dashboard.sponsor}} lleva a la página 
 
 ### Modo concentración
 
-En una pantalla pequeña, {{ui:focusMode.enter}} cede la fila del título y el pie de página al trabajo: lo activan el botón con las dos flechas hacia fuera arriba a la derecha, [[Ctrl]]+[[Shift]]+[[F]] o la búsqueda de comandos. La cinta sube y la vista llega hasta el borde de la ventana. Una pequeña barra bajo la cinta conserva la casa para la página de inicio, las pestañas {{ui:editor.modeGeometry}} y {{ui:editor.modeSketch}}, la lupa, los ajustes y el botón con las dos flechas hacia dentro, que termina el modo; arrastra la barra por su asa a otro sitio, y un doble clic en el asa la devuelve. layerling recuerda la elección en este navegador y, mientras el navegador ocupa toda la pantalla (F11), pasa solo al modo concentración.
+En una pantalla pequeña, {{ui:focusMode.enter}} cede la fila del título y el pie de página al trabajo: lo activan el botón con las dos flechas hacia fuera arriba a la derecha, [[Ctrl]]+[[Mayús]]+[[F]] o la búsqueda de comandos. La cinta sube y la vista llega hasta el borde de la ventana. Una pequeña barra bajo la cinta conserva la casa para la página de inicio, las pestañas {{ui:editor.modeGeometry}} y {{ui:editor.modeSketch}}, la lupa, los ajustes y el botón con las dos flechas hacia dentro, que termina el modo; arrastra la barra por su asa a otro sitio, y un doble clic en el asa la devuelve. layerling recuerda la elección en este navegador y, mientras el navegador ocupa toda la pantalla (F11), pasa solo al modo concentración.
 La barra también muestra el nombre del diseño; haz clic en él para cambiarlo sin salir del modo concentración.
 
 ## Tu primera pieza

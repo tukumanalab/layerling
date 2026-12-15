@@ -42,8 +42,9 @@ export function meshTopSilhouette(runtime: ManifoldToplevel, positions: ArrayLik
       const faces: [number, number, number][] = [];
       for (let index = 0; index < count; index += 3) vertices.push([positions[index], positions[index + 1], positions[index + 2]]);
       for (let index = 0; index < count / 3; index += 3) faces.push([index, index + 1, index + 2]);
-      const repair = closeSmallMeshHoles({ name: "silhouette", vertices, faces });
-      if (repair.closed > 0) {
+      const input = { name: "silhouette", vertices, faces };
+      const repair = closeSmallMeshHoles(input);
+      if (repair.closed > 0 || repair.mesh !== input) {
         const cappedVerts = new Float32Array(repair.mesh.vertices.length * 3);
         repair.mesh.vertices.forEach((vertex, at) => cappedVerts.set(vertex, at * 3));
         const cappedTris = new Uint32Array(repair.mesh.faces.length * 3);
@@ -83,6 +84,7 @@ export function meshTopSilhouette(runtime: ManifoldToplevel, positions: ArrayLik
 /** The loops as one SVG path, each closed. */
 export function silhouettePath(loops: readonly SilhouetteLoop[]): string {
   return loops
+    .filter((loop) => loop.length > 0)
     .map((loop) => `M ${loop[0].x} ${loop[0].z} ${loop.slice(1).map((point) => `L ${point.x} ${point.z}`).join(" ")} Z`)
     .join(" ");
 }

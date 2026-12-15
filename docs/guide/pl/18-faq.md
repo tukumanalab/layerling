@@ -208,7 +208,7 @@ Więcej: [Kopie zapasowe i przekazywanie](chapter:files-and-saving#kopie-zapasow
 
 ### Mój projekt jest za duży, żeby go zapisać. Co teraz?
 
-Jego historia i siatki razem zajmują za dużo miejsca. Zanim layerling o tym powie, próbował już z mniejszą liczbą kroków historii. Usuń historię w widoku historii, uprość najcięższe zaimportowane siatki albo zapisz .lyl tylko z obecnym stanem. Czerwona informacja w edytorze ma przycisk {{ui:historyView.delete}}, więc nie trzeba w tym celu otwierać widoku historii. Jeśli komunikat mówi, że jeden obiekt jest zbyt duży, to pojedyncza siatka lub zaimportowany plik jest większy, niż mieści plik projektu: wtedy to nie historia przeszkadza i pomaga tylko uproszczenie tej siatki albo usunięcie obiektu.
+Jego historia i siatki razem zajmują za dużo miejsca. Limit wynosi 64 MB dla danych projektu jako zwykłego tekstu, zanim zostaną spakowane; nie jest to rozmiar pliku na dysku, który spakowany może mieć do 512 MB. Tekst musi zostać wczytany do karty przeglądarki w jednym kawałku i zamieniony na obiekty, co zajmuje w pamięci wielokrotność jego rozmiaru, a karta dostaje tylko kilka GB bez względu na to, ile RAM-u ma komputer. Zanim layerling o tym powie, próbował już z mniejszą liczbą kroków historii. Usuń historię w widoku historii, uprość najcięższe zaimportowane siatki albo zapisz .lyl tylko z obecnym stanem. Czerwona informacja w edytorze ma przycisk {{ui:historyView.delete}}, więc nie trzeba w tym celu otwierać widoku historii. Jeśli komunikat mówi, że jeden obiekt jest zbyt duży, to pojedyncza siatka lub zaimportowany plik jest większy, niż mieści plik projektu: wtedy to nie historia przeszkadza i pomaga tylko uproszczenie tej siatki albo usunięcie obiektu.
 
 Więcej: [Kopie zapasowe i przekazywanie](chapter:files-and-saving#kopie-zapasowe-i-przekazywanie) i [Upraszczanie zaimportowanej siatki](chapter:files-and-saving#upraszczanie-zaimportowanej-siatki)
 
@@ -404,7 +404,7 @@ Więcej: [Szyki: rząd i okrąg](chapter:select-and-arrange#szyki-rzad-i-okrag)
 
 ### Jak wybrać, która połowa po podziale dostanie kołki?
 
-Przy {{ui:split.connectors.plugs}}, {{ui:split.connectors.lip}} i {{ui:split.connectors.dovetail}} kołki, kołnierz lub pióro zawsze znajdują się na połowie za strzałką płaszczyzny cięcia (połowie minus), a otwory, wycięcie lub wpust w połowie, na którą wskazuje strzałka (połowie plus). Kliknij {{ui:split.swapSides}} w oknie {{ui:split.title}}, aby obrócić płaszczyznę o 180° w miejscu — połowy zamienią się rolami bez przesuwania cięcia.
+Przy {{ui:split.connectors.plugs}}, {{ui:split.connectors.lip}} i {{ui:split.connectors.dovetail}} kołki, kołnierz lub pióro zawsze znajdują się na połowie za strzałką płaszczyzny cięcia (połowie minus), a otwory, wycięcie lub wpust w połowie, na którą wskazuje strzałka (połowie plus). Kliknij {{ui:split.swapSides}} w oknie {{ui:split.title}}, aby obrócić płaszczyznę o 180° w miejscu — połowy zamienią się rolami bez przesuwania cięcia. Jaskółczy ogon sam je zamienia przy cięciu, w którym połowa z minusem ma miejsce na więcej jego rowków niż połowa z plusem, jak w części pogrubionej tylko po jednej stronie cięcia; dzięki temu każde cięcie zachowuje swoje wpusty.
 
 Więcej: [Dzielenie](chapter:solids-and-holes#dzielenie)
 

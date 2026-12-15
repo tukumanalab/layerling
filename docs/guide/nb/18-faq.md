@@ -208,7 +208,7 @@ Mer: [Sikkerhetskopiere og gi videre](chapter:files-and-saving#backing-up-and-pa
 
 ### Designet mitt er for stort til å lagres. Hva nå?
 
-Historikken og nettene tar for mye plass til sammen. layerling har allerede prøvd med færre historikksteg før det sier fra om det. Slett historikken i historikkvisningen, forenkle de tyngste importerte nettene, eller lagre en .lyl med bare den nåværende tilstanden. Det røde varselet om det i editoren har knappen {{ui:historyView.delete}}, så du trenger ikke å åpne historikkvisningen for det. Hvis meldingen sier at ett objekt er for stort, er et enkelt nett eller en importert fil større enn en prosjektfil kan romme: da er det ikke historikken som står i veien, og bare å forenkle det nettet eller fjerne objektet hjelper.
+Historikken og nettene tar for mye plass til sammen. Grensen er 64 MB for prosjektets data som ren tekst, før den pakkes; det er ikke størrelsen på filen på disken, som kan være opptil 512 MB pakket. Teksten må leses inn i nettleserfanen i ett stykke og gjøres om til objekter, noe som krever flere ganger sin egen størrelse i minne, og en fane får bare noen få GB uansett hvor mye RAM datamaskinen har. layerling har allerede prøvd med færre historikksteg før det sier fra om det. Slett historikken i historikkvisningen, forenkle de tyngste importerte nettene, eller lagre en .lyl med bare den nåværende tilstanden. Det røde varselet om det i editoren har knappen {{ui:historyView.delete}}, så du trenger ikke å åpne historikkvisningen for det. Hvis meldingen sier at ett objekt er for stort, er et enkelt nett eller en importert fil større enn en prosjektfil kan romme: da er det ikke historikken som står i veien, og bare å forenkle det nettet eller fjerne objektet hjelper.
 
 Mer: [Sikkerhetskopiere og gi videre](chapter:files-and-saving#backing-up-and-passing-on) og [Forenkle et importert nett](chapter:files-and-saving#simplifying-an-imported-mesh)
 
@@ -404,7 +404,7 @@ Mer: [Mønstre: rad og sirkel](chapter:select-and-arrange#m-nstre-rad-og-sirkel)
 
 ### Hvordan velger jeg hvilken halvdel av en deling som får tappene?
 
-Med {{ui:split.connectors.plugs}}, {{ui:split.connectors.lip}} og {{ui:split.connectors.dovetail}} står tappene, kanten eller fjæren alltid på halvdelen bak pilen på snittplanet (minushalvdelen), og hullene, forsenkningen eller sporet i halvdelen pilen peker mot (plushalvdelen). Klikk {{ui:split.swapSides}} i vinduet {{ui:split.title}} for å snu planet 180° på stedet — halvdelene bytter roller uten at snittet flytter seg.
+Med {{ui:split.connectors.plugs}}, {{ui:split.connectors.lip}} og {{ui:split.connectors.dovetail}} står tappene, kanten eller fjæren alltid på halvdelen bak pilen på snittplanet (minushalvdelen), og hullene, forsenkningen eller sporet i halvdelen pilen peker mot (plushalvdelen). Klikk {{ui:split.swapSides}} i vinduet {{ui:split.title}} for å snu planet 180° på stedet — halvdelene bytter roller uten at snittet flytter seg. En svalehale bytter dem selv ved et snitt der minus-halvdelen har plass til flere av sporene enn pluss-halvdelen, som ved en del som er gjort tykkere på den ene siden av snittet; slik beholder hvert snitt tungene sine.
 
 Mer: [Deling](chapter:solids-and-holes#deling)
 

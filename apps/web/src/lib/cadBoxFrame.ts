@@ -15,6 +15,7 @@ export function boxFrameSolid(cad: OcctKernel, width: number, depth: number, hei
     throw new Error("The selected primitive has invalid dimensions");
   }
   const made: ShapeHandle[] = [];
+  let result: ShapeHandle | null = null;
   const block = (sx: number, sy: number, sz: number) => {
     const handle = cad.makeBoxFromCorners({ x: -sx / 2, y: height / 2 - sy / 2, z: -sz / 2 }, { x: sx / 2, y: height / 2 + sy / 2, z: sz / 2 });
     made.push(handle);
@@ -57,19 +58,19 @@ export function boxFrameSolid(cad: OcctKernel, width: number, depth: number, hei
       body = cad.cut(body, tool(sx, sy, sz));
       made.push(body);
     }
-    made.pop();
     if (!cad.isSolid(body)) {
       const solids = cad.getSubShapes(body, "solid");
-      cad.release(body);
       if (solids.length !== 1) {
         for (const solid of solids) cad.release(solid);
         throw new Error("The box frame could not be built as one body");
       }
-      return solids[0];
+      result = solids[0];
+      return result;
     }
-    return body;
+    result = body;
+    return result;
   } finally {
-    for (const handle of made) cad.release(handle);
+    for (const handle of made) if (handle !== result) cad.release(handle);
   }
 }
 
@@ -115,12 +116,19 @@ function roundedOutline(cad: OcctKernel, made: ShapeHandle[], width: number, dep
  * trimmed together to 0.02 mm short of the height, as cadProfileSolid.ts does.
  */
 function roundedEnds(cad: OcctKernel, made: ShapeHandle[], body: ShapeHandle, height: number, top: number, bottom: number, halfNarrow: number): ShapeHandle {
-  const endEdges = (shape: ShapeHandle, atTop: boolean) => cad.getSubShapes(shape, "edge").filter((edge) => {
-    const box = cad.getBoundingBox(edge);
-    return Math.abs(box.ymax - box.ymin) < 1e-6 && Math.abs(box.ymin - (atTop ? height : 0)) < 1e-6;
-  });
+  const endEdges = (shape: ShapeHandle, atTop: boolean) => {
+    const all = cad.getSubShapes(shape, "edge");
+    made.push(...all);
+    return all.filter((edge) => {
+      const box = cad.getBoundingBox(edge);
+      return Math.abs(box.ymax - box.ymin) < 1e-6 && Math.abs(box.ymin - (atTop ? height : 0)) < 1e-6;
+    });
+  };
   const valid = (shape: ShapeHandle) => {
-    if (!cad.isSolid(shape) || !cad.isValid(shape) || !(cad.getVolume(shape) > 0)) throw new Error("The rounded ends of the box frame are not valid");
+    if (!cad.isSolid(shape) || !cad.isValid(shape) || !(cad.getVolume(shape) > 0)) {
+      made.push(shape);
+      throw new Error("The rounded ends of the box frame are not valid");
+    }
     return shape;
   };
   const roundBoth = (topRadius: number, bottomRadius: number) => {

@@ -9,6 +9,7 @@ import { ArchiveRestore, ArrowDownWideNarrow, Box as BoxIcon, ChevronDown, Chevr
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useModalDialog } from "@/lib/useModalDialog";
 import { isSaveShortcut } from "@/lib/keyPressed";
+import { escapeWasHandled } from "@/lib/escapeHandled";
 import { useSettingsSearch } from "@/lib/useSettingsSearch";
 import { useMovablePanel } from "@/lib/useMovablePanel";
 import { SpaceMouseSetting } from "@/components/workplane/SpaceMouseSetting";
@@ -203,6 +204,7 @@ const GRID_BLOCK_PRESETS = ["1 mm", "2.5 mm", "5 mm", "10 mm", "20 mm", "50 mm",
 const THEME_LABEL_KEYS: Record<AppThemePreference, MessageKey> = {
   system: "workspace.themeSystem",
   light: "workspace.themeLight",
+  silver: "workspace.themeSilver",
   dark: "workspace.themeDark",
   graphite: "workspace.themeGraphite",
 };
@@ -240,6 +242,7 @@ const GEAR_TYPE_OPTIONS: Array<{ value: GearType; label: MessageKey }> = [
   { value: "rack", label: "gear.rack" },
   { value: "worm", label: "gear.worm" },
   { value: "wormWheel", label: "gear.wormWheel" },
+  { value: "ratchet", label: "gear.ratchet" },
 ];
 const GEAR_PROFILE_OPTIONS: Array<{ value: GearProfile; label: MessageKey }> = [
   { value: "involute", label: "gear.profileInvolute" },
@@ -287,10 +290,10 @@ const BENT_TUBE_OUTER_PROFILE_OPTIONS: Array<{ value: BentTubeProfile; label: Me
 type ShapeSpecialNumberKey = "steps" | "sides" | "bevel" | "segments" | "topRadius" | "baseRadius" | "teeth" | "toothSize" | "toothWidth" | "centerHoleSize" | "helixAngle" | "helixQuality" | "gearPressureAngle" | "gearBacklash" | "gearRim" | "threadDiameter" | "threadPitch" | "threadClearance" | "threadBoltClearance" | "threadAxialClearance" | "threadQuality" | "threadChamfer" | "threadHeadChamfer" | "springTurns" | "springWire" | "springInner" | "springQuality" | "topWidth" | "topDepth" | "starPoints" | "starInnerSize" | "starOuterFillet" | "starInnerFillet" | "starQuality" | "heartTipFillet" | "heartQuality" | "crescentThickness" | "crescentTipFillet" | "crescentQuality" | "honeycombCellSize" | "honeycombWallThickness" | "honeycombFrameWidth" | "dovetailNeckWidth" | "dovetailClearance" | "skadisClearance" | "skadisFillet" | "skadisRound" | "skadisArm" | "skadisArmThickness" | "skadisTip" | "skadisOpening" | "skadisForkGap" | "skadisLabelHeight" | "skadisLabelThickness" | "skadisNotchWidth" | "skadisNotchDepth" | "hingeKnuckles" | "hingePinDiameter" | "hingeLeafThickness" | "hingeClearance" | "screwHoleShaft" | "screwHoleHeadDepth" | "screwHoleAngle" | "cornerFillet" | "topBottomFillet" | "roundedBoxQuality" | "bentTubeSize" | "bentTubeProfileWidth" | "bentTubeWall" | "bentTubeQuality" | "knurlCount" | "knurlDepth" | "knurlAngle" | "knurlChamfer"
   | "loftBottomWidth" | "loftBottomDepth" | "loftTopWidth" | "loftTopDepth" | "loftWall"
   | "pulleyDiameter" | "pulleyGrooveAngle" | "pulleyGrooveDepth" | "pulleyGrooveWidth" | "pulleyRopeDiameter" | "pulleyBeltWidth" | "pulleyFlange" | "pulleyFlangeRise" | "pulleyHubHeight" | "pulleyHubDiameter"
-  | "wormStarts" | "wormDiameterFactor";
+  | "wormStarts" | "wormDiameterFactor" | "ratchetToothDepth";
 type ShapeSpecialField =
   | { type: "number"; key: ShapeSpecialNumberKey; label: string; defaultValue: number; min: number; max: number; step?: number; unit?: string }
-  | { type: "select"; key: "font" | "gearType" | "gearProfile" | "wormHand" | "pulleyGroove" | "threadRole" | "threadHead" | "threadHand" | "threadProfile" | "springHand" | "springForm" | "springPattern" | "springEnds" | "bentTubeProfile" | "bentTubeInnerProfile" | "knurlPattern" | "gridfinityType" | "loftBottomOutline" | "loftTopOutline"; label: string; defaultValue: string; options: Array<{ value: string; label: string }> }
+  | { type: "select"; key: "font" | "gearType" | "gearProfile" | "wormHand" | "ratchetDirection" | "pulleyGroove" | "threadRole" | "threadHead" | "threadHand" | "threadProfile" | "springHand" | "springForm" | "springPattern" | "springEnds" | "bentTubeProfile" | "bentTubeInnerProfile" | "knurlPattern" | "gridfinityType" | "loftBottomOutline" | "loftTopOutline"; label: string; defaultValue: string; options: Array<{ value: string; label: string }> }
   | { type: "text"; key: "text"; label: string; defaultValue: string; maxLength: number };
 
 function clamp(value: number, min: number, max: number) {
@@ -308,7 +311,7 @@ function isHistoryLimitPreset(value: unknown): value is 30 | 50 | 100 {
   return value === 30 || value === 50 || value === 100;
 }
 
-function specialFieldsForShape(
+export function specialFieldsForShape(
   kind: ShapeKind,
   dimensions: { width: number; depth: number; height: number },
   customization: ShapeCustomization,
@@ -319,7 +322,7 @@ function specialFieldsForShape(
   // Ohne eigene Angabe folgt die Seitenzahl der Groesse; hier steht, was das
   // bei den Vorgabemassen ergibt. Eine eingetragene Zahl haelt sie fest.
   // The curved cone's top and bend are kept as shares; "Save as default" on its card keeps them.
-  if (kind === "cylinder" || kind === "ellipse" || kind === "slot" || kind === "curvedCone") {
+  if (kind === "cylinder" || kind === "ellipse" || kind === "slot" || kind === "curvedCone" || kind === "head") {
     return [{
       type: "number",
       key: "sides",
@@ -432,12 +435,16 @@ function specialFieldsForShape(
     const toothPitch = gearToothPitch(dimensions.width, dimensions.depth, teeth);
     const gearProfile = customization.gearProfile ?? defaults.gearProfile ?? "involute";
     const gearType = customization.gearType ?? defaults.gearType ?? "spur";
-    const centerHoleLimits = gearCenterHoleLimits(dimensions.width, dimensions.depth, toothSize, { teeth, gearProfile, gearType });
+    const isRatchet = gearType === "ratchet";
+    const ratchetToothDepth = customization.ratchetToothDepth ?? defaults.ratchetToothDepth;
+    const centerHoleLimits = gearCenterHoleLimits(dimensions.width, dimensions.depth, toothSize, { teeth, gearProfile, gearType, ratchetToothDepth });
     const fields: ShapeSpecialField[] = [
       { type: "select", key: "gearType", label: t("inspector.gearType"), defaultValue: defaults.gearType ?? "spur", options: GEAR_TYPE_OPTIONS.map((option) => ({ value: option.value, label: t(option.label) })) },
-      { type: "select", key: "gearProfile", label: t("prop.gearProfile"), defaultValue: defaults.gearProfile ?? "involute", options: GEAR_PROFILE_OPTIONS.map((option) => ({ value: option.value, label: t(option.label) })) },
+      ...(!isRatchet ? [
+        { type: "select", key: "gearProfile", label: t("prop.gearProfile"), defaultValue: defaults.gearProfile ?? "involute", options: GEAR_PROFILE_OPTIONS.map((option) => ({ value: option.value, label: t(option.label) })) },
+      ] satisfies ShapeSpecialField[] : []),
       { type: "number", key: "teeth", label: t("prop.teeth"), defaultValue: defaults.teeth ?? 12, min: MIN_GEAR_TEETH, max: MAX_GEAR_TEETH, step: 1 },
-      ...(gearProfile === "involute" || gearProfile === "round" ? [
+      ...(!isRatchet ? (gearProfile === "involute" || gearProfile === "round" ? [
         ...(gearProfile === "involute" ? [
           { type: "number", key: "gearPressureAngle", label: t("prop.gearPressureAngle"), defaultValue: defaults.gearPressureAngle ?? 20, min: 14.5, max: 30, step: 0.5, unit: "°" },
         ] satisfies ShapeSpecialField[] : []),
@@ -445,7 +452,7 @@ function specialFieldsForShape(
       ] satisfies ShapeSpecialField[] : [
         { type: "number", key: "toothSize", label: t("prop.toothSize"), defaultValue: defaults.toothSize ?? 2.5, min: 0.2, max: Math.max(0.2, Math.min(dimensions.width, dimensions.depth) * 0.22), unit: "mm" },
         { type: "number", key: "toothWidth", label: t("prop.toothWidth"), defaultValue: defaults.toothWidth ?? toothPitch * 0.54, min: toothPitch * 0.12, max: toothPitch * 0.82, unit: "mm" },
-      ] satisfies ShapeSpecialField[]),
+      ] satisfies ShapeSpecialField[]) : []),
       { type: "number", key: "centerHoleSize", label: t("prop.centerHole"), defaultValue: defaults.centerHoleSize ?? 6, min: centerHoleLimits.min, max: centerHoleLimits.max, unit: "mm" },
     ];
     if (gearType === "internal") {
@@ -456,6 +463,12 @@ function specialFieldsForShape(
         { type: "number", key: "wormStarts", label: t("prop.wormStarts"), defaultValue: defaults.wormStarts ?? 1, min: 1, max: 4, step: 1 },
         { type: "number", key: "wormDiameterFactor", label: t("prop.wormDiameterFactor"), defaultValue: defaults.wormDiameterFactor ?? 11, min: 6, max: 24, step: 0.5 },
         { type: "select", key: "wormHand", label: t("prop.wormHand"), defaultValue: defaults.wormHand ?? "right", options: [{ value: "right", label: t("thread.right") }, { value: "left", label: t("thread.left") }] },
+      );
+    }
+    if (gearType === "ratchet") {
+      fields.push(
+        { type: "number", key: "ratchetToothDepth", label: t("prop.ratchetToothDepth"), defaultValue: defaults.ratchetToothDepth ?? 0.45, min: 0.15, max: 1, step: 0.05 },
+        { type: "select", key: "ratchetDirection", label: t("prop.ratchetDirection"), defaultValue: defaults.ratchetDirection ?? "clockwise", options: [{ value: "clockwise", label: t("gear.ratchetClockwise") }, { value: "anticlockwise", label: t("gear.ratchetAnticlockwise") }] },
       );
     }
     if (gearTypeHasHelix(gearType)) {
@@ -962,7 +975,8 @@ export function WorkspaceSettingsModal({
         // Saving stays with the editor.
         if (isSaveShortcut(event)) return;
         event.stopPropagation();
-        if (event.key === "Escape" && !event.nativeEvent.isComposing) {
+        // A theme or language list open over the settings takes this Escape first (window capture) and marks it.
+        if (event.key === "Escape" && !event.nativeEvent.isComposing && !event.defaultPrevented && !escapeWasHandled(event.nativeEvent)) {
           event.preventDefault();
           onClose();
         }

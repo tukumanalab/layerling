@@ -100,6 +100,7 @@ function shares(positions: ArrayLike<number>, chain: number[], along?: readonly 
 function offLine(point: Point, from: Point, to: Point) {
   const d = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
   const length = Math.hypot(d[0], d[1], d[2]);
+  if (!(length > 0)) return Infinity;
   const p = [point[0] - from[0], point[1] - from[1], point[2] - from[2]];
   const cross = [p[1] * d[2] - p[2] * d[1], p[2] * d[0] - p[0] * d[2], p[0] * d[1] - p[1] * d[0]];
   return Math.hypot(cross[0], cross[1], cross[2]) / length;
@@ -443,8 +444,8 @@ function releaseAll(cad: OcctKernel, handles: ShapeHandle[]) {
   for (const handle of handles) {
     try {
       cad.release(handle);
-    } catch {
-      // Already gone with its parent.
+    } catch (error) {
+      if (isKernelMemoryFault(error)) throw error;
     }
   }
 }
@@ -490,9 +491,11 @@ function gridCorners(cad: OcctKernel, face: ShapeHandle): Point[] | null {
   const kind = cad.surfaceType(face);
   if (kind !== "bspline" && kind !== "bezier") return null;
   const edges = cad.getSubShapes(face, "edge");
-  const vertices = cad.getSubShapes(face, "vertex");
+  let vertices: ShapeHandle[] = [];
   try {
-    if (edges.length !== 4 || vertices.length !== 4) return null;
+    if (edges.length !== 4) return null;
+    vertices = cad.getSubShapes(face, "vertex");
+    if (vertices.length !== 4) return null;
     return vertices.map((vertex) => toPoint(cad.vertexPosition(vertex)));
   } finally {
     releaseAll(cad, [...edges, ...vertices]);
@@ -611,6 +614,6 @@ function emptyCurvedFace(cad: OcctKernel, shape: ShapeHandle, options: { linearD
   try {
     return faces.some((face, i) => !meshed.has(i) && cad.surfaceType(face) !== "plane" && cad.getSurfaceArea(face) > 0.05);
   } finally {
-    for (const face of faces) cad.release(face);
+    releaseAll(cad, faces);
   }
 }

@@ -13,7 +13,7 @@ Nyisd meg a [layerling.com](https://layerling.com/) oldalt. A kezdőlapon kattin
 
 Ha már van egy fájlod, amellyel folytatnád, használd a {{ui:dashboard.importGeometry}} lehetőséget. Ez layerling tervekkel (`.lyl`) és STL, OBJ, 3MF, STEP vagy SVG fájlokkal is működik.
 
-A terveid később előnézeti képpel jelennek meg a kezdőlapon. A böngésződ tárolójában maradnak, és minden változtatás után automatikusan mentődnek, ezért nincs mentés gomb. **A layerling nem vállal felelősséget a böngészőben tárolt tervekért.** Egy böngésző meghibásodhat, vagy egy böngészőfrissítés gondot okozhat, ezért időnként készíts biztonsági mentést a terveidről a kezdőlapon a(z) {{ui:dashboard.backupAll}} gombbal, vagy mentsd őket fájlként. Egy biztonsági mentést a(z) {{ui:dashboard.restoreBackup}} hoz vissza. Hogy hogyan csomagolhatsz terveket fájlba és adhatod tovább őket, azt a [Fájlok és mentés](chapter:files-and-saving) fejezet írja le. Ha emlékeztetőt szeretnél, kapcsold be a beállításokban (a szalagon lévő fogaskerék) a {{ui:workspace.confirmTabClose}} opciót: a böngésző ilyenkor rákérdez, mielőtt egy nyitott tervet tartalmazó lapot bezárnál vagy újratöltenél. A beállítás ennek a böngészőnek minden tervére érvényes.
+A terveid később előnézeti képpel jelennek meg a kezdőlapon. A böngésződ tárolójában maradnak, és minden változtatás után automatikusan mentődnek, ezért nincs mentés gomb. **A layerling nem vállal felelősséget a böngészőben tárolt tervekért.** Egy böngésző meghibásodhat, vagy egy böngészőfrissítés gondot okozhat, ezért időnként készíts biztonsági mentést a terveidről a kezdőlapon a(z) {{ui:dashboard.backupAll}} gombbal, vagy mentsd őket fájlként. Egy biztonsági mentést a(z) {{ui:dashboard.restoreBackup}} hoz vissza. Hogy hogyan csomagolhatsz terveket fájlba és adhatod tovább őket, azt a [Fájlok és mentés](chapter:files-and-saving) fejezet írja le. Ha emlékeztetőt szeretnél, kapcsold be a beállításokban (a címsorban lévő fogaskerék) a {{ui:workspace.confirmTabClose}} opciót: a böngésző ilyenkor rákérdez, mielőtt egy nyitott tervet tartalmazó lapot bezárnál vagy újratöltenél. A beállítás ennek a böngészőnek minden tervére érvényes.
 
 ## A szerkesztő egy pillantással
 
@@ -25,7 +25,7 @@ A terveid később előnézeti képpel jelennek meg a kezdőlapon. A böngésző
 - **Balra** van a nézetsáv, fölötte a nézetkocka. Ezekkel mozogsz a jelenetben, bővebben a [Nézet és munkasík](chapter:view-and-workplane) fejezetben.
 - **A nézetsáv mellett** nyílik meg az **objektumlista** ([[Ctrl]]+[[Shift]]+[[O]]) a terv összes alakzatával. Bővebben a [Kijelölés és elrendezés](chapter:select-and-arrange) fejezetben.
 - **A nézet bal felső részén** jelenik meg az **állapotüzenet**, ha a layerlingnek mondanivalója van, például hogy mit vár tőled egy eszköz. Ha nincs mit mondani, nincs ott. Egy lépés, például egyesítés után röviden elmondja, mi történt, és felajánlja a(z) {{ui:shortcuts.undo}} lehetőséget; a beállításokban a(z) {{ui:workspace.showStepNotices}} kikapcsolja ezeket az üzeneteket.
-- Az **eszközablakok** a munkasík fölött nyílnak meg, amikor elindítasz egy eszközt, például: {{ui:editor.tool.fillet}}, {{ui:editor.tool.array}} vagy {{ui:editor.tool.hollow}}. A címsoruknál fogva félrehúzhatod őket, ha eltakarnak valamit.
+- Az **eszközablakok** a munkasík fölött nyílnak meg, amikor elindítasz egy eszközt, például lekerekítést, mintát vagy kiüregelést. A címsoruknál fogva félrehúzhatod őket, ha eltakarnak valamit.
 - **Legfelül** váltasz a {{ui:editor.modeGeometry}} és a {{ui:editor.modeSketch}} között, itt nevezed át a tervet, és itt választod ki a nyelvet és a színsémát.
 
 ## A munkaterület körüli gombok
@@ -50,7 +50,7 @@ Vidd az egeret egy gomb fölé, és látod a nevét. Ha nem vagy biztos benne, m
 
 ### Téma
 
-{{ui:common.theme}} egészen fent azt választja ki, hogyan néz ki a layerling: a rendszeredhez igazodva, világos, sötét vagy grafit.
+{{ui:common.theme}} egészen fent azt választja ki, hogyan néz ki a layerling: a rendszeredhez igazodva, világos, ezüst, sötét vagy grafit.
 
 ### Terv átnevezése
 

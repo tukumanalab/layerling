@@ -29,7 +29,7 @@ export type ShapeLibrarySectionId =
  * that no section names lands in "other", at the end, so a new shape is never missing from the library.
  */
 export const SHAPE_LIBRARY_SECTIONS: readonly { id: Exclude<ShapeLibrarySectionId, "other">; shapes: readonly string[] }[] = [
-  { id: "basic", shapes: ["box", "roundedBox", "cylinder", "slot", "ellipse", "polygon", "wedge", "cove", "sphere", "cone", "curvedCone", "pyramid", "roof", "round-roof", "half-sphere", "paraboloid", "torus", "sector"] },
+  { id: "basic", shapes: ["box", "roundedBox", "cylinder", "slot", "ellipse", "polygon", "wedge", "cove", "sphere", "cone", "curvedCone", "pyramid", "roof", "round-roof", "half-sphere", "paraboloid", "head", "torus", "sector"] },
   { id: "vessels", shapes: ["loft", "tube", "bentTube", "vase", "planter", "lampshade"] },
   { id: "holes", shapes: ["counterbore", "countersink", "teardrop", "port", "threadInsert", "magnetPocket"] },
   { id: "connections", shapes: ["thread", "washer", "finishingWasher", "hinge", "foldingHandle", "dovetail", "pipeClamp"] },
@@ -37,8 +37,8 @@ export const SHAPE_LIBRARY_SECTIONS: readonly { id: Exclude<ShapeLibrarySectionI
   { id: "mechanics", shapes: ["spring", "gear", "wormGearSet", "hirth", "pulley", "ropePulley"] },
   { id: "systems", shapes: ["gridfinity", "toolInsert", "sbcBoard", "fan", "vesaPlate75"] },
   // The hook, the box, the cup and the board for pegboards with 5 × 15 mm slots, the slot back with its peg for walls
-  // on a 25 mm grid, openGrid's board and snap, and the T-Clip with its seat: one kind (`skadis`), one section.
-  { id: "wallSystem", shapes: ["skadis", "skadisBin", "skadisCup", "skadisBoard", "skadisRail", "skadisRailPeg", "skadisOpenGrid", "skadisOpenGridSnap", "skadisTClip", "skadisTClipSeat", "skadisJoiner", "skadisEdgeJoiner"] },
+  // on a 25 mm grid, openGrid's board, snap and connector, and the T-Clip with its seat: one kind (`skadis`), one section.
+  { id: "wallSystem", shapes: ["skadis", "skadisBin", "skadisCup", "skadisBoard", "skadisRail", "skadisRailPeg", "skadisOpenGrid", "skadisOpenGridSnap", "skadisOpenGridConnector", "skadisTClip", "skadisTClipSeat", "skadisJoiner", "skadisEdgeJoiner"] },
   { id: "lettering", shapes: ["text", "nameTag", "iconTag", "qrCode"] },
   { id: "decorative", shapes: ["star", "heart", "crescent", "knurl", "patties", "pictureFrame"] },
   { id: "helpers", shapes: ["ruler"] },
@@ -217,5 +217,25 @@ export function storeClosedSections(closed: readonly ShapeLibrarySectionId[]) {
     window.localStorage.setItem(CLOSED_SECTIONS_STORAGE_KEY, JSON.stringify(closed));
   } catch {
     // Blocked storage: the sections stay as they are until the library closes.
+  }
+}
+
+export const HIDDEN_SECTIONS_STORAGE_KEY = "layerling.editor.shapeSectionsHidden";
+
+/** The sections hidden by hand (Discussion #2743); all show the first time. The search still finds their shapes. */
+export function readHiddenSections(): ShapeLibrarySectionId[] {
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(HIDDEN_SECTIONS_STORAGE_KEY) ?? "[]") as unknown;
+    return Array.isArray(stored) ? stored.filter((id): id is ShapeLibrarySectionId => typeof id === "string" && id in SHAPE_LIBRARY_SECTION_LABELS) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function storeHiddenSections(hidden: readonly ShapeLibrarySectionId[]) {
+  try {
+    window.localStorage.setItem(HIDDEN_SECTIONS_STORAGE_KEY, JSON.stringify(hidden));
+  } catch {
+    // Blocked storage: the sections stay hidden until the library closes.
   }
 }

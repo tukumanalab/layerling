@@ -114,12 +114,16 @@ export function resetCamera(state: CameraRig) {
     const halfHeight = distance * Math.tan(THREE.MathUtils.degToRad(CAMERA_FOV / 2));
     const canvas = state.renderer.domElement;
     updateOrthographicFrustum(state.camera, canvas.clientWidth / Math.max(1, canvas.clientHeight), halfHeight);
+    const range = orthographicZoomRange(state.camera);
+    state.controls.minZoom = range.min;
+    state.controls.maxZoom = range.max;
   } else {
     state.camera.zoom = 1;
   }
   state.camera.lookAt(target);
   state.camera.updateProjectionMatrix();
   state.controls.update();
+  state.needsRender = true;
 }
 
 export function updateCameraViewport(
@@ -240,7 +244,7 @@ export function setCameraToViewDirection(state: CameraRig, direction: THREE.Vect
 
   state.cameraTurn = null;
   state.camera.up.set(0, 1, 0);
-  state.camera.position.copy(state.controls.target).add(direction.multiplyScalar(distance));
+  state.camera.position.copy(state.controls.target).add(direction.clone().normalize().multiplyScalar(distance));
   state.camera.lookAt(state.controls.target);
   state.camera.updateProjectionMatrix();
   state.controls.update();
@@ -347,9 +351,9 @@ export function zoomCameraBy(state: CameraRig, scale: number) {
     state.camera.zoom = clamp(state.camera.zoom / scaled, range.min, range.max);
   } else {
     const offset = state.camera.position.clone().sub(state.controls.target);
+    const direction = offset.lengthSq() > 0 ? offset.clone().normalize() : CAMERA_HOME.clone().sub(CAMERA_TARGET).normalize();
     const distance = clamp(offset.length() * scaled, CAMERA_MIN_DISTANCE, CAMERA_MAX_DISTANCE);
-    offset.setLength(distance);
-    state.camera.position.copy(state.controls.target).add(offset);
+    state.camera.position.copy(state.controls.target).addScaledVector(direction, distance);
   }
   state.camera.updateProjectionMatrix();
   state.controls.update();

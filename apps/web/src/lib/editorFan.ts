@@ -8,6 +8,8 @@ import { t } from "@/lib/i18n";
 import { createLocalId } from "@/lib/localIds";
 import { makeShapeFromAsset, toolbarShapeAssets } from "@/lib/shapeCatalog";
 import { canonicalizeShape, mirrorSign } from "@/lib/workplaneShapes";
+import { carryPreservedShapeMetadata } from "@/lib/shapeMetadataCarry";
+import { carryShapePivot } from "@/lib/rotationPivot";
 import type { ShapeKind, SketchProfile, WorkplaneShape } from "@/types/layerling";
 
 /** The parts' colours: a black casing, its openings and screw holes darker, the hub grey, what reaches out lighter, so it shows what it cuts. */
@@ -191,10 +193,12 @@ export async function regeneratedFanShape(old: WorkplaneShape, settings: FanSett
     const middleHeight = (old.elevation ?? 0) + before.height / 2 + shift.y;
     place = { x: old.x + shift.x, z: old.z + shift.z, elevation: middleHeight - after.height / 2 };
   }
-  return canonicalizeShape({
+  return canonicalizeShape(carryShapePivot(old, carryPreservedShapeMetadata(old, {
     ...built,
     id: old.id,
     name: ownName ? old.name : built.name,
+    ...(old.multicolor === false ? { color: old.color } : {}),
+    ...(old.multicolor !== undefined ? { multicolor: old.multicolor } : {}),
     ...place,
     rotation: old.rotation,
     rotationX: old.rotationX,
@@ -207,5 +211,6 @@ export async function regeneratedFanShape(old: WorkplaneShape, settings: FanSett
     hidden: old.hidden,
     pinnedSizes: old.pinnedSizes,
     pinnedSelections: old.pinnedSelections,
-  });
+    ...(old.formulas ? { formulas: old.formulas } : {}),
+  })));
 }

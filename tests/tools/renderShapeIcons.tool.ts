@@ -10,6 +10,7 @@ import { createStarGeometry } from "@/lib/starGeometry";
 import { createHeartGeometry } from "@/lib/heartGeometry";
 import { createCrescentGeometry } from "@/lib/crescentGeometry";
 import { createCurvedConeGeometry } from "@/lib/curvedCone";
+import { createHeadGeometry } from "@/lib/headShape";
 import { createBooleanHollowCylinderGeometry, createParaboloidGeometry } from "@/lib/roundBodyGeometry";
 import { createCoveGeometry } from "@/lib/coveGeometry";
 import { createSlotGeometry } from "@/lib/slotGeometry";
@@ -323,6 +324,14 @@ describe("palette icons", () => {
       build: () => createGearGeometry({ width: 46, depth: 46, height: 12, teeth: 20, gearType: "wormWheel", gearProfile: "involute", wormStarts: 1, wormDiameterFactor: 11, wormHand: "right", wormThroated: true, gearBacklash: 0.2, centerHoleSize: 6 }),
     });
     render({
+      name: "apps/web/public/assets/editor/gear-types/ratchet.png",
+      height: 8,
+      lay: false,
+      azimuth: 35,
+      elevation: 48,
+      build: () => createGearGeometry({ width: 40, depth: 40, height: 8, teeth: 14, gearType: "ratchet", ratchetToothDepth: 0.5, ratchetDirection: "clockwise", centerHoleSize: 8 }),
+    });
+    render({
       name: "apps/web/public/assets/editor/shape-icons-gray/wormGearSet.png",
       height: 26,
       lay: false,
@@ -550,6 +559,15 @@ describe("palette icons", () => {
       azimuth: 35,
       elevation: 24,
       build: () => createCurvedConeGeometry(26, 26, 26, 0.25, -0.8, 96),
+    });
+    render({
+      // The blank head as it starts, seen a little from the side and above.
+      name: "apps/web/public/assets/editor/shape-icons-gray/head.png",
+      height: 23,
+      lay: false,
+      azimuth: 35,
+      elevation: 20,
+      build: () => createHeadGeometry(15, 23, 19, 0.45, 0.72, 0.62, 0, 96),
     });
     render({
       // Steiler von oben, damit das Trapez als Schwalbenschwanz zu lesen ist.
@@ -1070,7 +1088,7 @@ describe("palette icons of the Nordic Hook and the tools beside the shapes", () 
     });
   });
 
-  it("renders the openGrid Board from the front, three by three cells, and the openGrid Snap with its bumps", async () => {
+  it("renders the openGrid Board from the front, three by three cells, the openGrid Snap with its bumps and the openGrid Connector", async () => {
     const runtime = await manifoldModule();
     runtime.setup();
     rememberManifoldRuntime(runtime);
@@ -1092,6 +1110,16 @@ describe("palette icons of the Nordic Hook and the tools beside the shapes", () 
       azimuth: 210,
       elevation: 35,
       build: () => snap,
+    });
+    // The connector lies flat as it prints, seen from above so its two round ends and the neck between them show.
+    const connector = createSkadisGeometry({ width: 10, height: 2.2, depth: 5, skadisPart: "openGridConnector" });
+    render({
+      name: "apps/web/public/assets/editor/shape-icons-gray/skadisOpenGridConnector.png",
+      height: 2.2,
+      lay: false,
+      azimuth: 20,
+      elevation: 60,
+      build: () => connector,
     });
   });
 

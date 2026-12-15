@@ -7,7 +7,7 @@ import { assembledMesh, buildParts, layoutParts, meshBox, placePoint, type VaseP
 import { t, type MessageKey } from "@/lib/i18n";
 import { createLocalId } from "@/lib/localIds";
 import { buildVaseBody, type VaseBody, type VaseBodyWorkerRequest, type VaseBodyWorkerResponse } from "@/lib/vaseBody";
-import { normalizeVaseSettings, vaseDraftBuild, vaseSettingsInFrame, vaseSettingsKey, type VaseSettings } from "@/lib/vaseSettings";
+import { DEFAULT_VASE_SIZE, normalizeVaseSettings, vaseDraftBuild, vaseSettingsInFrame, vaseSettingsKey, type VaseSettings } from "@/lib/vaseSettings";
 import { canonicalizeShape, cleanNearZero, shapeDepth, shapeWidth } from "@/lib/workplaneShapes";
 import type { WorkplaneShape } from "@/types/layerling";
 
@@ -155,6 +155,7 @@ function ensureWorker() {
   if (worker) return worker;
   const next = new Worker(new URL("../workers/vaseBody.worker.ts", import.meta.url), { type: "module" });
   next.onmessage = (event: MessageEvent<VaseBodyWorkerResponse>) => {
+    if (worker !== next) return;
     if (isBuildMessage(event.data)) {
       reportWorkerBuild(event.data);
       return;
@@ -182,13 +183,23 @@ function ensureWorker() {
 
 /** Sends a request to the worker, with a clock that gives the worker up if no answer comes. */
 function postToWorker(request: VaseBodyWorkerRequest) {
-  const target = ensureWorker();
+  let target: Worker;
+  try {
+    target = ensureWorker();
+  } catch {
+    dropWorker("The vase worker could not start");
+    return;
+  }
   stopInFlightLimit();
   inFlight = request.requestId;
   inFlightLimit = setTimeout(() => {
     if (inFlight === request.requestId) dropWorker("The vase worker did not answer");
   }, VASE_WORKER_LIMIT_MS);
-  target.postMessage(request);
+  try {
+    target.postMessage(request);
+  } catch {
+    dropWorker("The vase worker could not take the request");
+  }
 }
 
 /**
@@ -299,10 +310,14 @@ function vaseBox(body: VaseBody) {
 /** How the core's coordinates map into the shape's frame: centred, scaled, z up turned into y up. */
 type VaseFrameMap = { cx: number; cy: number; minZ: number; sx: number; sy: number; sz: number };
 
-type FittedVase = { positions: Float32Array; indices: Uint32Array; vertices: Float32Array; triangleCount: number; notes: string[]; map: VaseFrameMap };
+type FittedVase = { indices: Uint32Array; vertices: Float32Array; triangleCount: number; notes: string[]; map: VaseFrameMap };
 
 const CACHE_SIZE = 6;
 const cache = new Map<string, FittedVase>();
+
+function safeVaseExtent(value: number, fallback: number) {
+  return Math.max(0.1, Number.isFinite(value) ? value : fallback);
+}
 
 /**
  * The vase's mesh in the shape's frame, from a small cache: the editor asks for the same body
@@ -310,9 +325,9 @@ const cache = new Map<string, FittedVase>();
  * The arrays are shared; callers copy before they change them.
  */
 export function fittedVaseMesh(shape: { id?: string; width: number; depth: number; height: number; vase?: unknown }): FittedVase {
-  const width = Math.max(0.1, shape.width);
-  const depth = Math.max(0.1, shape.depth);
-  const height = Math.max(0.1, shape.height);
+  const width = safeVaseExtent(shape.width, DEFAULT_VASE_SIZE.width);
+  const depth = safeVaseExtent(shape.depth, DEFAULT_VASE_SIZE.depth);
+  const height = safeVaseExtent(shape.height, DEFAULT_VASE_SIZE.height);
   // Coarse while a value of this vase is held in its panel (only a caller that names the vase gets that).
   const settings = vaseSettingsInFrame(shape.vase, width, depth, height, vaseDraftBuild(shape.id));
   const key = vaseSettingsKey([width, depth, height, settings]);
@@ -338,14 +353,7 @@ export function fittedVaseMesh(shape: { id?: string; width: number; depth: numbe
     vertices[i + 1] = (source[i + 2] - minZ) * sy;
     vertices[i + 2] = -(source[i + 1] - cy) * sz;
   }
-  const positions = new Float32Array(mesh.indices.length * 3);
-  for (let t = 0; t < mesh.indices.length; t += 1) {
-    const v = mesh.indices[t] * 3;
-    positions[t * 3] = vertices[v];
-    positions[t * 3 + 1] = vertices[v + 1];
-    positions[t * 3 + 2] = vertices[v + 2];
-  }
-  const fitted: FittedVase = { positions, indices: mesh.indices, vertices, triangleCount: mesh.triangleCount, notes: mesh.notes, map: { cx, cy, minZ, sx, sy, sz } };
+  const fitted: FittedVase = { indices: mesh.indices, vertices, triangleCount: mesh.triangleCount, notes: mesh.notes, map: { cx, cy, minZ, sx, sy, sz } };
   cache.set(key, fitted);
   while (cache.size > CACHE_SIZE) cache.delete(cache.keys().next().value as string);
   return fitted;
@@ -392,8 +400,11 @@ export function createVaseGeometry(shape: { id?: string; width: number; depth: n
  * frame's larger side: a hexagon is a little narrower across its flats than across its corners.
  */
 export function vaseNaturalFrame(vase: unknown, width: number, depth: number, height: number, draft = false) {
-  const size = Math.max(width, depth);
-  const settings = vaseSettingsInFrame(vase, size, size, height, draft);
+  const safeW = safeVaseExtent(width, DEFAULT_VASE_SIZE.width);
+  const safeD = safeVaseExtent(depth, DEFAULT_VASE_SIZE.depth);
+  const safeH = safeVaseExtent(height, DEFAULT_VASE_SIZE.height);
+  const size = Math.max(safeW, safeD);
+  const settings = vaseSettingsInFrame(vase, size, size, safeH, draft);
   const { minX, maxX, minY, maxY } = vaseBox(buildVaseCached(settings));
   const spanX = Math.max(1e-6, maxX - minX);
   const spanY = Math.max(1e-6, maxY - minY);
@@ -498,12 +509,14 @@ export function vasePrintReport(shape: { id?: string; width: number; depth: numb
   const known = reportCache.get(key);
   if (known) return known;
   // The fitted body, turned back to the core's z up: the vase mode's sums tell the bottom by its height.
-  const fitted = fittedVaseMesh(shape).positions;
-  const positions = new Float32Array(fitted.length);
-  for (let i = 0; i < fitted.length; i += 3) {
-    positions[i] = fitted[i];
-    positions[i + 1] = -fitted[i + 2];
-    positions[i + 2] = fitted[i + 1];
+  const fitted = fittedVaseMesh(shape);
+  const { vertices, indices } = fitted;
+  const positions = new Float32Array(indices.length * 3);
+  for (let t = 0; t < indices.length; t += 1) {
+    const v = indices[t] * 3;
+    positions[t * 3] = vertices[v];
+    positions[t * 3 + 1] = -vertices[v + 2];
+    positions[t * 3 + 2] = vertices[v + 1];
   }
   const volume = printVolume(settings, positions);
   const weight = printWeight(volume.mm3, settings.material);
@@ -566,16 +579,17 @@ export function vaseAssemblyCollisions(shape: { width: number; depth: number; he
   return accessoriesOf(shape, true, true).collisions;
 }
 
-function accessoriesOf(shape: { width: number; depth: number; height: number; vase?: unknown }, assembled: boolean, collide = false): { accessories: VaseAccessory[]; collisions: VaseCollision[] } {
-  const width = Math.max(0.1, shape.width);
-  const depth = Math.max(0.1, shape.depth);
-  const height = Math.max(0.1, shape.height);
+function accessoriesOf(shape: { width: number; depth: number; height: number; vase?: unknown }, assembled: boolean, collide = false): { accessories: VaseAccessory[]; collisions: VaseCollision[]; raise: number } {
+  const width = safeVaseExtent(shape.width, DEFAULT_VASE_SIZE.width);
+  const depth = safeVaseExtent(shape.depth, DEFAULT_VASE_SIZE.depth);
+  const height = safeVaseExtent(shape.height, DEFAULT_VASE_SIZE.height);
   const settings = vaseSettingsInFrame(shape.vase, width, depth, height);
   const { parts, lift } = buildParts(settings);
   const own = parts.filter((part) => !part.merge);
-  if (!own.length) return { accessories: [], collisions: [] };
+  if (!own.length) return { accessories: [], collisions: [], raise: 0 };
   const body = buildVaseCached(settings);
   const { map } = fittedVaseMesh(shape);
+  const raise = Math.max(0, (lift + map.minZ) * map.sy);
   // In this layout the vase and every part stand on the bed (z = 0), the vase where it is.
   const layout = layoutParts(meshBox(body.vertices), parts, lift, "druck");
   const result: VaseAccessory[] = [];
@@ -602,14 +616,14 @@ function accessoriesOf(shape: { width: number; depth: number; height: number; va
     counts.set(kind, count);
     result.push({ id: part.id, kind, index: count, positions });
   });
-  if (!collide) return { accessories: result, collisions: [] };
+  if (!collide) return { accessories: result, collisions: [], raise };
   const named = (id: string) => result.find((accessory) => accessory.id === id) ?? null;
   const bodies = [
     ...(settings.body === "voll" ? [] : [{ id: "", vertices: body.vertices, indices: body.indices }]),
     ...own.map((part) => ({ id: part.id, ...assembledMesh(part) })),
   ];
   const collisions = assemblyCollisions(bodies).map(({ a, b, depth }) => ({ a: named(a), b: named(b), mm: depth }));
-  return { accessories: result, collisions };
+  return { accessories: result, collisions, raise };
 }
 
 /**
@@ -618,9 +632,9 @@ function accessoriesOf(shape: { width: number; depth: number; height: number; va
  * table itself.
  */
 export function vaseAssemblyRaise(shape: { width: number; depth: number; height: number; vase?: unknown }) {
-  const width = Math.max(0.1, shape.width);
-  const depth = Math.max(0.1, shape.depth);
-  const height = Math.max(0.1, shape.height);
+  const width = safeVaseExtent(shape.width, DEFAULT_VASE_SIZE.width);
+  const depth = safeVaseExtent(shape.depth, DEFAULT_VASE_SIZE.depth);
+  const height = safeVaseExtent(shape.height, DEFAULT_VASE_SIZE.height);
   const settings = vaseSettingsInFrame(shape.vase, width, depth, height);
   const { lift } = buildParts(settings);
   const { map } = fittedVaseMesh(shape);
@@ -729,11 +743,11 @@ export function sceneWithVaseAccessories(
   if (!found || found.kind !== "vase") return { shapes, parts: [], missing: [] };
   const frame = { width: shapeWidth(found), depth: shapeDepth(found), height: found.height, vase: found.vase };
   // Put together, the parts are held against the vase and against one another.
-  const { accessories, collisions } = accessoriesOf(frame, assembled, assembled);
+  const { accessories, collisions, raise: assembledRaise } = accessoriesOf(frame, assembled, assembled);
   const missing = askedAccessories(found.vase).filter((kind) => !accessories.some((accessory) => accessory.kind === kind));
   // The vase where it stands without its parts under it, and from there raised onto them if they are put together.
   const rest = (found.elevation ?? 0) - (found.vaseAssembled ?? 0);
-  const raise = assembled && accessories.length ? vaseAssemblyRaise(frame) : undefined;
+  const raise = assembled && accessories.length ? assembledRaise : undefined;
   const moved = raise !== found.vaseAssembled;
   const { vaseAssembled: _before, ...plain } = found;
   const vase: WorkplaneShape = moved ? { ...plain, elevation: cleanNearZero(rest + (raise ?? 0), 0.0005), ...(raise === undefined ? {} : { vaseAssembled: raise }) } : found;

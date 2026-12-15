@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { isCustomFontId } from "@/lib/customFonts";
-import { GRIDFINITY_LABEL_FONTS, MIN_GRIDFINITY_LABEL_TEXT_SIZE, gridfinityLabelTextPlaces, gridfinitySwapLabels, type GridfinityLabelLetters, type GridfinityLabelTextPlace, type GridfinityShapeFields } from "@/lib/gridfinityGeometry";
+import { GRIDFINITY_LABEL_FONTS, MIN_GRIDFINITY_LABEL_TEXT_SIZE, gridfinityLabelOutsideSlot, gridfinityLabelTextPlaces, gridfinitySwapLabels, type GridfinityLabelLetters, type GridfinityLabelTextPlace, type GridfinityShapeFields } from "@/lib/gridfinityGeometry";
 import { textFont, textFontsLoaded } from "@/lib/textFonts";
 import { straightTextShapes } from "@/lib/textGeometry";
 
@@ -41,6 +41,20 @@ type Layout = {
   segments: number;
 };
 
+const capitalHeightCache = new WeakMap<object, number>();
+
+function capitalHeightOf(font: string): number {
+  const loaded = textFont(font);
+  const cached = capitalHeightCache.get(loaded);
+  if (cached !== undefined) return cached;
+  let capital = 0;
+  loaded.generateShapes("H", LAYOUT_SIZE).forEach((glyph) => {
+    for (const point of glyph.extractPoints(1).shape) capital = Math.max(capital, point.y);
+  });
+  capitalHeightCache.set(loaded, capital);
+  return capital;
+}
+
 function layoutOf(text: string, font: string): Layout {
   const segments = font === "Stencil" ? 1 : 6;
   const glyphs = straightTextShapes({ text, font, textKerning: true }, LAYOUT_SIZE);
@@ -55,11 +69,7 @@ function layoutOf(text: string, font: string): Layout {
       return [point.x, point.y];
     }));
   });
-  let capital = 0;
-  textFont(font).generateShapes("H", LAYOUT_SIZE).forEach((glyph) => {
-    for (const point of glyph.extractPoints(1).shape) capital = Math.max(capital, point.y);
-  });
-  return { glyphs, rings, box, capital, segments };
+  return { glyphs, rings, box, capital: capitalHeightOf(font), segments };
 }
 
 /**
@@ -79,7 +89,10 @@ type GridfinityLabelGlyphs = {
  */
 function fitScale(layout: Layout, room: { length: number; height: number }, letterSize = 0) {
   const { box } = layout;
-  const fit = Math.min(room.length / (box.maxX - box.minX), room.height / (box.maxY - box.minY));
+  const dx = box.maxX - box.minX;
+  const dy = box.maxY - box.minY;
+  if (!(dx > 0 && dy > 0) || !(layout.capital > 0)) return 0;
+  const fit = Math.min(room.length / dx, room.height / dy);
   return letterSize > 0 ? Math.min(fit, Math.max(MIN_GRIDFINITY_LABEL_TEXT_SIZE, letterSize) / layout.capital) : fit;
 }
 
@@ -123,18 +136,30 @@ export function gridfinityLabelLetters(shape: GridfinityShapeFields): Gridfinity
   }));
 }
 
+/** Whether two shelves are the same: a wall, a compartment's column and row, or the pocket in a wall's outside. */
+function sameShelf(a: GridfinityLabelTextPlace["shelf"], b: GridfinityLabelTextPlace["shelf"]) {
+  if (typeof a === "string" || typeof b === "string") return a === b;
+  if (gridfinityLabelOutsideSlot(a) || gridfinityLabelOutsideSlot(b)) return gridfinityLabelOutsideSlot(a) && gridfinityLabelOutsideSlot(b) && a.outside === b.outside;
+  return a.column === b.column && a.row === b.row;
+}
+
+/** The swappable label a shelf's letters go on, where the shelf has a slot. */
+export function gridfinityShelfSwapLabel(shape: GridfinityShapeFields, shelf: GridfinityLabelTextPlace["shelf"], labels = gridfinitySwapLabels(shape)) {
+  return labels.find((entry) => sameShelf(entry.shelf, shelf));
+}
+
 /**
- * Whether a shelf that is built leaves its text out because the capitals would come out under 3 mm; `shelf` is the wall
- * or the compartment's column and row. A shelf that is not built has its own note, or none. False before the fonts have
- * loaded, which keeps Node and the tests from throwing (the editor loads the fonts first).
+ * Whether a shelf that is built leaves its text out because the capitals would come out under 3 mm; `shelf` is the wall,
+ * the compartment's column and row, or the pocket in a wall's outside. A shelf that is not built has its own note, or
+ * none. False before the fonts have loaded, which keeps Node and the tests from throwing (the editor loads the fonts first).
+ * `labels` are the bin's swappable labels where the caller has them.
  */
-export function gridfinityLabelTextLeftOut(shape: GridfinityShapeFields, shelf: GridfinityLabelTextPlace["shelf"]) {
+export function gridfinityLabelTextLeftOut(shape: GridfinityShapeFields, shelf: GridfinityLabelTextPlace["shelf"], labels?: ReturnType<typeof gridfinitySwapLabels>) {
   if (!textFontsLoaded()) return false;
-  const same = (other: GridfinityLabelTextPlace["shelf"]) => (typeof shelf === "string" ? other === shelf : typeof other !== "string" && other.column === shelf.column && other.row === shelf.row);
   // A shelf with a slot has its letters on its swappable label (Discussion #2509), in the label's room.
-  const label = gridfinitySwapLabels(shape).find((entry) => same(entry.shelf));
+  const label = gridfinityShelfSwapLabel(shape, shelf, labels);
   if (label) return label.text !== "" && gridfinitySwapLabelLetterBox(shape, label) === null;
-  const place = gridfinityLabelTextPlaces(shape).find((entry) => same(entry.shelf));
+  const place = gridfinityLabelTextPlaces(shape).find((entry) => sameShelf(entry.shelf, shelf));
   return place !== undefined && !largeEnough(fitted(place, gridfinityLabelFont(shape)).size);
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { GuideHelpLink } from "@/components/GuideHelpLink";
 import { MovableToolPanel } from "@/components/workplane/MovableToolPanel";
@@ -113,6 +113,11 @@ import {
   LID_LABEL_SIDES,
   MAX_LID_LABEL_LENGTH,
   lidLabelsFit,
+  LID_SPLITS,
+  lidSplitAlongX,
+  lidSplitColumns,
+  lidSplitCounts,
+  lidSplitFits,
 } from "@/lib/lidTool";
 import { MAX_LID_LATCHES, MAX_LID_LATCH_GRIP, MAX_LID_LATCH_WIDTH, MIN_LID_LATCH_GRIP, MIN_LID_LATCH_WIDTH, lidLatchMeasures } from "@/lib/lidLatch";
 import { numberLocale, t } from "@/lib/i18n";
@@ -138,6 +143,8 @@ import type { WorkplaneWorkspaceSettings } from "@/types/layerling";
  * Layerling User Group on Facebook), or be a flip-top: a flap in its plate opens a round opening to pour from. While the
  * panel is open, a grey preview shows the lid the settings would make beside the body, with its loose parts and what goes
  * onto the body (Discussion #2130), and follows every change a moment later; it can be switched off.
+ * A lid for a box with compartments can be split over its dividers (asked in the drucktipps3d.de forum): one lid for
+ * each compartment of the row, or as many compartments under each lid as typed in, each with its own hinge.
  */
 export function LidPanel({
   targetName,
@@ -149,7 +156,7 @@ export function LidPanel({
   onApply,
   onCancel,
   neck = null,
-  rooms = null,
+  rooms,
   replaces = false,
   otherEnd = false,
   onChangeRooms,
@@ -222,6 +229,8 @@ export function LidPanel({
   const hingeFits = LID_HINGE_TYPES.includes(settings.type);
   // A cap's hinge is always outside, below its rim: it has no style to pick.
   const hingeStyle = lidHingeStyle(settings);
+  // What the split goes by: the hinge as Make lid applies it (a kind with no hinge has none), not the raw setting left over from another kind.
+  const splitHinge = { hinge: settings.hinge && hingeFits, hingeSide: settings.hingeSide };
   // Click bumps stand on a lip or a rim; a pivot lid has neither, nor an edge for a tab or a finger.
   const bumpsFit = lidClickBumpsFit(settings);
   const handleFits = lidHandleFits(settings);
@@ -232,7 +241,10 @@ export function LidPanel({
   const screw = settings.type === "screw";
   const screwIn = settings.type === "screwIn";
   const bayonet = settings.type === "bayonet";
-  const slide = settings.type === "slide";
+  // A lid that slides over the box (`slideOver`) shares the slide-in lid's side and click bump; its skirts take the cap's
+  // depth and wall, and it has no frame.
+  const slideOver = settings.type === "slideOver";
+  const slide = settings.type === "slide" || slideOver;
   const thread = lidThread(settings);
   // A standard's thread sets its own pitch and turns: their sliders give way to what the standard is and what it takes.
   const neckStandard = screw && settings.threadStandard !== "own" ? settings.threadStandard : null;
@@ -496,7 +508,21 @@ export function LidPanel({
               ))}
             </div>
           </div>
-          <span className="shell-openings-summary">{t(settings.slideFrame > 0 ? "lid.slideHintFrame" : "lid.slideHint")}</span>
+          <span className="shell-openings-summary">{t(slideOver ? "lid.slideOverHint" : settings.slideFrame > 0 ? "lid.slideHintFrame" : "lid.slideHint")}</span>
+          {/* How far the skirts reach down the outside of the walls: at least as far as the grooves need. */}
+          {slideOver ? (
+            <EdgeModifierSlider
+              label={t("lid.depthCap")}
+              value={settings.depth}
+              min={MIN_LID_DEPTH}
+              max={MAX_LID_DEPTH}
+              step={0.5}
+              workspace={workspace}
+              length
+              disabled={busy}
+              onChange={(value) => onChange({ depth: value })}
+            />
+          ) : (<>
           {/* How far below the rim the lid sits, framed by the walls (Discussion #1443): 0 is flush, the wall cut down. */}
           <EdgeModifierSlider
             label={t("lid.slideFrame")}
@@ -512,6 +538,7 @@ export function LidPanel({
           {settings.slideFrame > 0 && settings.slideFrame < frameNeeds - 1e-9 ? (
             <span className="shell-openings-summary" role="status">{t("lid.error.slideThinFrame", { frame: millimetres(frameNeeds) })}</span>
           ) : <span className="shell-openings-summary">{t("lid.slideFrameHint")}</span>}
+          </>)}
         </>) : (
           <EdgeModifierSlider
             label={t(settings.type === "cap" ? "lid.depthCap" : settings.type === "both" ? "lid.depthBoth" : "lid.depth")}
@@ -526,9 +553,9 @@ export function LidPanel({
           />
         )}
         {/* A slide-in lid has neither lip nor rim: its tongues follow the walls' grooves. */}
-        {slide ? null : (
+        {slide && !slideOver ? null : (
           <EdgeModifierSlider
-            label={t(screwIn ? "lid.wallPlug" : settings.type === "cap" || screw || bayonet ? "lid.wallCap" : settings.type === "both" ? "lid.wallBoth" : "lid.wall")}
+            label={t(screwIn ? "lid.wallPlug" : settings.type === "cap" || screw || bayonet || slideOver ? "lid.wallCap" : settings.type === "both" ? "lid.wallBoth" : "lid.wall")}
             value={settings.wall}
             min={MIN_LID_WALL}
             max={MAX_LID_WALL}
@@ -1033,7 +1060,7 @@ export function LidPanel({
       </label>
       {/* A slide-in lid's is one bump under its end, which clicks past the wall it slides in through (cut down, or with a
           frame slotted); it says what its height is. */}
-      {(settings.clickBumps || !bumpsFit) && extras ? <span className="shell-openings-summary">{t(slide ? "lid.slideBumpHint" : "lid.clickBumpsHint")}</span> : null}
+      {(settings.clickBumps || !bumpsFit) && extras ? <span className="shell-openings-summary">{t(slideOver ? "lid.slideOverBumpHint" : slide ? "lid.slideBumpHint" : "lid.clickBumpsHint")}</span> : null}
       {/* How far they reach into the body's wall: a small box or a stiff lip wants less (#1220). */}
       {settings.clickBumps && bumpsFit ? (<>
         <EdgeModifierSlider
@@ -1095,6 +1122,50 @@ export function LidPanel({
             ))}
           </div>
           {settings.notches > 1 ? <span className="shell-openings-summary">{t(`lid.notchesHint.${settings.notches as 2 | 4}`)}</span> : null}
+        </div>
+      ) : null}
+
+      {/* Split over the dividers: one lid for each compartment of the row, or as many under each as typed in. */}
+      {lidSplitFits(settings) ? (
+        <div className="edge-modifier-field shell-openings lid-split" data-testid="lid-split">
+          <span>{t("lid.split")}</span>
+          <div className="shell-opening-options" role="radiogroup" aria-label={t("lid.split")}>
+            {LID_SPLITS.map((split) => (
+              <button
+                key={split}
+                type="button"
+                role="radio"
+                data-testid={`lid-split-${split}`}
+                aria-checked={settings.split === split}
+                className={settings.split === split ? "active" : ""}
+                disabled={busy}
+                onClick={() => onChange({ split })}
+              >
+                {t(`lid.split.${split}`)}
+              </button>
+            ))}
+          </div>
+          {settings.split !== "none" ? (<>
+            {settings.split === "custom" ? <LidSplitCountsField counts={settings.splitCounts} busy={busy} onChange={(splitCounts) => onChange({ splitCounts })} /> : null}
+            {(() => {
+              // The row's compartments as Make lid counts them: undefined while they are measured.
+              if (rooms === undefined) return <span className="shell-openings-summary" role="status">{t("lid.labelsMeasuring")}</span>;
+              if (!rooms?.rooms.length) return <span className="shell-openings-summary" role="status">{t("lid.labelsNoRooms")}</span>;
+              const alongX = lidSplitAlongX(splitHinge);
+              const columns = lidSplitColumns(rooms.rooms, alongX, -1).length;
+              const counts = lidSplitCounts(settings, columns);
+              const given = counts.reduce((sum, count) => sum + count, 0);
+              if (given !== columns) return <span className="shell-openings-summary" role="status" data-testid="lid-split-status">{t("lid.error.splitCounts", { columns, given })}</span>;
+              // One compartment along the row: no dividers at all, or dividers that run the other way, which the hinge on another side would split over.
+              if (columns === 1) {
+                const across = lidSplitColumns(rooms.rooms, !alongX, -1).length > 1;
+                return <span className="shell-openings-summary" role="status" data-testid="lid-split-status">{t(!across ? "lid.splitNoDividers" : alongX ? "lid.splitAcrossSide" : "lid.splitAcrossBack")}</span>;
+              }
+              return <span className="shell-openings-summary" role="status" data-testid="lid-split-status">{t(counts.length > 1 ? "lid.splitLids" : "lid.splitOne", { count: counts.length, columns })}</span>;
+            })()}
+            <span className="shell-openings-summary">{t(lidSplitAlongX(splitHinge) ? "lid.splitHint" : "lid.splitHintSide")}</span>
+            {splitHinge.hinge && hingeStyle !== "outside" ? <span className="shell-openings-summary" role="status">{t("lid.error.splitHingeStyle")}</span> : null}
+          </>) : null}
         </div>
       ) : null}
 
@@ -1212,5 +1283,37 @@ function LidRoomsPlan({ rooms, labels }: { rooms: { outline: [number, number][][
         </g>
       ))}
     </svg>
+  );
+}
+
+/**
+ * The compartments under each lid of a split lid, typed as "2, 1": what is typed stays as it is while it is typed (a
+ * trailing comma, a space), and the numbers in it go to the settings with every key.
+ */
+function LidSplitCountsField({ counts, busy, onChange }: { counts: readonly number[]; busy: boolean; onChange: (counts: number[]) => void }) {
+  const [text, setText] = useState(counts.join(", "));
+  const parsed = (value: string) => value.split(/[\s,;+]+/).map(Number).filter((count) => Number.isFinite(count) && count >= 1).map(Math.round);
+  // Counts changed from elsewhere (another body's lid, the AI interface): shown as they are now.
+  useEffect(() => {
+    if (parsed(text).join(",") !== counts.join(",")) setText(counts.join(", "));
+    // Only when the counts change: what is typed is compared with them, not followed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [counts]);
+  return (
+    <label className="lid-label-row">
+      <span>{t("lid.splitCounts")}</span>
+      <input
+        type="text"
+        inputMode="numeric"
+        data-testid="lid-split-counts"
+        placeholder="2, 1"
+        value={text}
+        disabled={busy}
+        onChange={(event) => {
+          setText(event.target.value);
+          onChange(parsed(event.target.value));
+        }}
+      />
+    </label>
   );
 }

@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { ManifoldToplevel } from "manifold-3d";
 import { toCreasedNormals } from "@/lib/creasedNormals";
 import { loadedManifoldRuntime, requestManifoldRuntime } from "@/lib/manifoldHandle";
-import { entryStairsLayout, entryStairsNaturalSize, type EntryStairsFields, type EntryStairsLayout } from "@/lib/entryStairs";
+import { entryStairsLayout, type EntryStairsFields, type EntryStairsLayout } from "@/lib/entryStairs";
 
 /**
  * The entry stairs' body (Discussion #2602). Every step, plank, stringer, post and handrail is a closed prism; the
@@ -59,7 +59,7 @@ function box(x0: number, x1: number, y0: number, y1: number, z0: number, z1: num
 }
 
 /** A square bar from the middle of a to the middle of b in the side view, `side` thick, cut to z from 0 to `deep`. */
-function beam(a: { z: number; y: number }, b: { z: number; y: number }, side: number, deep: number, x0: number, x1: number): Piece {
+function beam(a: { z: number; y: number }, b: { z: number; y: number }, side: number, deep: number, x0: number, x1: number): Piece | null {
   const length = Math.hypot(b.z - a.z, b.y - a.y) || 1;
   const dz = (b.z - a.z) / length;
   const dy = (b.y - a.y) / length;
@@ -68,16 +68,20 @@ function beam(a: { z: number; y: number }, b: { z: number; y: number }, side: nu
   const inside = (z: number) => Math.min(deep, Math.max(0, z));
   // A bar thicker than the room under it would dip below the foot: its corners stay on or above the ground.
   const above = (y: number) => Math.max(0, y);
-  return extrude(
-    [
-      { z: inside(a.z + nz), y: above(a.y + ny) },
-      { z: inside(b.z + nz), y: above(b.y + ny) },
-      { z: inside(b.z - nz), y: above(b.y - ny) },
-      { z: inside(a.z - nz), y: above(a.y - ny) },
-    ],
-    x0,
-    x1,
-  );
+  const profile: Profile = [
+    { z: inside(a.z + nz), y: above(a.y + ny) },
+    { z: inside(b.z + nz), y: above(b.y + ny) },
+    { z: inside(b.z - nz), y: above(b.y - ny) },
+    { z: inside(a.z - nz), y: above(a.y - ny) },
+  ];
+  let area2 = 0;
+  for (let i = 0; i < profile.length; i += 1) {
+    const p = profile[i];
+    const q = profile[(i + 1) % profile.length];
+    area2 += p.z * q.y - q.z * p.y;
+  }
+  if (Math.abs(area2) <= 1e-9) return null;
+  return extrude(profile, x0, x1);
 }
 
 /** The stairs' pieces in their own frame: the wall at z = 0, the foot at y = 0, the clear width's middle at x = 0. */
@@ -124,7 +128,10 @@ function stairsPieces(layout: EntryStairsLayout): Piece[] {
       const lowest = layout.posts[0];
       // It ends in the middle of the lowest post and of the landing's: further on it would reach past the stairs' front
       // or rise above the level rail.
-      if (layout.treads.length) pieces.push(beam(top(lowest), top(landingPost), rail, deep, x0, x1));
+      if (layout.treads.length) {
+        const railBeam = beam(top(lowest), top(landingPost), rail, deep, x0, x1);
+        if (railBeam) pieces.push(railBeam);
+      }
       pieces.push(box(x0, x1, Math.max(0, rise + height - rail), rise + height, 0, Math.min(deep, landingPost.z + half)));
     }
   }
@@ -175,13 +182,19 @@ function loose(pieces: Piece[]) {
 
 type Sized = EntryStairsFields & { width?: number; depth?: number; height?: number; size?: number };
 
+const STAIRS_JOINED_CACHE_SIZE = 24;
+const stairsJoinedCache = new WeakMap<ManifoldToplevel, Map<string, Float32Array | null>>();
+
+function stairsCacheKey(layout: EntryStairsLayout) {
+  return JSON.stringify(layout.settings);
+}
+
 /**
  * The stairs' triangles in the shape's frame, nine numbers each: standing on y = 0, centred in x and z, the wall
  * towards -z. A box larger or smaller than the settings give stretches them.
  */
 export function entryStairsTriangles(shape: Sized): Float32Array {
   const layout = entryStairsLayout(shape);
-  const pieces = stairsPieces(layout);
   let runtime = loadedManifoldRuntime();
   if (!runtime) {
     try {
@@ -191,8 +204,28 @@ export function entryStairsTriangles(shape: Sized): Float32Array {
     }
     runtime = null;
   }
-  const positions = (runtime && joined(runtime, pieces)) || loose(pieces);
-  const natural = entryStairsNaturalSize(shape);
+  let base: Float32Array;
+  if (runtime) {
+    let byKey = stairsJoinedCache.get(runtime);
+    if (!byKey) {
+      byKey = new Map();
+      stairsJoinedCache.set(runtime, byKey);
+    }
+    const key = stairsCacheKey(layout);
+    let cached = byKey.get(key);
+    if (cached !== undefined) {
+      byKey.delete(key);
+      byKey.set(key, cached);
+    } else {
+      cached = joined(runtime, stairsPieces(layout));
+      byKey.set(key, cached);
+      while (byKey.size > STAIRS_JOINED_CACHE_SIZE) byKey.delete(byKey.keys().next().value!);
+    }
+    base = cached ?? loose(stairsPieces(layout));
+  } else {
+    base = loose(stairsPieces(layout));
+  }
+  const natural = { width: layout.totalWidth, depth: layout.projection, height: layout.height };
   const ratio = (box: number | undefined, own: number) => (finite(box) && box > 0 && own > 0 ? box / own : 1);
   const sx = ratio(shape.width ?? shape.size, natural.width);
   const sy = ratio(shape.height, natural.height);
@@ -200,10 +233,11 @@ export function entryStairsTriangles(shape: Sized): Float32Array {
   // The body's middle across: a railing on one side only moves it off the clear width's middle.
   const middle = (layout.left - layout.leftExtra + layout.right + layout.rightExtra) / 2;
   const shift = natural.depth / 2;
-  for (let i = 0; i < positions.length; i += 3) {
-    positions[i] = (positions[i] - middle) * sx;
-    positions[i + 1] *= sy;
-    positions[i + 2] = (positions[i + 2] - shift) * sz;
+  const positions = new Float32Array(base.length);
+  for (let i = 0; i < base.length; i += 3) {
+    positions[i] = (base[i] - middle) * sx;
+    positions[i + 1] = base[i + 1] * sy;
+    positions[i + 2] = (base[i + 2] - shift) * sz;
   }
   return positions;
 }

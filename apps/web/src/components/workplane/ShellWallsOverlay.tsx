@@ -1,12 +1,12 @@
 "use client";
 
-import { useRef, type Dispatch, type MutableRefObject, type PointerEvent as ReactPointerEvent, type SetStateAction } from "react";
+import { useEffect, useRef, type Dispatch, type MutableRefObject, type PointerEvent as ReactPointerEvent, type SetStateAction } from "react";
 import * as THREE from "three";
 import { Hand, SquareSplitHorizontal, SquareSplitVertical, X } from "lucide-react";
 import { projectToScreen, type ThreeState } from "@/components/workplane/ViewportOverlays";
 import { shellWallDragged, type ShellWallsPick } from "@/components/workplane/ShellWallsPlan";
 import { MAX_SHELL_DIVIDER_WALLS, type ShellDividerWall, type ShellScoop } from "@/lib/shellGridLimits";
-import { shellScoopOf, shellScoopsWith, shellSplitWall, shellWallEnds, shellWallRoom, type ShellWallRoom } from "@/lib/shellWalls";
+import { shellScoopSidesOf, shellScoopsWith, shellSplitWall, shellWallEnds, shellWallRoom, type ShellWallRoom } from "@/lib/shellWalls";
 import { setPickRayFromCamera } from "@/lib/cameraRay";
 import { t } from "@/lib/i18n";
 import { formatCurrentLengthShort } from "@/lib/measurementUnits";
@@ -164,7 +164,7 @@ export function syncShellWallsOverlay(
         // In the unit the workplane is shown in (#2099): whole millimetres, or inches to the nearest eighth.
         text: `${formatCurrentLengthShort(compartment.maxX - compartment.minX)} × ${formatCurrentLengthShort(compartment.maxZ - compartment.minZ)}`,
         room: wide >= 64 && high >= 44 ? "buttons" as const : wide >= 48 && high >= 22 ? "label" as const : "none" as const,
-        scoop: Boolean(shellScoopOf(compartment, scoops)),
+        scoop: shellScoopSidesOf(compartment, scoops).length > 0,
       };
     }),
     manual,
@@ -203,27 +203,50 @@ export function ShellWallsOverlay({
   onScoopsChange: (scoops: ShellScoop[]) => void;
   onDragActiveChange?: (active: boolean) => void;
 }) {
-  const drag = useRef<{ index: number; part: "move" | "from" | "to"; x: number; z: number; wall: ShellDividerWall; pointer: number; moved: boolean } | null>(null);
+  const drag = useRef<{ index: number; part: "move" | "from" | "to"; x: number; z: number; wall: ShellDividerWall; pointer: number; moved: boolean; grip: HTMLElement } | null>(null);
+  const onDragActiveChangeRef = useRef(onDragActiveChange);
+  onDragActiveChangeRef.current = onDragActiveChange;
+  const endDrag = () => {
+    const current = drag.current;
+    if (!current) return;
+    drag.current = null;
+    try {
+      current.grip.releasePointerCapture(current.pointer);
+    } catch {
+      // Nothing was held.
+    }
+    onDragActiveChangeRef.current?.(false);
+  };
+  useEffect(() => () => {
+    endDrag();
+  }, []);
   const { room, walls, divider, scoops } = source;
   if (!room || overlay.shapeId !== shape.id) return null;
-  // The scoop of a compartment: each click goes on to the next side, front, back, left, right, and then off again.
+  // The scoop of a compartment: each click goes on to the next one, front, back, left, right, then front and back
+  // together, left and right together, and off again (two opposite sides, #2737).
   const toggleScoop = (index: number) => {
     const compartment = room.compartments[index];
     if (!compartment) return;
-    const sides = ["front", "back", "left", "right"] as const;
-    const now = shellScoopOf(compartment, scoops)?.side;
-    const next = now ? sides[sides.indexOf(now) + 1] ?? null : "front";
+    const steps = [["front"], ["back"], ["left"], ["right"], ["front", "back"], ["left", "right"]] as const;
+    const now = shellScoopSidesOf(compartment, scoops).join();
+    const at = steps.findIndex((step) => step.join() === now);
+    // A set that is none of the steps (made in the panel) starts over at the front.
+    const next = now === "" ? steps[0] : at < 0 ? steps[0] : steps[at + 1] ?? null;
     onScoopsChange(shellScoopsWith(scoops, compartment, next));
   };
 
   const begin = (event: ReactPointerEvent<HTMLButtonElement>, index: number, part: "move" | "from" | "to") => {
     event.stopPropagation();
     if (event.button > 0 || !walls[index]) return;
+    if (drag.current) {
+      if (drag.current.pointer !== event.pointerId) return;
+      endDrag();
+    }
     onPick({ type: "wall", index });
     const state = threeRef.current;
     const at = state ? pointerInRoom(state, shape, event.clientX, event.clientY, source) : null;
     if (!at) return;
-    drag.current = { index, part, x: at.x, z: at.z, wall: walls[index], pointer: event.pointerId, moved: false };
+    drag.current = { index, part, x: at.x, z: at.z, wall: walls[index], pointer: event.pointerId, moved: false, grip: event.currentTarget };
     try {
       event.currentTarget.setPointerCapture(event.pointerId);
     } catch {
@@ -245,14 +268,8 @@ export function ShellWallsOverlay({
   };
   const end = (event: ReactPointerEvent<HTMLButtonElement>) => {
     const current = drag.current;
-    if (!current || current.pointer !== event.pointerId) return;
-    drag.current = null;
-    try {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    } catch {
-      // Nothing was held.
-    }
-    onDragActiveChange?.(false);
+    if (!current || current.pointer !== event.pointerId || current.grip !== event.currentTarget) return;
+    endDrag();
   };
   const split = (index: number, dir: ShellDividerWall["dir"]) => {
     const compartment = room.compartments[index];
@@ -264,7 +281,7 @@ export function ShellWallsOverlay({
     onWallsChange(walls.filter((_wall, position) => position !== index));
     onPick(null);
   };
-  const grips = { onPointerMove: move, onPointerUp: end, onPointerCancel: end };
+  const grips = { onPointerMove: move, onPointerUp: end, onPointerCancel: end, onLostPointerCapture: end };
   const picked = pick?.type === "wall" ? overlay.walls.find((wall) => wall.index === pick.index) : undefined;
   const name = (wall: { dir: ShellDividerWall["dir"]; index: number }) => t(wall.dir === "x" ? "shell.wallAcross" : "shell.wallAlong", { number: wall.index + 1 });
   // The cross stands beside the middle grip, along the wall as it is seen.

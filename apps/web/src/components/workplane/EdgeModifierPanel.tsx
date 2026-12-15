@@ -9,7 +9,8 @@ import { Check, LoaderCircle, Minus, Pencil, Plus, RotateCcw, X } from "lucide-r
 import { displayStepFromMillimeters, displayToMillimeters, formatMeasurementNumber, lengthDisplayUnit, millimetersToDisplay, parseMeasurementInput } from "@/lib/measurementUnits";
 import type { CadModifierKind, CadModifierQuality } from "@/lib/cadModifierTypes";
 import { CAD_MODIFIER_MAX_SHARP_ANGLE, cadModifierUserErrorMessage, edgeModifierSelectionStatus } from "@/lib/cadModifierRuntime";
-import { t } from "@/lib/i18n";
+import { t, tPlural } from "@/lib/i18n";
+import { markEscapeHandled } from "@/lib/escapeHandled";
 import type { PlateEdgeOverhang } from "@/lib/overhangFigures";
 import { useLanguage } from "@/lib/useLanguage";
 import type { WorkplaneWorkspaceSettings } from "@/types/layerling";
@@ -153,9 +154,12 @@ export function EdgeModifierSlider({
   onEnter?: (value: number) => void;
   onChange: (value: number) => void;
 }) {
-  const unitLabel = length ? lengthDisplayUnit(workspace).label : unit;
-  // An inch is 25.4 mm: two decimals of a millimetre field need two more in inches, or 0.05 mm reads "0" (Antigravity round 33).
-  const shownDecimals = decimals !== undefined && length && unitLabel === "in" ? decimals + 2 : decimals;
+  const lengthUnit = length ? lengthDisplayUnit(workspace) : null;
+  const unitLabel = lengthUnit ? lengthUnit.label : unit;
+  // Scale decimals with the workspace unit (e.g. +1 for cm/stud, +2 for in, +3 for ft/m) so small mm values never display as "0".
+  const shownDecimals = decimals !== undefined && lengthUnit && lengthUnit.millimetersPerUnit > 1
+    ? decimals + Math.ceil(Math.log10(lengthUnit.millimetersPerUnit))
+    : decimals;
   const safeMin = Number.isFinite(min) ? min : 0;
   const safeMax = Math.max(safeMin, Number.isFinite(max) ? max : safeMin);
   const actualValue = Number.isFinite(value) ? value : safeMin;
@@ -277,6 +281,7 @@ export function EdgeModifierSlider({
               } else if (event.key === "Escape") {
                 event.preventDefault();
                 event.stopPropagation();
+                markEscapeHandled(event.nativeEvent);
                 wheelShownRef.current = null;
                 cancelledRef.current = true;
                 setDraft(formatSliderValue(controlValue, workspace.accuracy, controlStep, shownDecimals));
@@ -458,9 +463,7 @@ export function EdgeModifierPanel({
           {groupedCount > 0 ? t("edge.groupedObjects", { count: groupedCount }) : t("edge.singleObject")}
           {appliedFeatureCount === 0
             ? ""
-            : appliedFeatureCount === 1
-              ? t("edge.existingFeatureOne")
-              : t("edge.existingFeatureMany", { count: appliedFeatureCount })}
+            : tPlural(appliedFeatureCount, "edge.existingFeatureOne", "edge.existingFeatureMany")}
         </span>
       </div>
 
@@ -601,7 +604,7 @@ export function EdgeModifierPanel({
         // The kernel always carries a chamfer or fillet on along edges that continue smoothly;
         // the switch above only decides what a click picks, so say what will happen (#161).
         <p className="edge-modifier-note" role="note">
-          {t(impliedEdgeCount === 1 ? "edge.tangentImpliedOne" : "edge.tangentImpliedMany", { count: impliedEdgeCount })}
+          {tPlural(impliedEdgeCount, "edge.tangentImpliedOne", "edge.tangentImpliedMany")}
         </p>
       ) : null}
 

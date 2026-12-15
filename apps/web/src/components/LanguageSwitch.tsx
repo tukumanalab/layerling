@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { LANGUAGES, LANGUAGE_NAMES, setLanguage, t } from "@/lib/i18n";
 import { visibleLanguages, writeLanguageList } from "@/lib/languageList";
 import { useLanguage } from "@/lib/useLanguage";
-import { markEscapeHandled } from "@/lib/escapeHandled";
+import { escapeWasHandled, markEscapeHandled } from "@/lib/escapeHandled";
+import { newerModalHoldsKeys, openModalDialogs } from "@/lib/editorKeyTargets";
 import { moveMenuFocus } from "@/lib/menuKeys";
 
 /**
@@ -45,13 +46,15 @@ export function LanguageSwitch() {
 
   useEffect(() => {
     if (!isOpen) return;
+    // A list opened over a dialog (the editor's settings leave the title row free) is on top of it; one that opens later is not.
+    const below = openModalDialogs();
     const handlePointerDown = (event: PointerEvent) => {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) setIsOpen(false);
     };
     // Ahead of the editor (capture), which would otherwise take the selection away with the same key; the focus goes
     // back to the button when it was in the list (Antigravity, round 21).
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.isComposing) return;
+      if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || escapeWasHandled(event) || newerModalHoldsKeys(below)) return;
       event.preventDefault();
       markEscapeHandled(event);
       if (containerRef.current?.contains(document.activeElement)) buttonRef.current?.focus();
@@ -103,7 +106,7 @@ export function LanguageSwitch() {
                   }
                   setChoice(option);
                   setIsOpen(false);
-                  void setLanguage(option).finally(() => setChoice(null));
+                  void setLanguage(option).finally(() => setChoice((current) => (current === option ? null : current)));
                 }}
               >
                 <span className="theme-item-label">{LANGUAGE_NAMES[option]}</span>

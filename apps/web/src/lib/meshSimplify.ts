@@ -51,6 +51,9 @@ const STRAIGHT_ANGLE = 1;
 export async function simplifyTrianglePositions(positions: ArrayLike<number>, targetTriangles: number, options: SimplifyOptions = {}): Promise<SimplifiedMesh> {
   const cornerCount = Math.floor(positions.length / 9) * 3;
   const sourceTriangles = cornerCount / 3;
+  if (!Number.isFinite(targetTriangles)) {
+    return { positions: Array.from(positions).slice(0, cornerCount * 3), triangleCount: sourceTriangles };
+  }
   const target = Math.max(4, Math.min(sourceTriangles, Math.round(targetTriangles)));
   if (sourceTriangles <= 4 || target >= sourceTriangles) {
     return { positions: Array.from(positions).slice(0, cornerCount * 3), triangleCount: sourceTriangles };
@@ -119,6 +122,9 @@ export function forgetSimplifySources() {
 function simplifySource(source: SimplifySource, targetTriangles: number, options: SimplifyOptions): SimplifiedMesh {
   const { positions, cornerCount, vertices, welded } = source;
   const sourceTriangles = cornerCount / 3;
+  if (!Number.isFinite(targetTriangles)) {
+    return { positions: Array.from(positions).slice(0, cornerCount * 3), triangleCount: sourceTriangles };
+  }
   const target = Math.max(4, Math.min(sourceTriangles, Math.round(targetTriangles)));
   if (sourceTriangles <= 4 || target >= sourceTriangles) {
     return { positions: Array.from(positions).slice(0, cornerCount * 3), triangleCount: sourceTriangles };
@@ -193,6 +199,10 @@ export function trianglesWithoutFlaps(points: Uint32Array): number[] {
     const a = points[triangle * 3];
     const b = points[triangle * 3 + 1];
     const c = points[triangle * 3 + 2];
+    if (a === b || b === c || a === c) {
+      flap[triangle] = 1;
+      continue;
+    }
     const first = a < b ? (a < c ? 0 : 2) : (b < c ? 1 : 2);
     const lowest = first === 0 ? a : first === 1 ? b : c;
     const next = first === 0 ? b : first === 1 ? c : a;

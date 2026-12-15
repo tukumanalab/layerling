@@ -155,8 +155,17 @@ function extent(loop: CadModifierProfileLoop) {
 }
 
 function naturalWidth(wire: number, inner: number, turns: number, pitch: number, ends: FlatSpringEnds) {
-  const box = extent(outline(wire, inner, turns, pitch, ends)[0]);
-  return box.maxX - box.minX;
+  const half = wire / 2;
+  const step = pitch / 2;
+  const first = inner / 2 + half;
+  const count = turns * 2;
+  const endX = step + first + (count - 1) * step;
+  const leftSpiral = -(first + (count - 2) * step + half);
+  const eye = EYE * wire;
+  const tab = TAB * wire;
+  const minX = ends === "eye" ? Math.min(leftSpiral, -eye) : ends === "tab" ? Math.min(leftSpiral, -tab) : leftSpiral;
+  const maxX = ends === "eye" ? endX + eye : ends === "tab" ? endX + tab : endX + half;
+  return maxX - minX;
 }
 
 function fits(width: number, wire: number, inner: number, turns: number, ends: FlatSpringEnds) {
@@ -239,8 +248,8 @@ export function spiralSpringDimensions(shape: SpiralSpringFields = {}) {
 
 /** The band's outline (and the rings' holes) in the plate's x/z plane, filling the box exactly. */
 export function spiralSpringProfileLoops(options: SpiralSpringFields & { width: number; depth: number }): CadModifierProfileLoop[] {
-  const width = Math.max(0.2, options.width);
-  const depth = Math.max(0.2, options.depth);
+  const width = Math.max(0.2, finite(options.width, SPIRAL_SPRING_DIAMETER));
+  const depth = Math.max(0.2, finite(options.depth, width));
   const { wire, inner, turns, ends, hand } = spiralSpringSettings(options, width);
   const loops = outline(wire, inner, turns, pitchFor(width, wire, inner, turns, ends), ends);
   const box = extent(loops[0]);

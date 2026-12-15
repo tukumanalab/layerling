@@ -208,7 +208,7 @@ Více: [Zálohování a předávání](chapter:files-and-saving#zalohovani-a-pre
 
 ### Můj návrh je příliš velký na uložení. Co teď?
 
-Jeho historie a sítě dohromady zabírají příliš mnoho místa. Než to layerling oznámí, už to zkusil s menším počtem kroků historie. Smažte historii v prohlížení historie, zjednodušte největší importované sítě nebo uložte .lyl jen s aktuálním stavem. Červené upozornění v editoru má tlačítko {{ui:historyView.delete}}, takže kvůli tomu nemusíte otevírat zobrazení historie. Pokud zpráva říká, že je příliš velký jeden objekt, je jediná síť nebo importovaný soubor víc, než soubor projektu pojme: pak nepřekáží historie a pomůže jen tuto síť zjednodušit nebo objekt odebrat.
+Jeho historie a sítě dohromady zabírají příliš mnoho místa. Limit je 64 MB pro data projektu jako prostý text před zabalením; nejde o velikost souboru na disku, který může mít zabalený až 512 MB. Text se musí načíst do karty prohlížeče v jednom kuse a převést na objekty, což v paměti zabere násobek jeho velikosti, a karta dostane jen několik GB bez ohledu na to, kolik RAM počítač má. Než to layerling oznámí, už to zkusil s menším počtem kroků historie. Smažte historii v prohlížení historie, zjednodušte největší importované sítě nebo uložte .lyl jen s aktuálním stavem. Červené upozornění v editoru má tlačítko {{ui:historyView.delete}}, takže kvůli tomu nemusíte otevírat zobrazení historie. Pokud zpráva říká, že je příliš velký jeden objekt, je jediná síť nebo importovaný soubor víc, než soubor projektu pojme: pak nepřekáží historie a pomůže jen tuto síť zjednodušit nebo objekt odebrat.
 
 Více: [Zálohování a předávání](chapter:files-and-saving#zalohovani-a-predavani) a [Zjednodušení importované sítě](chapter:files-and-saving#zjednoduseni-importovane-site)
 
@@ -404,7 +404,7 @@ Více: [Opakování v řadě a po kružnici](chapter:select-and-arrange#opakovan
 
 ### Jak zvolím, která polovina po rozdělení dostane kolíky?
 
-U {{ui:split.connectors.plugs}}, {{ui:split.connectors.lip}} a {{ui:split.connectors.dovetail}} stojí kolíky, límec nebo pero vždy na polovině za šipkou roviny řezu (mínusové polovině) a otvory, vybrání nebo drážka v polovině, kam šipka ukazuje (plusové polovině). Klikněte na {{ui:split.swapSides}} v okně {{ui:split.title}} a rovina se na místě otočí o 180° — poloviny si role vymění, aniž by se řez posunul.
+U {{ui:split.connectors.plugs}}, {{ui:split.connectors.lip}} a {{ui:split.connectors.dovetail}} stojí kolíky, límec nebo pero vždy na polovině za šipkou roviny řezu (mínusové polovině) a otvory, vybrání nebo drážka v polovině, kam šipka ukazuje (plusové polovině). Klikněte na {{ui:split.swapSides}} v okně {{ui:split.title}} a rovina se na místě otočí o 180° — poloviny si role vymění, aniž by se řez posunul. Rybinový spoj je u řezu prohodí sám, když má polovina s mínusem místo pro víc jeho drážek než polovina s plusem, například u dílu zesíleného jen na jedné straně řezu; tak si každý řez ponechá své pera.
 
 Více: [Rozdělení](chapter:solids-and-holes#rozdeleni)
 

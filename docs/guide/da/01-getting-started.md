@@ -13,7 +13,7 @@ layerling er et designprogram til 3D-print der kører direkte i din browser. Du 
 
 Har du allerede en fil du vil fortsætte med, så brug {{ui:dashboard.importGeometry}}. Det virker for layerling-designs (`.lyl`) samt STL-, OBJ-, 3MF-, STEP- eller SVG-filer.
 
-Alle dine designs vises senere på startsiden med et forhåndsbillede. De gemmes i din browsers lager og gemmes automatisk efter hver ændring, så der er ingen gem-knap. Hvordan du pakker designs i en fil og giver dem videre er dækket i [Filer og lagring](chapter:files-and-saving). Hvis du ønsker en påmindelse, så slå {{ui:workspace.confirmTabClose}} til i indstillingerne (tandhjulet i båndet): Browseren spørger så, før en fane med et åbent design lukkes eller genindlæses. Indstillingen gælder for alle designs i denne browser.
+Alle dine designs vises senere på startsiden med et forhåndsbillede. De gemmes i din browsers lager og gemmes automatisk efter hver ændring, så der er ingen gem-knap. Hvordan du pakker designs i en fil og giver dem videre er dækket i [Filer og lagring](chapter:files-and-saving). Hvis du ønsker en påmindelse, så slå {{ui:workspace.confirmTabClose}} til i indstillingerne (tandhjulet i titelrækken): Browseren spørger så, før en fane med et åbent design lukkes eller genindlæses. Indstillingen gælder for alle designs i denne browser.
 Men sikkerhedskopiér dine designs ind imellem: en browser kan fejle, og en browseropdatering kan give problemer, og **layerling påtager sig intet ansvar for designs, der opbevares i browseren.** Det gør du fra startsiden med {{ui:dashboard.backupAll}}, eller du gemmer designs som filer. En sikkerhedskopi hentes tilbage med {{ui:dashboard.restoreBackup}}.
 
 ## Editoren overblik
@@ -26,7 +26,7 @@ Men sikkerhedskopiér dine designs ind imellem: en browser kan fejle, og en brow
 - **Til venstre** er visningsbjælken med visningskuben over den. De flytter dig rundt i scenen, mere i [Visning og arbejdsplan](chapter:view-and-workplane).
 - **Ved siden af visningsbjælken** åbner **objektlisten** ([[Ctrl]]+[[Shift]]+[[O]]) med alle designets former. Mere i [Valg og arrangering](chapter:select-and-arrange).
 - **Øverst til venstre i visningen** vises **statusbeskeden**, når layerling har noget at fortælle dig, for eksempel hvad et værktøj venter på. Når der ikke er noget at sige, er den der ikke. Efter et trin som en forening siger den kort, hvad der skete, og tilbyder {{ui:shortcuts.undo}}; {{ui:workspace.showStepNotices}} i indstillingerne slår disse beskeder fra.
-- **Værktøjsvinduer** åbner over arbejdsplanet, når du starter et værktøj som {{ui:editor.tool.fillet}}, {{ui:editor.tool.array}} eller {{ui:editor.tool.hollow}}. Træk dem til side i titellinjen, når de dækker noget.
+- **Værktøjsvinduer** åbner over arbejdsplanet, når du starter et værktøj som afrunding, mønster eller udhulning. Træk dem til side i titellinjen, når de dækker noget.
 - **Øverst oppe** skifter du mellem {{ui:editor.modeGeometry}} og {{ui:editor.modeSketch}}, omdøber designet og vælger sprog og farveskema.
 
 ## Knapperne rundt om arbejdsområdet
@@ -51,7 +51,7 @@ Hold musen over en knap for at se dens navn. Er du i tvivl om, hvad en knap gør
 
 ### Farveskema
 
-{{ui:common.theme}} helt øverst bestemmer, hvordan layerling ser ud: som dit system, lyst, mørkt eller grafit.
+{{ui:common.theme}} helt øverst bestemmer, hvordan layerling ser ud: som dit system, lyst, sølv, mørkt eller grafit.
 
 ### Omdøb design
 

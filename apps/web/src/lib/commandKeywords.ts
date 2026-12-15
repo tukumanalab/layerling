@@ -146,7 +146,7 @@ const OWN_SHAPE_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
   entryStairs: ["entry stairs", "stairs", "steps", "staircase", "landing", "handrail", "railing", "door", "loading dock", "model railway", "n scale", "h0", "ho scale", "treppe", "eingangstreppe", "stufen", "podest", "geländer", "gelaender", "modellbahn", "spur n", "trap", "bordes", "escalier", "marches", "escalera", "escalones", "scala", "gradini", "schody", "лестница", "ступени", "trappa", "trapp", "portaat", "schodiště", "lépcső", "merdiven", "scară", "escada", "degraus", "階段", "楼梯", "樓梯", "계단", "บันได", "tangga", "stopnice", "מדרגות", "درج"],
   // Discussion #2637: a platform or walkway with a bar grating deck and railings, for model industrial buildings.
   gratingPlatform: ["grating platform", "platform", "walkway", "catwalk", "landing", "bar grating", "grating", "grate", "grid floor", "deck", "railing", "guardrail", "handrail", "toe plate", "kickplate", "industrial", "model railway", "n scale", "h0", "ho scale", "plattform", "laufsteg", "gitterrost", "rost", "bühne", "buehne", "podest", "geländer", "gelaender", "fußleiste", "modellbahn", "spur n", "platform met rooster", "loopbrug", "roosters", "caillebotis", "passerelle", "plateforme", "pasarela", "plataforma", "rejilla", "piattaforma", "passerella", "grigliato", "pomost", "krata", "kratka", "площадка", "решётка", "решетка", "gångbro", "galler", "rist", "ritilä", "lávka", "rošt", "rács", "platform ızgara", "izgara", "grătar", "passarela", "grade", "グレーチング", "足場", "格栅", "平台", "格柵", "그레이팅", "발판", "ตะแกรง", "jeriji", "rešetka", "סבכה", "شبكة"],
-  pipeClamp: ["pipe clamp", "tube clamp", "rod clamp", "clamp", "collar", "split clamp", "saddle clamp", "bracket", "rohrschelle", "schelle", "klemmschelle", "rohrklemme", "rohrhalter", "stangenklemme", "buisklem", "collier", "collier de serrage", "abrazadera", "fascetta", "obejma", "хомут"],
+  pipeClamp: ["pipe clamp", "tube clamp", "rod clamp", "clamp", "collar", "split clamp", "saddle clamp", "p-clip", "p clip", "cable clamp", "loop clamp", "bracket", "rohrschelle", "schelle", "klemmschelle", "p-schelle", "kabelschelle", "rohrklemme", "rohrhalter", "stangenklemme", "buisklem", "collier", "collier de serrage", "abrazadera", "fascetta", "obejma", "хомут"],
   "archPart-roof": ["dormer", "chimney", "roof window", "smoke", "gaube", "dachgaube", "kamin", "schornstein", "dachfenster", "rauch", "lucarne", "cheminée"],
   // The French names have left the carpenter's and the machinist's words behind; the old ones still find the shape.
   skadis: ["skadis", "skådis", "ikea", "nordic", "wall-system", "wall system", "pegboard", "peg board", "lochwand", "lochplatte", "pegboard hook", "haken", "wandhalter", "wall mount", "hook"],
@@ -159,6 +159,7 @@ const OWN_SHAPE_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
   skadisRailPeg: ["wall-system", "wall system", "slot", "peg", "connector", "snap", "mushroom", "multiboard", "multiconnect", "knopf", "zapfen", "wandhalter", "schraube"],
   // openGrid's board and snap (Discussion #2492), on a 28 mm grid.
   skadisOpenGrid: ["opengrid", "open grid", "wall-system", "wall system", "grid", "board", "tile", "28 mm", "gridfinity", "multiboard", "underware", "platte", "kachel", "raster", "wandsystem", "lochwand"],
+  skadisOpenGridConnector: ["opengrid", "open grid", "wall-system", "wall system", "connector", "joiner", "join", "link", "seam", "board", "tile", "28 mm", "verbinder", "verbinden", "kupplung", "platte", "wandsystem"],
   skadisOpenGridSnap: ["opengrid", "open grid", "wall-system", "wall system", "snap", "clip", "connector", "mount", "28 mm", "klipp", "halter", "wandhalter", "einrasten"],
   // The T-Clip and its seat (Discussion #2482), turned a quarter in a Nordic board's slot.
   skadisTClip: ["skadis", "skådis", "ikea", "nordic", "wall-system", "wall system", "pegboard", "t-clip", "tclip", "t clip", "clip", "flush", "twist", "lock", "klammer", "klemme", "drehverschluss", "befestigung"],
@@ -194,7 +195,7 @@ const OWN_SHAPE_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
     "motif", "pochoir", "tampon", "patroon", "sjabloon", "stempel", "patrón", "plantilla", "sello", "motivo", "stencil", "timbro", "wzór", "szablon",
   ],
   hirth: ["hirth", "face teeth", "stirnverzahnung", "planverzahnung", "indexing", "rastung", "raster"],
-  gear: ["cog", "zahnrad", "zahnraeder", "zahnräder", "herringbone", "pfeilrad", "pfeilzahnrad", "helical", "schrägrad", "worm", "worm gear", "worm wheel", "schnecke", "schneckenrad", "schneckengetriebe"],
+  gear: ["cog", "zahnrad", "zahnraeder", "zahnräder", "herringbone", "pfeilrad", "pfeilzahnrad", "helical", "schrägrad", "worm", "worm gear", "worm wheel", "schnecke", "schneckenrad", "schneckengetriebe", "ratchet", "ratchet wheel", "saw tooth", "sperrrad", "ratsche", "ratschenrad", "sägezahn", "saegezahn", "klinkenrad"],
   thread: ["screw", "bolt", "nut", "gewinde", "schraube", "mutter"],
   hinge: ["scharnier", "gelenk"],
   spring: ["coil", "feder", "spirale"],
@@ -216,6 +217,7 @@ const OWN_SHAPE_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
   snapFit: ["snap", "snap fit", "snap-fit", "clip", "hook", "cantilever", "catch", "schnapphaken", "rasthaken", "schnappverbindung", "raste", "klipp", "klick", "einrasten"],
   latch: ["latch", "clip latch", "clasp", "toggle", "buckle", "lid clip", "battery box", "box latch", "riegel", "verschluss", "klammer", "spannverschluss", "kistenverschluss", "schnappverschluss"],
   rib: ["rib", "gusset", "stiffener", "web", "brace", "rippe", "versteifung", "knotenblech", "stützrippe", "stuetzrippe", "steg", "verstärkung", "verstaerkung"],
+  head: ["helmet", "mannequin", "skull", "cosplay", "bust", "kopf", "helm", "schaufensterpuppe", "büste", "tête", "casque"],
   ellipse: ["oval", "elliptic", "ovale", "elliptisch"],
   vase: ["pot", "planter", "bowl", "cup", "vase mode", "topf", "blumentopf", "schale", "becher", "gefäß", "gefaess"],
   // The vase's own library entries for a plant pot and a lampshade (shapeCatalog.ts).
@@ -274,10 +276,14 @@ export const COMMAND_SHORTCUTS: Readonly<Record<string, string>> = {
   "surface-texture-paste": "Alt+V",
   "surface-texture-remove": "Alt+X",
   "sketch-image": "Ctrl+I",
-  // The sketch's drawing tools by number (SKETCH_TOOL_KEYS in SketchWorkspace.tsx).
+  // The sketch's Draw group by number, its tools and then its switches (SKETCH_TOOL_KEYS and SKETCH_SWITCH_KEYS in
+  // SketchWorkspace.tsx, Discussion #2679).
   "sketch-line": "1",
-  "sketch-bezier": "2",
-  "sketch-smooth": "3",
-  "sketch-refine": "4",
+  "sketch-arc": "2",
+  "sketch-bezier": "3",
+  "sketch-smooth": "4",
   "sketch-freehand": "5",
+  "sketch-construction": "6",
+  "sketch-from-middle": "7",
+  "sketch-bezier-split": "8",
 };

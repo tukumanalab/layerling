@@ -9,6 +9,7 @@ import { CUSTOM_SHAPES_FOLDER } from "@/lib/customShapesServer";
 import { storeFolderNameProblem } from "@/lib/storeFolderName";
 import { normalizeDesignDescription } from "@/lib/designDescription";
 import { acquireStoreLock, releaseStoreLocks, type HeldStoreLock } from "@/lib/storeLock";
+import { EMBED_HOST_ORIGINS_ENV, parseHostOrigins } from "@/lib/embedHost";
 
 export const runtime = "nodejs";
 export const revalidate = false;
@@ -211,13 +212,20 @@ function firstCharacters(text: string, count: number) {
   return Array.from(text).slice(0, count).join("");
 }
 
-function sharedProjectStem(requestedName: string) {
-  return firstCharacters(path.basename(requestedName.replace(/\.(lyl|skf)$/i, ""))
-    .replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_")
-    .replace(/\s+/g, " ")
-    .trim()
-    // No dot in front, as in an export's name: a ".plan.lyl" is written but shown in no list.
-    .replace(/^[.\s]+/, ""), 115) || "Untitled project";
+const ASCII_WHITESPACE_EDGE = /^[ \t\r\n\v\f]+|[ \t\r\n\v\f]+$/g;
+
+function trimAsciiWhitespace(value: string) {
+  return value.replace(ASCII_WHITESPACE_EDGE, "");
+}
+
+function sharedProjectStem(requestedName: string, wideSpaces = true) {
+  const base = path.basename(requestedName.replace(/\.(lyl|skf)$/i, ""))
+    .replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_");
+  // Without the wide spaces it is the rule store.php wrote names by before wide blanks counted as spaces.
+  const collapsed = wideSpaces ? base.replace(/\s+/g, " ").trim() : trimAsciiWhitespace(base.replace(/[ \t\r\n\v\f]+/g, " "));
+  // No dot in front, as in an export's name: a ".plan.lyl" is written but shown in no list.
+  const withoutLeadingDots = wideSpaces ? collapsed.replace(/^[.\s]+/, "") : collapsed.replace(/^[. ]+/, "");
+  return firstCharacters(withoutLeadingDots, 115) || "Untitled project";
 }
 
 /**
@@ -255,9 +263,15 @@ function safeProjectFileName(requestedName: string) {
 /**
  * The name of a file that is already in the folder. A project saved before the
  * rename is an .skf and keeps that name - it is downloaded and deleted under it.
+ * The ending stays as it is written: a "Box.LYL" put into the folder by hand is
+ * listed, so it must open, move and be deleted under that name (as in store.php).
  */
 function existingProjectFileName(requestedName: string) {
-  const extension = /\.(lyl|skf)$/i.exec(requestedName)?.[0].toLowerCase() ?? ".lyl";
+  const extension = /\.(lyl|skf)$/i.exec(requestedName)?.[0] ?? ".lyl";
+  // A file written before wide spaces (a no-break space, say) counted as spaces keeps such a space in its name:
+  // it is listed, so it must still open, move, be renamed and deleted under the name it has (as in store.php).
+  const asWritten = `${sharedProjectStem(requestedName, false)}${extension}`;
+  if (asWritten === requestedName) return asWritten;
   return `${sharedProjectStem(requestedName)}${extension}`;
 }
 
@@ -270,15 +284,26 @@ function existingProjectFileName(requestedName: string) {
  * the resolved result must still sit inside the store.
  */
 async function resolveFolder(root: string, requested: string | null, mustExist = true) {
-  const trimmed = (requested ?? "").replace(/\\/g, "/").trim().replace(/^\/+|\/+$/g, "");
+  // Only plain spaces go here: a wide space at either end may belong to a folder made before those counted as spaces.
+  const trimmed = trimAsciiWhitespace((requested ?? "").replace(/\\/g, "/")).replace(/^\/+|\/+$/g, "");
   if (!trimmed) return root;
-  const segments = trimmed.split("/").map((segment) => segment.trim());
+  const rawSegments = trimmed.split("/");
+  const asWritten = rawSegments.map((segment) => trimAsciiWhitespace(segment));
+  const segments = rawSegments.map((segment) => segment.trim());
   for (const segment of segments) {
     if (storeFolderNameProblem(segment, []) !== null) throw new RequestFailure("That folder name is not allowed", 400);
   }
   const candidate = path.join(root, ...segments);
   if (!mustExist) return candidate;
-  const resolved = await fs.realpath(candidate).catch(() => null);
+  let resolved: string | null = null;
+  if (
+    asWritten.some((segment, index) => segment !== segments[index])
+    && asWritten.every((segment) => !segment.startsWith(".") && segment.length <= 80 && storeFolderNameProblem(segment, []) === null)
+  ) {
+    // Such a folder is listed, so it must still open; looked for first when an old wide-space folder sits beside a plain one.
+    resolved = await fs.realpath(path.join(root, ...asWritten)).catch(() => null);
+  }
+  if (!resolved) resolved = await fs.realpath(candidate).catch(() => null);
   const rootReal = await fs.realpath(root);
   if (!resolved) throw new RequestFailure("That folder is not on the server", 404);
   // realpath has followed every link by now, so this catches the ways out.
@@ -492,6 +517,11 @@ async function regularFileStat(filePath: string) {
   }
 }
 
+/** Whether anything already occupies `targetPath` on disk, including a directory or a broken symbolic link. */
+async function pathExists(targetPath: string) {
+  return fs.lstat(targetPath).then(() => true, () => false);
+}
+
 /** What is inside a folder, without looking any deeper. */
 async function folderContentsCount(folder: string) {
   const entries = await fs.readdir(folder, { withFileTypes: true }).catch(() => []);
@@ -534,6 +564,14 @@ function disabledResponse() {
 }
 
 export async function GET(request: Request) {
+  // The origins allowed to use the embedding messages `open` and `saved` (docs/EMBEDDING.md, Discussion #2536). Asked
+  // by a framed editor only; answered whether or not the folder is set up, as store.php does.
+  if (new URL(request.url).searchParams.get("embedHost") === "1") {
+    return NextResponse.json(
+      { embedHostOrigins: parseHostOrigins(process.env[EMBED_HOST_ORIGINS_ENV] ?? "") },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  }
   const root = sharedProjectsDirectory(request);
   if (!root) return disabledResponse();
   try {
@@ -757,7 +795,7 @@ async function createFolder(root: string, folder: string, name: string) {
   const wanted = name.trim();
   if (storeFolderNameProblem(wanted, []) !== null) throw new RequestFailure("That folder name is not allowed", 400);
   const target = path.join(folder, wanted);
-  if (await fs.stat(target).then(() => true, () => false)) {
+  if (await pathExists(target)) {
     throw new RequestFailure("A folder of that name is already there", 409);
   }
   await fs.mkdir(target).catch(diskFailure(new RequestFailure("The folder could not be created", 500)));
@@ -790,7 +828,7 @@ async function renameFolder(root: string, folder: string, name: string) {
     if ((await fs.readdir(path.dirname(folder))).includes(wanted)) {
       throw new RequestFailure("A folder of that name is already there", 409);
     }
-  } else if (await fs.stat(target).then(() => true, () => false)) {
+  } else if (await pathExists(target)) {
     throw new RequestFailure("A folder of that name is already there", 409);
   }
   await fs.rename(folder, target).catch(diskFailure(new RequestFailure("The folder could not be renamed", 500)));
@@ -819,7 +857,7 @@ async function moveFolder(root: string, folder: string, requestedTarget: string)
   const existing = await fs.readdir(target).catch(diskFailure(new RequestFailure("The folder could not be moved", 500)));
   if (
     existing.some((entry) => entry.toLowerCase() === name.toLowerCase())
-    || await fs.stat(destination).then(() => true, () => false)
+    || await pathExists(destination)
   ) {
     throw new RequestFailure("A folder of that name is already there", 409);
   }
@@ -866,13 +904,16 @@ async function moveProject(root: string, folder: string, requestedTarget: string
     // The target name is locked too, as store.php and copying do: a save under that name in the target folder
     // could otherwise land between the question below and the rename, and be overwritten by it.
     targetLock = await acquireLock(targetPath);
-    if (await fs.stat(targetPath).then(() => true, () => false)) {
+    if (await pathExists(targetPath)) {
       throw new RequestFailure("A project of that name is already in that folder", 409);
     }
     await fs.rename(filePath, targetPath).catch(diskFailure(new RequestFailure("The project could not be moved", 500)));
 
     const movedStat = await fs.stat(targetPath).catch(diskFailure(new RequestFailure("The project vanished right after it was moved", 500)));
     const movedRevision = revisionForStat(movedStat);
+    // What a design of this name left in the target folder, deleted outside the app, is not this one's
+    // (clear before moving the source picture and description, or a stale .txt at the same revision would stay).
+    await removeSharedThumbnails(target, fileName);
     const thumbnail = await findSharedThumbnail(folder, fileName, currentStat);
     let hasThumbnail = false;
     if (thumbnail) {
@@ -880,8 +921,6 @@ async function moveProject(root: string, folder: string, requestedTarget: string
       await fs.mkdir(path.join(target, SHARED_THUMBNAILS_DIR), { recursive: true }).catch(() => undefined);
       hasThumbnail = await fs.rename(thumbnail.imagePath, sharedThumbnailPath(target, fileName, movedRevision)).then(() => true, () => false);
     }
-    // What a design of this name left in the target folder, deleted outside the app, is not this one's.
-    await removeSharedThumbnails(target, fileName, hasThumbnail ? [movedRevision] : []);
     const description = await carrySharedDescription({ folder, fileName, stat: currentStat }, { folder: target, fileName, revision: movedRevision });
     await removeSharedThumbnails(folder, fileName);
     const record = withDescription(projectRecord(fileName, movedStat, hasThumbnail, folderKey(root, target)), description);
@@ -937,7 +976,7 @@ async function renameProjectFile(root: string, folder: string, requestedName: st
     }
     if (!sameFile) {
       newLock = await acquireLock(newPath);
-      if (await fs.stat(newPath).then(() => true, () => false)) {
+      if (await pathExists(newPath)) {
         throw new RequestFailure("A project of that name is already in this folder", 409);
       }
     }
@@ -1003,11 +1042,11 @@ async function copyProject(root: string, folder: string, requestedName: string, 
     // Only the spelling differs ("box" to "Box"): a file system that ignores case finds the original under the copy's
     // name, and its lock under the copy's lock, and answered "being changed by someone else" (Antigravity round 37).
     // There the name is taken by the original itself; one that minds case goes on as for any other name.
-    if (copyFileName.toLowerCase() === fileName.toLowerCase() && await fs.lstat(copyPath).then(() => true, () => false)) {
+    if (copyFileName.toLowerCase() === fileName.toLowerCase() && await pathExists(copyPath)) {
       throw new RequestFailure("A project of that name is already in that folder", 409);
     }
     copyLock = await acquireLock(copyPath);
-    if (await fs.lstat(copyPath).then(() => true, () => false)) {
+    if (await pathExists(copyPath)) {
       throw new RequestFailure("A project of that name is already in that folder", 409);
     }
     // Copied beside it under a hidden name and put in place in one step, as an upload is: a list read while a large
@@ -1149,6 +1188,9 @@ async function saveExportFile(root: string, folder: string, requestedName: strin
   const lock = await acquireLock(filePath);
   try {
     const currentStat = await regularFileStat(filePath);
+    if (!currentStat && await pathExists(filePath)) {
+      throw new RequestFailure(`${fileName} is already in that folder`, 409);
+    }
     if (currentStat && new URL(request.url).searchParams.get("overwrite") !== "1") {
       throw new RequestFailure(`${fileName} is already in that folder`, 409, { exists: true, fileName });
     }
@@ -1332,13 +1374,26 @@ export async function POST(request: Request) {
     lock = await acquireLock(filePath);
 
     const currentStat = await regularFileStat(filePath);
+    const currentOccupied = !currentStat && await pathExists(filePath);
     const currentRevision = currentStat ? revisionForStat(currentStat) : null;
     const expectedRevision = unquoteEtag(request.headers.get("if-match"));
     const createOnly = request.headers.get("if-none-match") === "*";
     // A project saved before the rename is an .skf, and saving writes .lyl: saving it back replaces the .skf by an
     // .lyl of the same name. Its revision is the .skf's, so that is the file the If-Match is checked against; before,
     // the .lyl was looked for, not found, and every save of such a project was refused as gone (Antigravity round 32).
-    const legacyFileName = expectedRevision && /\.skf$/i.test(requestedFileName.trim()) ? existingProjectFileName(requestedFileName) : "";
+    // The same for a design whose name holds a wide space from before those counted as spaces (as in store.php).
+    const nameOnDisk = existingProjectFileName(requestedFileName);
+    const savedBefore = /\.skf$/i.test(requestedFileName.trim())
+      || (nameOnDisk === requestedFileName && nameOnDisk !== fileName);
+    // "Box.LYL" is saved back as "Box.lyl". A file system that ignores case finds the same file under both names: then
+    // it is written over like any other, with one lock, and nothing is removed afterwards - that would be the design
+    // just saved. Only a folder that lists both names holds two files.
+    let otherSpelling = false;
+    if (currentStat && nameOnDisk === requestedFileName && nameOnDisk !== fileName && nameOnDisk.toLowerCase() === fileName.toLowerCase()) {
+      const listed = await fs.readdir(folder);
+      otherSpelling = !(listed.includes(nameOnDisk) && listed.includes(fileName));
+    }
+    const legacyFileName = expectedRevision && savedBefore && !otherSpelling ? nameOnDisk : "";
     const legacyPath = legacyFileName ? path.join(folder, legacyFileName) : "";
     if (legacyPath) legacyLock = await acquireLock(legacyPath);
     const legacyStat = legacyPath ? await regularFileStat(legacyPath) : null;
@@ -1350,11 +1405,14 @@ export async function POST(request: Request) {
           { status: 409 },
         );
       }
-      // An .lyl of that name beside it is another project, which the .skf must not be written over.
-      if (currentStat) {
+      // An .lyl of that name beside it (or a directory or symbolic link occupying that path) must not be written over.
+      if (currentStat || currentOccupied) {
         return NextResponse.json({ error: "A project of that name is already in this folder. Save it under a different name." }, { status: 409 });
       }
     } else {
+      if (currentOccupied) {
+        return NextResponse.json({ error: "A project of that name is already in this folder. Save it under a different name." }, { status: 409 });
+      }
       if (currentStat && (createOnly || !expectedRevision || expectedRevision !== currentRevision)) {
         return NextResponse.json(
           { error: "The shared project changed after you opened it. Reload it or save under a different name.", currentRevision },
@@ -1381,6 +1439,14 @@ export async function POST(request: Request) {
     }
     await fs.rename(temporaryPath, filePath).catch(diskFailure(new RequestFailure("The finished project could not be moved into place", 500)));
     temporaryPath = "";
+    if (otherSpelling) {
+      // Replacing a file can leave it the spelling it had; the list and the pictures go by the name answered below.
+      if (!(await fs.readdir(folder).catch(() => [fileName])).includes(fileName)) {
+        await fs.rename(path.join(folder, nameOnDisk), filePath).catch(() => undefined);
+      }
+      // Before the new picture is put in place, which may be found under the old spelling as well.
+      await removeSharedThumbnails(folder, nameOnDisk);
+    }
     // The picture goes to its place once the project is there: moved first, a failed move left it behind under a name
     // no project had, or over the picture the project already had (Antigravity round 33).
     if (thumbnailPending) {

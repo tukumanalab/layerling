@@ -69,7 +69,7 @@ En el borde izquierdo hay una barra estrecha. Todos sus botones, de arriba abajo
 | {{icon:ToolbarNoteIcon}} | {{ui:editor.tool.note}} | Coloca una nota en el diseño | [[N]] |
 | {{icon:eye}} | {{ui:visibility.notes}} | Muestra u oculta las notas y los puntos de referencia | [[Mayús]]+[[N]] |
 
-Algunos botones solo aparecen donde se pueden usar: los dos para dedos en una pantalla táctil, la segunda vista en un ordenador, y el ojo y la flecha del plano de trabajo mientras está sobre una cara. Con {{ui:workspace.measureBar}} activado, la cinta métrica, la escuadra, el transportador y la vista en corte están en una barra propia.
+Algunos botones solo aparecen donde se pueden usar: los dos para dedos en una pantalla táctil, la segunda vista en un ordenador, y el ojo y la flecha del plano de trabajo mientras está sobre una cara. Con {{ui:workspace.measureBar}} activado, la cinta métrica, la escuadra y el transportador están en una barra propia en su lugar (la vista en corte se mueve allí también solo cuando la barra de vista está oculta).
 
 Con más detalle:
 
@@ -94,9 +94,9 @@ Además, en cada diseño puedes guardar cuatro vistas propias. [[Mayús]]+[[7]],
 
 ### Nivel de detalle
 
-{{ui:detail.title}}, en la barra de vista, abre un control deslizante para cuánto se dibuja alrededor del modelo, de {{ui:detail.level5}} a {{ui:detail.level1}}. {{ui:detail.level4}} quita las notas y los rótulos de la placa; {{ui:detail.level3}}, también los puntos de referencia y las distancias al mover y hasta el origen; {{ui:detail.level2}}, también las medidas de la selección, las líneas de ajuste y las flechas de los ejes; y {{ui:detail.level1}}, también la cuadrícula.
+{{ui:detail.title}}, en la barra de vista, abre un control deslizante para cuánto se dibuja alrededor del modelo, de {{ui:detail.level5}} a {{ui:detail.level1}}. {{ui:detail.level4}} quita las notas y los rótulos de la placa; {{ui:detail.level3}}, también los puntos de referencia, las distancias al mover y hasta el origen, y la altura sobre la placa; {{ui:detail.level2}}, también las medidas de la selección, las líneas de ajuste y las flechas de los ejes; y {{ui:detail.level1}}, también la cuadrícula. {{ui:detail.distances}} abarca las distancias al mover, hasta el origen y la altura sobre la placa, mientras que {{ui:detail.dimensions}} abarca los cuadros de medidas de la selección (ancho, fondo, alto) y los ángulos.
 
-Debajo, cada uno de estos elementos tiene su propio interruptor; si cambias uno, el nivel se llama {{ui:detail.own}}. {{ui:detail.handles}}, los cuadrados y flechas de la selección, se quedan en todos los niveles hasta que los desactives aquí. Lo que desactivas en los ajustes queda desactivado en todos los niveles. Mantener pulsada [[V]] lo muestra todo un momento, también lo que [[Q]] y [[Shift+Q]] han ocultado. Un campo en el que hagas clic mientras tanto sigue abierto al soltar. Solo cambia la vista: el ajuste y la medición siguen funcionando, las medidas de la cinta métrica siempre se ven, y no cambian ni el diseño ni la exportación. El boceto tiene su propio control, para notas, aristas de otras piezas, medidas y cuadrícula, y este navegador recuerda ambos.
+Debajo, cada uno de estos elementos tiene su propio interruptor; si cambias uno, el nivel se llama {{ui:detail.own}}. {{ui:detail.handles}}, los cuadrados y flechas de la selección, se quedan en todos los niveles hasta que los desactives aquí. Lo que desactivas en los ajustes queda desactivado en todos los niveles. Mantener pulsada [[V]] lo muestra todo un momento, también lo que [[Q]] y [[Mayús+Q]] han ocultado. Un campo en el que hagas clic mientras tanto sigue abierto al soltar. Solo cambia la vista: el ajuste y la medición siguen funcionando, las medidas de la cinta métrica siempre se ven, y no cambian ni el diseño ni la exportación. El boceto tiene su propio control, para notas, aristas de otras piezas, medidas y cuadrícula, y este navegador recuerda ambos.
 
 ### Una segunda vista en su propia ventana
 
@@ -105,6 +105,8 @@ Debajo, cada uno de estos elementos tiene su propio interruptor; si cambias uno,
 ## Mirar por dentro: la vista de sección
 
 {{ui:camera.sectionView}}, la herramienta de corte bajo los botones del plano de trabajo, abre la vista con un corte a lo largo de un plano para que puedas comprobar paredes, cavidades y piezas que encajan unas en otras. No se corta nada de verdad: el diseño, sus archivos y cualquier exportación quedan enteros. Donde el plano atraviesa un sólido, el corte se rellena con el color del cuerpo algo más oscuro, y un orificio dentro de él queda vacío, así que distingues lo macizo de lo hueco; la cara rellena aparece un momento después de que el plano deja de moverse. En {{ui:camera.sectionCutFace}} eliges cómo se ve el corte: {{ui:camera.sectionCutFaceHatch}}, la opción inicial, lo raya como un plano, y un cuerpo que está dentro de otro se raya en el otro sentido, para que se distingan; {{ui:camera.sectionCutFaceFill}} lo rellena de un solo color; {{ui:camera.sectionCutFaceOpen}} lo deja abierto y ves el interior de la piel del cuerpo. La elección vale para todos los diseños.
+
+![La ventana de la herramienta Vista en sección junto a un cuerpo cortado a lo largo del eje X: el corte muestra el orificio del interior.](shot:section-view)
 
 - Elige el eje al que el plano queda perpendicular: X (anchura), Y (profundidad) o Z (altura), como en los campos de posición. El plano empieza en el centro de tu diseño.
 - {{ui:camera.sectionOrientation}} decide a qué se refieren estos ejes. {{ui:camera.sectionOrientationWorld}} toma los ejes del diseño. {{ui:camera.sectionOrientationWorkplane}} toma los del plano de trabajo: Z corta entonces en paralelo a él, X e Y en perpendicular, y la posición se cuenta desde su origen. Con el plano de trabajo sobre una cara inclinada, cortas en paralelo a esa cara, y el corte se desplaza con él cuando mueves el plano de trabajo. {{ui:camera.sectionOrientationView}} pone el plano de cara a la pantalla: quita lo que queda por delante, y el control deslizante lo empuja más adentro del diseño en la dirección en que miras, por ejemplo para llegar a una pieza tapada y hacer clic en ella. Si después giras la vista, el corte gira con ella; hacer zoom y desplazar la vista lo dejan donde está. Desactiva {{ui:camera.sectionFollowView}} para dejar quieto el corte y ver la cara del corte de lado.
@@ -147,17 +149,17 @@ Cuando un diseño contiene más de lo que cabe en una placa, por ejemplo una caj
 
 - Cada placa es tan grande como el plano de trabajo, y las placas están una junto a otra a la derecha de la primera, a 20 mm. Un cuerpo pertenece a la placa en la que está el centro de su base, así que al arrastrarlo al otro lado pasa a la otra placa. Un diseño tiene hasta 12 placas.
 - Un clic en una placa de la barra la muestra, y las formas nuevas, los archivos importados y las piezas pegadas aparecen entonces en ella. {{ui:plates.showAll}} las muestra todas. Un doble clic en una placa, o {{ui:plates.rename}}, le da un nombre como «Tapa», que aparece escrito en la placa.
-- {{ui:plates.selectBodies}}, el botón junto a las flechas de las placas, selecciona todos los cuerpos visibles de la placa activa. Así pasa una placa entera a otro diseño: selecciónala, pulsa [[Ctrl]]+[[C]] para copiarla o [[Ctrl]]+[[X]] para sacarla, abre el otro diseño, haz clic en la placa donde debe ir y pulsa [[Ctrl]]+[[V]]. Las piezas quedan en esa placa colocadas como estaban. [[Delete]] vacía la placa en su lugar.
+- {{ui:plates.selectBodies}}, el botón después de {{ui:plates.remove}}, selecciona todos los cuerpos visibles de la placa activa. Así pasa una placa entera a otro diseño: selecciónala, pulsa [[Ctrl]]+[[C]] para copiarla o [[Ctrl]]+[[X]] para sacarla, abre el otro diseño, haz clic en la placa donde debe ir y pulsa [[Ctrl]]+[[V]]. Las piezas quedan en esa placa colocadas como estaban. [[Supr]] vacía la placa en su lugar.
 - Un boceto nuevo en la placa también empieza en la placa activa: el área del boceto muestra esa placa con sus cuerpos, y el cuerpo terminado queda allí.
 - {{ui:plates.moveLeft}} y {{ui:plates.moveRight}} cambian el orden, y los cuerpos van con su placa. {{ui:plates.remove}} quita la placa activa; sus cuerpos pasan a la primera placa en el mismo sitio.
 - {{ui:plates.arrange}} coloca los cuerpos seleccionados, o todos, fila a fila en las placas, los más grandes primero, a 5 mm, y añade placas mientras hagan falta. Un cuerpo más grande que una placa se queda donde está.
   Una selección empieza en la placa en la que está, o en la placa activa si ocupa varias, y sigue en las placas siguientes, nunca vuelve a las anteriores; lo que no encuentra sitio se queda donde está.
-- {{ui:plates.perRow}}, la lista de al lado, fija cuántas placas hay en una fila: ocho placas pueden estar en dos filas de cuatro. La fila siguiente queda delante y los cuerpos se mueven con su placa. Deshacer revierte solo el movimiento de los cuerpos, no las filas; para eso cambia la lista.
-- {{ui:plates.export}} escribe la placa activa como 3MF con un clic, con el nombre de la placa y sea cual sea la selección. [[Shift]] y un clic abre la ventana de exportación con esa placa elegida, para otro formato.
+- {{ui:plates.perRow}}, la lista de al lado, fija cuántas placas hay en una fila: ocho placas pueden estar en dos filas de cuatro. La fila siguiente queda delante y los cuerpos se mueven con su placa; Deshacer restaura las filas y los cuerpos a la vez.
+- {{ui:plates.export}} escribe la placa activa como 3MF con un clic, con el nombre de la placa y sea cual sea la selección. [[Mayús]] y un clic abre la ventana de exportación con esa placa elegida, para otro formato.
 - Con una impresora elegida, cada cuerpo se comprueba con su propia placa, y la altura de impresión cuenta desde el cuerpo más bajo de esa placa. Una placa con un cuerpo que no cabe muestra su número en rojo.
 - En las propiedades, X cuenta desde el centro de la placa del propio cuerpo.
 
-La ventana de exportación ofrece entonces {{ui:export.plates}}: todas las placas en un archivo, una junto a otra como en el diseño; un archivo por placa, reunidos en un ZIP (STL, 3MF y OBJ); o una sola placa, colocada donde está la primera. Un laminador abre cada archivo como una sola placa, así que para imprimir las placas una tras otra conviene usar los archivos por placa. En OrcaSlicer, «Organizar» en un 3MF de todas las placas pone los cuerpos que no caben juntos en una placa uno en cada placa. Mover cuerpos entre placas y repartirlos se puede deshacer; añadir, nombrar, ordenar y quitar placas se guarda con el diseño, pero no se deshace.
+La ventana de exportación ofrece entonces {{ui:export.plates}}: todas las placas en un archivo, una junto a otra como en el diseño; un archivo por placa, reunidos en un ZIP (STL, 3MF y OBJ); o una sola placa, colocada donde está la primera. Un laminador abre cada archivo como una sola placa, así que para imprimir las placas una tras otra conviene usar los archivos por placa. En OrcaSlicer, «Organizar» en un 3MF de todas las placas pone los cuerpos que no caben juntos en una placa uno en cada placa. Mover cuerpos entre placas, repartirlos, ordenar placas y quitar una placa se puede deshacer; añadir una placa vacía y nombrar una placa se guardan con el diseño sin paso de deshacer.
 
 ## Cuadrícula y ajuste
 
@@ -178,7 +180,9 @@ La rueda dentada de la fila del título ({{ui:editor.workspaceSettings}}) abre l
 
 ### Aspecto: tema y cubo de vista
 
-{{ui:workspace.theme}} elige la combinación de colores de todo el programa: {{ui:workspace.themeSystem}} sigue la de tu ordenador, y las demás son {{ui:workspace.themeLight}}, {{ui:workspace.themeDark}} y {{ui:workspace.themeGraphite}}. También puedes cambiarla arriba a la derecha del editor.
+{{ui:workspace.theme}} elige la combinación de colores de todo el programa: {{ui:workspace.themeSystem}} sigue la de tu ordenador, y las demás son {{ui:workspace.themeLight}}, {{ui:workspace.themeSilver}}, {{ui:workspace.themeDark}} y {{ui:workspace.themeGraphite}}. También puedes cambiarla arriba a la derecha del editor.
+
+![El editor con el esquema de color Plata: superficies de gris neutro y un área de trabajo clara.](shot:editor-silver)
 
 {{ui:workspace.shapeColors}} pone en las imágenes de la biblioteca de formas el color con el que empieza una forma nueva (el de su tipo, o el que guardaste con {{ui:inspector.saveDefaults}}). Desactívalo si prefieres las imágenes en gris; el navegador recuerda lo que elijas.
 
@@ -189,6 +193,8 @@ La rueda dentada de la fila del título ({{ui:editor.workspaceSettings}}) abre l
 {{ui:workspace.toolbarSize}} hace más pequeños o más grandes los botones de la cinta de arriba, su menú de formas, la barra de vista de la izquierda y el panel de propiedades de la derecha: {{ui:workspace.toolbarSizeSmall}}, {{ui:workspace.toolbarSizeMedium}} (como ha sido siempre) o {{ui:workspace.toolbarSizeLarge}}. El tamaño pequeño deja más sitio al plano de trabajo en un portátil; el grande es más fácil de acertar en una pantalla grande o con el dedo. Con botones grandes, los grupos de la cinta pasan a una segunda fila cuando la ventana se queda estrecha. El tamaño está en la pestaña {{ui:workspace.ribbon}} de los ajustes, se guarda en este navegador y vale para todos los diseños.
 
 {{ui:workspace.ribbonButtons}} quita de la cinta los grupos y botones que nunca usas. Haz clic en un grupo para abrir su lista: {{ui:workspace.ribbonGroupShown}} quita el grupo entero, la marca junto a un botón solo ese botón. {{ui:workspace.ribbonShowAll}} lo devuelve todo. Un grupo sin botones desaparece y los demás se adelantan, así cabe más cinta en una fila.
+
+![La página Cinta de las opciones del área de trabajo, con la lista de grupos y botones que se pueden quitar de la cinta.](shot:settings-ribbon)
 
 Lo que quitas solo falta en la cinta: la búsqueda de comandos ([[Ctrl]]+[[K]]) lo sigue encontrando y su tecla lo sigue ejecutando. Las flechas junto a un grupo lo suben o bajan en la lista y, con ello, a lo largo de la cinta; {{ui:workspace.ribbonResetOrder}} devuelve el orden original. Las flechas junto a un botón lo mueven igual dentro de su grupo. La Ayuda se queda siempre. El grupo Formas se mueve y se puede quitar como cualquier otro; su panel se sigue abriendo desde la búsqueda de comandos. Este navegador recuerda la elección, y entra en el archivo de {{ui:workspace.exportSettings}}. Vale para el editor 3D; el boceto tiene su propia barra. Allí {{ui:editor.group.clipboard}} e {{ui:editor.group.history}} están al principio, mientras estén antes de {{ui:editor.group.shapes}} en la cinta 3D; movidos detrás de {{ui:editor.group.shapes}}, quedan detrás de {{ui:sketch.group.select}}.
 
@@ -210,7 +216,7 @@ La vista de boceto tiene sus propios colores: {{ui:workspace.sketchBackground}} 
 
 ![Los ajustes de Aspecto: colores del fondo y del plano de trabajo para el tema claro, y el interruptor de las líneas de arista en todos los cuerpos.](shot:settings-appearance)
 
-![El editor con la combinación de colores oscura. La combinación de colores se elige arriba a la derecha: Sistema, Claro, Oscuro o Grafito.](shot:editor-dark)
+![El editor con la combinación de colores oscura. La combinación de colores se elige arriba a la derecha: Sistema, Claro, Plata, Oscuro o Grafito.](shot:editor-dark)
 
 ### Aspecto: flechas de los ejes y líneas de arista
 
@@ -230,7 +236,7 @@ La vista de boceto tiene sus propios colores: {{ui:workspace.sketchBackground}} 
 
 ### Aspecto: medidas en el plano de trabajo
 
-{{ui:workspace.showMoveDimensions}} muestra cuánto desplazas lo que arrastras, y {{ui:workspace.showOriginDimensions}}, las distancias de la selección al origen de la placa, también con varios cuerpos seleccionados. Con {{ui:workspace.dimensionsAlwaysVisible}}, estas medidas se quedan siempre a la vista, y no solo mientras arrastras. Mientras hay un cuerpo girado seleccionado, sus ángulos aparecen debajo de él en el plano de trabajo; {{ui:workspace.showRotationAngles}} lo desactiva. Más en [Medidas y notas](chapter:measuring-and-notes).
+{{ui:workspace.showMoveDimensions}} muestra cuánto desplazas lo que arrastras, y {{ui:workspace.showOriginDimensions}}, las distancias de la selección al origen de la placa, también con varios cuerpos seleccionados. Con {{ui:workspace.dimensionsAlwaysVisible}}, estas medidas — y la altura sobre la placa cuando un cuerpo no se apoya en ella — se quedan siempre a la vista, y no solo mientras arrastras. Mientras hay un cuerpo girado seleccionado, sus ángulos aparecen debajo de él en el plano de trabajo; {{ui:workspace.showRotationAngles}} lo desactiva. Más en [Medidas y notas](chapter:measuring-and-notes).
 
 ### Controles: seleccionar y mover
 

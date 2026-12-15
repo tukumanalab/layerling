@@ -79,7 +79,7 @@ Podrobné návody pro všechny tři klienty jsou v [README na GitHubu](https://g
 
 Vlastní instalace může dovolit AI klientovi ovládat otevřené editory přes síť. Výchozí stav je vypnuto, protože přístup k mostu umožňuje číst a měnit otevřené projekty. Na serveru nastavte `LAYERLING_MCP_REMOTE` na `true` a `LAYERLING_MCP_TOKEN` na tajný řetězec alespoň 16 znaků. V Dockeru patří do `environment:` souboru Compose a není nutné znovu sestavovat obraz. Otevřete editor této instalace a ponechte kartu otevřenou. Klientovi nastavte adresu a stejný token: `LAYERLING_URL=http://nas:3000` a `LAYERLING_MCP_TOKEN=<token>`.
 
-Editory může vypisovat a ovládat jen klient se správným tokenem. Samotné stránky editoru jej nepotřebují, ale automaticky se přijímají jen místní adresy: IP adresa, název bez tečky nebo s koncovkou `.local` či `.lan`. Skutečnou doménu za reverzním proxy je nutné přidat do `LAYERLING_MCP_ALLOWED_HOSTS`. Používejte důvěryhodnou síť, mimo ni HTTPS. Podrobnosti jsou v README.
+Editory může vypisovat a ovládat jen klient se správným tokenem. Samotné stránky editoru jej nepotřebují, ale automaticky se přijímají jen místní adresy: IP adresa, název bez tečky nebo s koncovkou `.local`, `.lan`, `.home`, `.internal`, `.localdomain`, `.home.arpa` či `.localhost`. Skutečnou doménu za reverzním proxy je nutné přidat do `LAYERLING_MCP_ALLOWED_HOSTS`. Používejte důvěryhodnou síť, mimo ni HTTPS. Podrobnosti jsou v README.
 
 ## Co AI dokáže
 
@@ -112,10 +112,10 @@ AI používá stejné funkce a stejné zpracování příkazů jako ruční ovl�
 | `layerling_magnet_pocket` | vyřízne kapsu na kulatý magnet (2 × 1 až 12 × 3 mm nebo vlastní velikost) s užší jamkou na lepidlo pod ní do rovné plochy nebo vnější stěny válce či trubky, po stejné kontrole, a stejnou kapsu naproti v přiléhajícím dílu; každá zůstane otvorem seskupeným se svým dílem |
 | `layerling_sweep_sketch` | protáhne obdélníkový nebo kruhový průřez podél dráhy z bodů jako jedno přesné těleso; uzavřená dráha dá prstenec |
 | `layerling_push_face` | vysune rovinnou plochu ven nebo do ní vyřízne kapsu, nebo několik ploch jednoho tělesa najednou (`targetFaces`), s odsazením od okraje a poloměrem rohů; nový díl je těleso z náčrtu sloučené s tělesem |
-| `layerling_paint` | obarví části tělesa vlastními barvami pro tisk více barvami (Malování): vyplnit plochu k ostrým hranám, kulatá skvrna nebo laso v rovinném pohledu; gumovat, smazat vše; uloží se s tělesem a do 3MF se zapíše jako obarvené plochy |
+| `layerling_paint` | obarví části tělesa vlastními barvami pro tisk více barvami (Malování): vyplnit plochu k ostrým hranám, kulatá skvrna, tah štětcem po dráze, vodorovný pás v dané výšce, laso v rovinném pohledu nebo vyplnění drobných zbloudilých mezer; gumovat, smazat vše; uloží se s tělesem a do 3MF se zapíše jako obarvené plochy |
 | `layerling_support_rib` | postaví tenké podpěrné žebro pod spodní plochu dílu tištěného šikmo na hraně, s můstky vysokými jednu vrstvu (Podpěrné žebro) |
 | `layerling_stencil_bridges` | drží části desky s textem prořezaným skrz, které by vypadly, můstky seskupenými s deskou, o zadané šířce a výšce (Můstky šablony) |
-| `layerling_mate_faces` | přiloží plochy dvou objektů proti sobě nebo do společné roviny |
+| `layerling_mate_faces` | přiloží plochy dvou objektů proti sobě nebo do společné roviny, srovná dvě kulaté plochy na jednu osu nebo přesune bod (či až tři dvojice bodů) na cílové body |
 | `layerling_open_group` | otevře sloučený celek k úpravě částí, i uvnitř jiného otevřeného celku |
 | `layerling_close_group` | potvrdí úpravu celku nebo ji zruší |
 | `layerling_add_to_group` | vloží samostatné objekty do skupiny, aniž by ji otevřel |
@@ -125,12 +125,12 @@ AI používá stejné funkce a stejné zpracování příkazů jako ruční ovl�
 | `layerling_boolean_cut` | odečte výřezy od plných těles |
 | `layerling_intersect_objects` | zachová pouze společný průnik objektů |
 | `layerling_hull_objects` | obalí objekty jedním vypouklým tělesem, jako by byly zataveny ve fólii (obal) |
-| `layerling_cookie_cutter` | makes a cookie cutter from the objects: a wall and a rim round the outline (Cookie cutter) |
-| `layerling_flexi_joints` | cuts a flat body into links with joints printed in place that swing to the sides (Flexi joints) |
-| `layerling_make_lid` | makes a lid for a body open at the top: pushed in, over the top or flat, with the fit you choose and magnets if you like (Lid) |
-| `layerling_make_mold` | makes a mold or a die from a master: a two-part mold to cast in, a silicone pour box, an open mold, or a stamp and die for sheet (Mold & die) |
-| `layerling_make_cable_channel` | runs a round channel for a cable through a body from an entry to an exit, finding the way itself with gentle bends (Cable channel) |
-| `layerling_loft_sketches` | joins two sketch bodies into a loft from one outline to the other (Loft sketches) |
+| `layerling_cookie_cutter` | vytvoří z objektů vykrajovátko: stěnu s řeznou hranou a lem kolem zrcadleného obrysu (Vykrajovátko) |
+| `layerling_flexi_joints` | rozřeže ploché těleso na články s klouby tištěnými na místě, které se ohýbají do stran nebo nahoru a dolů (Flexi klouby) |
+| `layerling_make_lid` | vytvoří víko pro těleso otevřené nahoře: vkládací, nasazené nebo ploché, se zvoleným lícováním a případně magnety (Víko) |
+| `layerling_make_mold` | vytvoří ze vzoru formu nebo raznici: dvoudílnou formu k odlévání (také ve čtyřech částech, litou spárou, s otvorem pro knot), rámeček na silikon, tenkou silikonovou formu se skořepinou, formu s jádrem pro nádobu, dvě vaničky pro lití polovin formy, otevřenou formu nebo razník s matricí pro tenký materiál; odpoví, kolik materiálu namíchat (Formy a raznice) |
+| `layerling_make_cable_channel` | vede kulatý kanál pro kabel tělesem od vstupu k výstupu a sám najde cestu s plynulými ohyby (Kabelový kanál) |
+| `layerling_loft_sketches` | spojí dvě tělesa z náčrtu plynulým přechodem od jednoho obrysu ke druhému (Přechod mezi náčrty) |
 | `layerling_separate_parts` | rozdělí tvar na jeho nespojené části, těleso z náčrtu na jedno těleso za každý obrys |
 | `layerling_split_objects` | rozdělí tělesa nebo výřezy rovinou na dvě části |
 | `layerling_list_edges` | vypíše skutečné CAD hrany objektu |
@@ -149,8 +149,8 @@ AI používá stejné funkce a stejné zpracování příkazů jako ruční ovl�
 | `layerling_layer_icon` | vytvoří vrstvený štítek ze SVG nebo vysunutého náčrtu, s rozšířenými okraji a souvislou podložkou; umožní změnit šířku a vrstvy i rozmístit více kopií na podložku; `flush` zapustí vrstvy do spodní, takže všechny barvy končí v jedné rovné ploše (true, false nebo hloubka 0,2 až 5 mm) |
 | `layerling_create_qr_code` | vytvoří z textu nebo webové adresy QR kód jako {{ui:shape.qrCode}} v knihovně tvarů – samotný kód, vystouplý na destičce nebo vyrytý, s opravou chyb, šířkou, výškou, klidovou zónou a na přání jako otvor; varuje, když modul klesne pod 0,8 mm |
 | `layerling_create_tool_insert` | vytvoří podnos s lůžky přesně podle nástrojů jako {{ui:shape.toolInsert}} v knihovně tvarů – z fotografie nástrojů na listu papíru (A4, Letter a další formáty, nebo se zadanými rohy listu) nebo z kresby SVG, s místem kolem nástrojů, hloubkou lůžek, dnem, prohlubněmi pro prsty, a jako blok do krabice nebo zásuvky nebo jako krabičku Gridfinity |
-| `layerling_create_sbc_board` | vloží desku SBC ve skutečné velikosti jako {{ui:shape.sbcBoard}} v knihovně tvarů – Raspberry Pi 5, 4, 3 B+, Zero 2 W nebo BIGTREETECH Pi, s otvory a konektory, vůlí kolem okrajových konektorů, polohou a jako výřez pro krabičku |
-| `layerling_create_fan` | vloží ventilátor ve skutečné velikosti jako {{ui:shape.fan}} v knihovně tvarů – radiální 5015 nebo axiální 30 x 10; sání, výfuk a otvory pro šrouby mohou vyčnívat a prořezat stěnu |
+| `layerling_create_sbc_board` | vloží desku SBC ve skutečné velikosti jako {{ui:shape.sbcBoard}} v knihovně tvarů – 27 desek včetně Raspberry Pi, Pico, Arduino, ESP32 a BIGTREETECH Pi, s otvory a konektory, vůlí kolem okrajových konektorů, polohou a jako výřez pro krabičku |
+| `layerling_create_fan` | vloží ventilátor ve skutečné velikosti jako {{ui:shape.fan}} v knihovně tvarů – 16 radiálních dmychadel a axiálních ventilátorů (například radiální 5015 nebo axiální 30 x 10); sání, výfuk a otvory pro šrouby mohou vyčnívat a prořezat stěnu |
 | `layerling_create_folding_handle` | vloží sklopné držadlo, jako {{ui:shape.foldingHandle}} v knihovně tvarů: vytištěné rovnou smontované s držáky a čepy, na ploše nebo zapuštěné ve vlastní misce |
 | `layerling_reference_image` | přidá referenční obrázek z obrázku jako {{ui:import.referenceImage}}, nebo jeden posune, otočí, kalibruje (dva body obrázku a jejich skutečná vzdálenost), zprůhlední nebo zamkne - pomůcka, která se nikdy neexportuje ani netiskne; `trace` udělá z tmavé nebo světlé části těleso náčrtu, které na něm stojí |
 | `layerling_measure_section` | změří tloušťku stěny, mezeru či vůli v řezu mezi body přichycenými k obrysu |

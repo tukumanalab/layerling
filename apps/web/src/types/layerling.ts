@@ -15,6 +15,7 @@ export type ShapeKind =
   | "halfSphere"
   | "paraboloid"
   | "curvedCone"
+  | "head"
   | "screwBoss"
   | "snapFit"
   | "latch"
@@ -161,6 +162,14 @@ export type ShapeCustomization = {
   curvedConeTop?: number;
   /** Curved cone: how far the side bends, -1 inward (a trumpet) to 1 outward (a dome). */
   curvedConeBend?: number;
+  /** Head (Discussion #2744): how far the brow line lies below the top, as a share of the height. */
+  headCrown?: number;
+  /** Head: the width at the cheeks as a share of the width at the brow. */
+  headJaw?: number;
+  /** Head: the neck opening as a share of the width. */
+  headNeck?: number;
+  /** Head: a flat top's diameter as a share of the width; 0 is a round dome. */
+  headTop?: number;
   /** Screw boss: what goes into its hole - a heat-set insert, a self-tapping screw, or a hole of one's own. */
   screwBossFastener?: "insert" | "selfTapping" | "custom";
   /** Screw boss: the size from its list (M3, #4-40, ST2.9 ...); the hole follows it unless typed in. */
@@ -191,6 +200,8 @@ export type ShapeCustomization = {
   latchWidth?: number;
   latchGrip?: number;
   latchSpacing?: number;
+  /** Latch: the pins alone fill their box; a design saved before this keeps the box with the clip's room in it. */
+  latchPinsFitBox?: boolean;
   /** Rib: a straight rib or a gusset, and a straight rib's top. */
   ribStyle?: "straight" | "gusset";
   ribTop?: "flat" | "round" | "chamfer";
@@ -276,6 +287,10 @@ export type ShapeCustomization = {
   wormHand?: ThreadHand;
   /** Worm wheel (Discussion #2603): whether the outer rim is throated with a torus around the worm axis (true by default). */
   wormThroated?: boolean;
+  /** Ratchet wheel (Discussion #2707): tooth depth as a share of tooth pitch (0.15 to 1.0, 0.45 by default). */
+  ratchetToothDepth?: number;
+  /** Ratchet wheel (Discussion #2707): free rotation direction ("clockwise" by default). */
+  ratchetDirection?: RatchetDirection;
   threadRole?: ThreadRole;
   threadHead?: ThreadHead;
   threadHand?: ThreadHand;
@@ -351,7 +366,7 @@ export type ShapeCustomization = {
   vesaSpacing?: number;
   vesaHole?: number;
   vesaCorner?: number;
-  /** Pipe clamp (lib/pipeClamp.ts, Discussion #2523): pipe outer diameter (4 to 200 mm), radial play (0 to 3 mm), wall (1.2 to 20 mm), clamping gap (0.5 to 20 mm), screw size (M3–M8), counterbore / hex nut pocket toggles, and one piece, two halves or wall strap. */
+  /** Pipe clamp (lib/pipeClamp.ts, Discussion #2523): pipe outer diameter (4 to 200 mm), radial play (0 to 3 mm), wall (1.2 to 20 mm), clamping gap (0.5 to 20 mm), screw size (M3–M8), counterbore / hex nut pocket toggles, and one piece, two halves, wall strap or P-clip. */
   pipeClampDiameter?: number;
   pipeClampPlay?: number;
   pipeClampWall?: number;
@@ -359,7 +374,17 @@ export type ShapeCustomization = {
   pipeClampScrewSize?: "M3" | "M4" | "M5" | "M6" | "M8";
   pipeClampSinkHead?: boolean;
   pipeClampNutPocket?: boolean;
-  pipeClampParts?: "onePiece" | "twoHalves" | "strap";
+  pipeClampParts?: "onePiece" | "twoHalves" | "strap" | "pClip";
+  /** Wall strap only: single wall-mounting ear on one side (Discussion #2648). */
+  pipeClampSingleEar?: boolean;
+  /** Wall strap only: a separate stand-off plate between strap and wall (Discussion #2730), and its thickness in mm. */
+  pipeClampSpacer?: boolean;
+  pipeClampSpacerThickness?: number;
+  /** Flexible slots in the bore (Discussion #2725): on or off, their width, the distance between two of them and their depth, in mm. */
+  pipeClampSlots?: boolean;
+  pipeClampSlotWidth?: number;
+  pipeClampSlotPitch?: number;
+  pipeClampSlotDepth?: number;
   /** A second pipe for a double clamp (Discussion #2613): its diameter in mm, 0 or unset for one pipe. */
   pipeClampDiameter2?: number;
   /** Screws side by side along the pipe at each ear (1 to 8, Discussion #2613). */
@@ -424,8 +449,13 @@ export type ShapeCustomization = {
   platformOpeningOffset?: number;
   /** Hinge: how many knuckles share the axis, odd so the pin's part holds both ends. */
   hingeKnuckles?: number;
-  /** Tube or ring: its bore counts as a hole when the shape is grouped, and cuts what it is grouped with - a wall of another tube in a T-junction (#892). */
+  /**
+   * Tube or ring: its bore counts as a hole when the shape is grouped, and cuts what it is grouped with - a wall of another tube in a T-junction (#892).
+   * T-Clip seat: grouped, it cuts its own round hole through the part it sits in (Discussion #2482), as deep as `tClipSeatWall`.
+   */
   tubeBoreHole?: boolean;
+  /** T-Clip seat that cuts its own hole: how thick the part's wall is from the seat's back to its front, in mm (default 10). */
+  tClipSeatWall?: number;
   /** Hinge: the knuckles are at most this wide in mm and their number follows; left out, the count of `hingeKnuckles` stands (#907). */
   hingeKnuckleWidth?: number;
   /** Hinge, cone style: the diameter of the cones at their root in mm; left out, the largest that fits (#907). */
@@ -536,6 +566,14 @@ export type ShapeCustomization = {
   gridfinityLabelCornerSize?: number;
   /** Gridfinity bin: a slot in every label shelf with room, for a label printed apart (Discussion #2509). */
   gridfinityLabelSwap?: boolean;
+  /** Gridfinity bin: a wall label, a pocket in the outside of the back wall for a label printed apart (Discussion #2509). */
+  gridfinityLabelOutsideBack?: GridfinityLabelOutside;
+  /** Gridfinity bin: a wall label in the front wall. */
+  gridfinityLabelOutsideFront?: GridfinityLabelOutside;
+  /** Gridfinity bin: a wall label in the left wall. */
+  gridfinityLabelOutsideLeft?: GridfinityLabelOutside;
+  /** Gridfinity bin: a wall label in the right wall. */
+  gridfinityLabelOutsideRight?: GridfinityLabelOutside;
   /** Gridfinity bin: the font of the letters on its label shelves (#1308), one of the built-in ones; missing is Multilanguage. */
   gridfinityLabelFont?: string;
   /** Gridfinity bin: the colour of the letters on its label shelves (#1308), "#rrggbb"; missing, or the bin's own colour, is the bin's. */
@@ -644,7 +682,7 @@ export type ShapeCustomization = {
    * a round cup, both with the hooks on their back, the pegboard itself, a flat label for the bin's label holder, or
    * the joiners that hold two boards together, behind their seam or over their edge.
    */
-  skadisPart?: "hook" | "bin" | "cup" | "board" | "label" | "rail" | "railPeg" | "openGrid" | "openGridSnap" | "tClip" | "tClipSeat" | "joiner" | "edgeJoiner";
+  skadisPart?: "hook" | "bin" | "cup" | "board" | "label" | "rail" | "railPeg" | "openGrid" | "openGridSnap" | "openGridConnector" | "tClip" | "tClipSeat" | "joiner" | "edgeJoiner";
   /** Skådis bin and cup: the wall's thickness in mm. */
   skadisWall?: number;
   /** Skådis bin: a pocket on the front for a slide-in label, open at the top; off unless true. */
@@ -684,6 +722,11 @@ export type ShapeCustomization = {
    * its column has no slot (Discussion #2533); 0 or unset the corners only.
    */
   skadisScrewSpacing?: number;
+  /**
+   * Skådis board: the wood screw its screw holes are made for, the thread's diameter in mm (3 to 6, Discussion #2674);
+   * the hole and the countersink for the head follow it. Unset is a 4 mm screw.
+   */
+  skadisScrewSize?: number;
   /**
    * A lid made by the Lid tool: the body it closes (its id; the group, where the lid's parts were grouped with the body),
    * the settings it was made with (lidTool.ts LidOptions), the loose parts lying beside it (a pin, clips, end plugs) and,
@@ -1157,14 +1200,18 @@ export type SweepAnchor = "left" | "center" | "right";
 
 export type SketchOperation = "extrude" | "revolve" | "sweep";
 
-/** Spur, helical, herringbone and bevel gears; a ring gear, rack, worm and worm wheel (#201, #265, #2603). */
-export type GearType = "spur" | "helical" | "herringbone" | "bevel" | "internal" | "rack" | "worm" | "wormWheel";
+/** Spur, helical, herringbone and bevel gears; a ring gear, rack, worm, worm wheel and ratchet wheel (#201, #265, #2603, #2707). */
+export type GearType = "spur" | "helical" | "herringbone" | "bevel" | "internal" | "rack" | "worm" | "wormWheel" | "ratchet";
 export type GearProfile = "involute" | "round" | "simple";
+/** Free rotation direction of a ratchet wheel (Discussion #2707): the sloped flank glides past a pawl in this direction and the steep flank locks the other way. */
+export type RatchetDirection = "clockwise" | "anticlockwise";
 
 /** A Gridfinity bin, the baseplate bins stand in, or a tray of any size with a flat bottom (#837). */
 export type GridfinityType = "bin" | "baseplate" | "tray";
 /** How a label shelf's corners are finished where it meets a wall or another shelf. */
 export type GridfinityLabelCorner = "round" | "chamfer";
+/** Where a Gridfinity bin's label on the outside of a wall goes (Discussion #2509): in a pocket in the wall. */
+export type GridfinityLabelOutside = "wall";
 /**
  * A label in one compartment of a Gridfinity bin with dividers (#554): column 0 is the left, row 0 the back. It stands
  * against one side of the compartment, the bin's wall or a divider; `length` is a share of that side in per cent (10 to
@@ -1477,6 +1524,14 @@ export type WorkplaneShape = {
   curvedConeTop?: number;
   /** Curved cone: how far the side bends, -1 inward (a trumpet) to 1 outward (a dome). */
   curvedConeBend?: number;
+  /** Head (Discussion #2744): how far the brow line lies below the top, as a share of the height. */
+  headCrown?: number;
+  /** Head: the width at the cheeks as a share of the width at the brow. */
+  headJaw?: number;
+  /** Head: the neck opening as a share of the width. */
+  headNeck?: number;
+  /** Head: a flat top's diameter as a share of the width; 0 is a round dome. */
+  headTop?: number;
   /** Screw boss: what goes into its hole - a heat-set insert, a self-tapping screw, or a hole of one's own. */
   screwBossFastener?: "insert" | "selfTapping" | "custom";
   /** Screw boss: the size from its list (M3, #4-40, ST2.9 ...); the hole follows it unless typed in. */
@@ -1507,6 +1562,8 @@ export type WorkplaneShape = {
   latchWidth?: number;
   latchGrip?: number;
   latchSpacing?: number;
+  /** Latch: the pins alone fill their box; a design saved before this keeps the box with the clip's room in it. */
+  latchPinsFitBox?: boolean;
   /** Rib: a straight rib or a gusset, and a straight rib's top. */
   ribStyle?: "straight" | "gusset";
   ribTop?: "flat" | "round" | "chamfer";
@@ -1638,6 +1695,10 @@ export type WorkplaneShape = {
   wormHand?: ThreadHand;
   /** Worm wheel (Discussion #2603): whether the outer rim is throated with a torus around the worm axis (true by default). */
   wormThroated?: boolean;
+  /** Ratchet wheel (Discussion #2707): tooth depth as a share of tooth pitch (0.15 to 1.0, 0.45 by default). */
+  ratchetToothDepth?: number;
+  /** Ratchet wheel (Discussion #2707): free rotation direction ("clockwise" by default). */
+  ratchetDirection?: RatchetDirection;
   threadRole?: ThreadRole;
   threadHead?: ThreadHead;
   threadHand?: ThreadHand;
@@ -1713,7 +1774,7 @@ export type WorkplaneShape = {
   vesaSpacing?: number;
   vesaHole?: number;
   vesaCorner?: number;
-  /** Pipe clamp (lib/pipeClamp.ts, Discussion #2523): pipe outer diameter (4 to 200 mm), radial play (0 to 3 mm), wall (1.2 to 20 mm), clamping gap (0.5 to 20 mm), screw size (M3–M8), counterbore / hex nut pocket toggles, and one piece, two halves or wall strap. */
+  /** Pipe clamp (lib/pipeClamp.ts, Discussion #2523): pipe outer diameter (4 to 200 mm), radial play (0 to 3 mm), wall (1.2 to 20 mm), clamping gap (0.5 to 20 mm), screw size (M3–M8), counterbore / hex nut pocket toggles, and one piece, two halves, wall strap or P-clip. */
   pipeClampDiameter?: number;
   pipeClampPlay?: number;
   pipeClampWall?: number;
@@ -1721,7 +1782,17 @@ export type WorkplaneShape = {
   pipeClampScrewSize?: "M3" | "M4" | "M5" | "M6" | "M8";
   pipeClampSinkHead?: boolean;
   pipeClampNutPocket?: boolean;
-  pipeClampParts?: "onePiece" | "twoHalves" | "strap";
+  pipeClampParts?: "onePiece" | "twoHalves" | "strap" | "pClip";
+  /** Wall strap only: single wall-mounting ear on one side (Discussion #2648). */
+  pipeClampSingleEar?: boolean;
+  /** Wall strap only: a separate stand-off plate between strap and wall (Discussion #2730), and its thickness in mm. */
+  pipeClampSpacer?: boolean;
+  pipeClampSpacerThickness?: number;
+  /** Flexible slots in the bore (Discussion #2725): on or off, their width, the distance between two of them and their depth, in mm. */
+  pipeClampSlots?: boolean;
+  pipeClampSlotWidth?: number;
+  pipeClampSlotPitch?: number;
+  pipeClampSlotDepth?: number;
   /** A second pipe for a double clamp (Discussion #2613): its diameter in mm, 0 or unset for one pipe. */
   pipeClampDiameter2?: number;
   /** Screws side by side along the pipe at each ear (1 to 8, Discussion #2613). */
@@ -1786,8 +1857,18 @@ export type WorkplaneShape = {
   platformOpeningOffset?: number;
   /** Hinge: how many knuckles share the axis, odd so the pin's part holds both ends. */
   hingeKnuckles?: number;
-  /** Tube or ring: its bore counts as a hole when the shape is grouped, and cuts what it is grouped with - a wall of another tube in a T-junction (#892). */
+  /**
+   * Tube or ring: its bore counts as a hole when the shape is grouped, and cuts what it is grouped with - a wall of another tube in a T-junction (#892).
+   * T-Clip seat: grouped, it cuts its own round hole through the part it sits in (Discussion #2482), as deep as `tClipSeatWall`.
+   */
   tubeBoreHole?: boolean;
+  /** T-Clip seat that cuts its own hole: how thick the part's wall is from the seat's back to its front, in mm (default 10). */
+  tClipSeatWall?: number;
+  /**
+   * Only on the hole split off a T-Clip seat that cuts its own hole (splitBoreTube), never saved: the wall it reaches
+   * through. The seat is then built as what it takes away instead of the seat itself.
+   */
+  tClipSeatCut?: number;
   /** Hinge: the knuckles are at most this wide in mm and their number follows; left out, the count of `hingeKnuckles` stands (#907). */
   hingeKnuckleWidth?: number;
   /** Hinge, cone style: the diameter of the cones at their root in mm; left out, the largest that fits (#907). */
@@ -1898,6 +1979,14 @@ export type WorkplaneShape = {
   gridfinityLabelCornerSize?: number;
   /** Gridfinity bin: a slot in every label shelf with room, for a label printed apart (Discussion #2509). */
   gridfinityLabelSwap?: boolean;
+  /** Gridfinity bin: a wall label, a pocket in the outside of the back wall for a label printed apart (Discussion #2509). */
+  gridfinityLabelOutsideBack?: GridfinityLabelOutside;
+  /** Gridfinity bin: a wall label in the front wall. */
+  gridfinityLabelOutsideFront?: GridfinityLabelOutside;
+  /** Gridfinity bin: a wall label in the left wall. */
+  gridfinityLabelOutsideLeft?: GridfinityLabelOutside;
+  /** Gridfinity bin: a wall label in the right wall. */
+  gridfinityLabelOutsideRight?: GridfinityLabelOutside;
   /** Gridfinity bin: the text raised on the back wall's label shelf (#1308), up to 24 characters; missing or blank has none. */
   gridfinityLabelBackText?: string;
   /** Gridfinity bin: the text raised on the front wall's label shelf. */
@@ -2026,7 +2115,7 @@ export type WorkplaneShape = {
    * a round cup, both with the hooks on their back, the pegboard itself, a flat label for the bin's label holder, or
    * the joiners that hold two boards together, behind their seam or over their edge.
    */
-  skadisPart?: "hook" | "bin" | "cup" | "board" | "label" | "rail" | "railPeg" | "openGrid" | "openGridSnap" | "tClip" | "tClipSeat" | "joiner" | "edgeJoiner";
+  skadisPart?: "hook" | "bin" | "cup" | "board" | "label" | "rail" | "railPeg" | "openGrid" | "openGridSnap" | "openGridConnector" | "tClip" | "tClipSeat" | "joiner" | "edgeJoiner";
   /** Skådis bin and cup: the wall's thickness in mm. */
   skadisWall?: number;
   /** Skådis bin: a pocket on the front for a slide-in label, open at the top; off unless true. */
@@ -2066,6 +2155,11 @@ export type WorkplaneShape = {
    * its column has no slot (Discussion #2533); 0 or unset the corners only.
    */
   skadisScrewSpacing?: number;
+  /**
+   * Skådis board: the wood screw its screw holes are made for, the thread's diameter in mm (3 to 6, Discussion #2674);
+   * the hole and the countersink for the head follow it. Unset is a 4 mm screw.
+   */
+  skadisScrewSize?: number;
   /**
    * A lid made by the Lid tool: the body it closes (its id; the group, where the lid's parts were grouped with the body),
    * the settings it was made with (lidTool.ts LidOptions), the loose parts lying beside it (a pin, clips, end plugs) and,
@@ -2353,6 +2447,8 @@ export type WorkplaneShape = {
   textEdge?: TextEdge;
   /** Text only (#215): a key ring hole, with the ear round it on the bottom layer of a name tag. Straight text only. */
   textKeyring?: TextKeyring;
+  /** Text only (Discussion #2690): an optional second key ring hole on a name tag, with its own side, diameter, shift or free place. Straight text only. */
+  textKeyring2?: TextKeyring;
   /**
    * A bundle that is one text as a stack of layers (#215): texts of the same words, each wider
    * than the one above, in their own colours. Its properties panel edits text, font and layers
@@ -2440,8 +2536,10 @@ export type WorkplaneShape = {
   gridfinityClipOf?: string;
   /** A swappable label laid out for a Gridfinity bin: that bin's id, so laying them out again replaces it (Discussion #2509). */
   gridfinityLabelOf?: string;
-  /** Which of its bin's slots a swappable label was laid out for: a wall, or a compartment as "column,row" (Discussion #2509). */
+  /** Which of its bin's slots a swappable label was laid out for: a wall, a compartment as "column,row", or a wall's pocket as "outside front" (Discussion #2509). */
   gridfinityLabelShelf?: string;
+  /** A swappable label's own text, typed in its Text field, in place of its shelf's: kept when its shelf changes (Discussion #2509). */
+  gridfinityLabelOwnText?: string;
   importedMesh?: {
     positions: number[];
     normals?: number[];

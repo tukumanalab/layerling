@@ -8,7 +8,8 @@ const stlLoader = new STLLoader();
 const SUPPORTED_IMPORT_EXTENSIONS = new Set(["stl", "svg"]);
 
 function fileExtension(fileName: string) {
-  return fileName.split(".").pop()?.toLowerCase() ?? "";
+  const dot = fileName.lastIndexOf(".");
+  return dot > 0 ? fileName.slice(dot + 1).toLowerCase() : "";
 }
 
 function stlHeader(buffer: ArrayBuffer) {
@@ -137,25 +138,144 @@ export function importExtensionSupported(fileName: string) {
  */
 export type StlReadOptions = { yUp?: boolean; keepPosition?: boolean; color?: string };
 
-export function importedShapeFromStl(fileName: string, buffer: ArrayBuffer, options: StlReadOptions = {}): WorkplaneShape {
-  const rawGeometry = stlLoader.parse(buffer);
-  // Only read: the loader's own geometry, not a copy of it.
-  const geometry = rawGeometry.index ? rawGeometry.toNonIndexed() : rawGeometry;
-  const position = geometry.getAttribute("position");
-  // The file's numbers are Float32, and turning them Z-up only changes their places and a sign: a Float32 list holds
-  // them as they are, in half the room of a plain list and without that list's growing.
-  const rawPositions = new Float32Array(position.count * 3);
-  const usesLayerlingYUp = options.yUp === true || stlUsesLayerlingYUp(buffer);
+const STL_BINARY_HEADER_BYTES = 84;
+const STL_BINARY_TRIANGLE_BYTES = 50;
+const SOLID_BYTES = [115, 111, 108, 105, 100] as const;
 
-  for (let i = 0; i < position.count; i += 1) {
-    const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
-    rawPositions[i * 3] = x;
-    // zUpToLayerling: x, z, -y.
-    rawPositions[i * 3 + 1] = usesLayerlingYUp ? y : z;
-    rawPositions[i * 3 + 2] = usesLayerlingYUp ? z : -y;
+function asciiSolidOffset(bytes: Uint8Array): { offset: number; uppercase: boolean } | null {
+  let offset = 0;
+  if (bytes.byteLength >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
+    offset = 3;
   }
-  if (geometry !== rawGeometry) geometry.dispose();
-  rawGeometry.dispose();
+  while (offset < bytes.byteLength) {
+    const byte = bytes[offset];
+    if (byte === 0x20 || byte === 0x09 || byte === 0x0a || byte === 0x0d) {
+      offset += 1;
+      continue;
+    }
+    break;
+  }
+  if (offset + SOLID_BYTES.length > bytes.byteLength) return null;
+  let uppercase = false;
+  for (let i = 0; i < SOLID_BYTES.length; i += 1) {
+    const byte = bytes[offset + i];
+    const lower = byte >= 65 && byte <= 90 ? byte + 32 : byte;
+    if (lower !== SOLID_BYTES[i]) return null;
+    if (lower !== byte) uppercase = true;
+  }
+  return { offset, uppercase };
+}
+
+/** The words STLLoader looks for, in lower case only. */
+const STL_KEYWORDS = ["solid", "endsolid", "facet", "endfacet", "normal", "vertex"].map((word) => Array.from(word, (letter) => letter.charCodeAt(0)));
+
+const isStlLetter = (byte: number) => (byte >= 65 && byte <= 90) || (byte >= 97 && byte <= 122);
+
+/**
+ * Whether one of STLLoader's keywords is written with a capital in it ("FACET", "Vertex"), from `from` on. Only the
+ * words round a capital are looked at, so a file in lower case costs one comparison a byte.
+ */
+function hasUppercaseStlKeyword(bytes: Uint8Array, from: number) {
+  for (let at = from; at < bytes.length; at += 1) {
+    if (bytes[at] < 65 || bytes[at] > 90) continue;
+    let start = at;
+    while (start > from && isStlLetter(bytes[start - 1])) start -= 1;
+    let end = at + 1;
+    while (end < bytes.length && isStlLetter(bytes[end])) end += 1;
+    const length = end - start;
+    // The keywords are five, six or eight letters long: most capitals are an exponent's E, a word of one letter.
+    if (length === 5 || length === 6 || length === 8) for (const word of STL_KEYWORDS) {
+      if (word.length !== length) continue;
+      let same = true;
+      for (let index = 0; index < length && same; index += 1) same = (bytes[start + index] | 0x20) === word[index];
+      if (same) return true;
+    }
+    at = end - 1;
+  }
+  return false;
+}
+
+/** The file from `offset` on with A to Z lowered, as a buffer of its own: what toLowerCase does to the keywords. */
+function lowercasedAsciiBytes(bytes: Uint8Array, offset: number) {
+  const lowered = bytes.slice(offset);
+  for (let index = 0; index < lowered.length; index += 1) {
+    if (lowered[index] >= 65 && lowered[index] <= 90) lowered[index] += 32;
+  }
+  return lowered.buffer;
+}
+
+/**
+ * Reads a binary STL directly into the single Float32 position list, avoiding STLLoader's throwaway
+ * normals/colors/geometry buffers and rejecting truncated or corrupt face counts before allocating.
+ * Returns null for ASCII STLs so STLLoader parses them.
+ */
+function readBinaryStlPositions(buffer: ArrayBuffer, usesLayerlingYUp: boolean): Float32Array | null {
+  if (buffer.byteLength < STL_BINARY_HEADER_BYTES) return null;
+  const view = new DataView(buffer);
+  const faces = view.getUint32(80, true);
+  const expected = STL_BINARY_HEADER_BYTES + faces * STL_BINARY_TRIANGLE_BYTES;
+  const isBinary = expected === buffer.byteLength || asciiSolidOffset(new Uint8Array(buffer)) === null;
+  if (!isBinary) return null;
+  if (expected > buffer.byteLength) {
+    throw new Error("STL file is truncated or corrupt");
+  }
+  const rawPositions = new Float32Array(faces * 9);
+  for (let face = 0; face < faces; face += 1) {
+    const start = STL_BINARY_HEADER_BYTES + face * STL_BINARY_TRIANGLE_BYTES;
+    const base = face * 9;
+    for (let corner = 0; corner < 3; corner += 1) {
+      const vertexStart = start + 12 + corner * 12;
+      const x = view.getFloat32(vertexStart, true);
+      const y = view.getFloat32(vertexStart + 4, true);
+      const z = view.getFloat32(vertexStart + 8, true);
+      const out = base + corner * 3;
+      rawPositions[out] = x;
+      // zUpToLayerling: x, z, -y.
+      rawPositions[out + 1] = usesLayerlingYUp ? y : z;
+      rawPositions[out + 2] = usesLayerlingYUp ? z : -y;
+    }
+  }
+  return rawPositions;
+}
+
+export function importedShapeFromStl(fileName: string, buffer: ArrayBuffer, options: StlReadOptions = {}): WorkplaneShape {
+  if (buffer.byteLength === 0) {
+    throw new Error("STL file is empty (0 bytes)");
+  }
+  // Layerling's binary STL exports have always been Z-up; only its ASCII exports used Y-up.
+  let rawPositions = readBinaryStlPositions(buffer, options.yUp === true);
+  if (rawPositions === null) {
+    const usesLayerlingYUp = options.yUp === true || stlUsesLayerlingYUp(buffer);
+    if (buffer.byteLength < STL_BINARY_HEADER_BYTES) {
+      throw new Error("STL geometry is empty");
+    }
+    const bytes = new Uint8Array(buffer);
+    const solid = asciiSolidOffset(bytes);
+    const offset = solid?.offset ?? 0;
+    // Bytes, not a text: STLLoader turns a text back into a byte list of its length before it decodes it again. Only a
+    // file whose keywords are not all lower case is lowered (in one byte copy): a capital in a name ("solid Part1") or
+    // an exponent ("1.5E+01") needs nothing, and lowering every such file cost two copies of it more.
+    const asciiInput = solid?.uppercase || hasUppercaseStlKeyword(bytes, offset)
+      ? lowercasedAsciiBytes(bytes, offset)
+      : offset > 0 ? buffer.slice(offset) : buffer;
+    const rawGeometry = stlLoader.parse(asciiInput);
+    // Only read: the loader's own geometry, not a copy of it.
+    const geometry = rawGeometry.index ? rawGeometry.toNonIndexed() : rawGeometry;
+    const position = geometry.getAttribute("position");
+    // The file's numbers are Float32, and turning them Z-up only changes their places and a sign: a Float32 list holds
+    // them as they are, in half the room of a plain list and without that list's growing.
+    rawPositions = new Float32Array(position.count * 3);
+
+    for (let i = 0; i < position.count; i += 1) {
+      const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
+      rawPositions[i * 3] = x;
+      // zUpToLayerling: x, z, -y.
+      rawPositions[i * 3 + 1] = usesLayerlingYUp ? y : z;
+      rawPositions[i * 3 + 2] = usesLayerlingYUp ? z : -y;
+    }
+    if (geometry !== rawGeometry) geometry.dispose();
+    rawGeometry.dispose();
+  }
 
   // The file's facet normals are left out: many programs write 0 0 0 or stale ones, and the
   // triangles' own order gives the same direction for a sound file (#988), as Tinkercad and Cura do.

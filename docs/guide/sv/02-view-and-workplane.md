@@ -69,7 +69,7 @@ Vid vänsterkanten finns ett smalt fält. Alla dess knappar uppifrån och ned i 
 | {{icon:ToolbarNoteIcon}} | {{ui:editor.tool.note}} | Sätter en anteckning på designen | [[N]] |
 | {{icon:eye}} | {{ui:visibility.notes}} | Visar eller döljer anteckningar och referenspunkter | [[Shift]]+[[N]] |
 
-Vissa knappar finns bara där de kan användas: de två för fingrar på en pekskärm, den andra vyn på en dator, och ögat och pilen för arbetsplanet medan det ligger på en yta. Med {{ui:workspace.measureBar}} påslaget står måttband, vinkelhake, gradskiva och snittvy i ett eget fält.
+Vissa knappar finns bara där de kan användas: de två för fingrar på en pekskärm, den andra vyn på en dator, och ögat och pilen för arbetsplanet medan det ligger på en yta. Med {{ui:workspace.measureBar}} påslaget står måttband, vinkelhake och gradskiva i ett eget fält (snittvyn flyttar dit bara när vyfältet är dolt).
 
 Mer utförligt:
 
@@ -94,7 +94,7 @@ Du kan dessutom spara fyra egna vyer i varje design. [[Shift]]+[[7]], [[Shift]]+
 
 ### Detaljnivå
 
-{{ui:detail.title}} i vyfältet öppnar ett reglage för hur mycket som ritas runt din modell, från {{ui:detail.level5}} till {{ui:detail.level1}}. {{ui:detail.level4}} utelämnar anteckningarna och plattans etiketter, {{ui:detail.level3}} även referenspunkterna och avstånden vid flytt och till origo, {{ui:detail.level2}} även måtten vid markeringen, fästlinjerna och axelpilarna, och {{ui:detail.level1}} även rutnätet.
+{{ui:detail.title}} i vyfältet öppnar ett reglage för hur mycket som ritas runt din modell, från {{ui:detail.level5}} till {{ui:detail.level1}}. {{ui:detail.level4}} utelämnar anteckningarna och plattans etiketter, {{ui:detail.level3}} även referenspunkterna, avstånden vid flytt och till origo samt höjden över plattan, {{ui:detail.level2}} även måtten vid markeringen, fästlinjerna och axelpilarna, och {{ui:detail.level1}} även rutnätet. {{ui:detail.distances}} omfattar avstånden vid flytt, till origo och höjden över plattan, medan {{ui:detail.dimensions}} omfattar markeringens måttrutor (bredd, djup, höjd) och vinklarna.
 
 Under reglaget har var och en av dem en egen brytare; ändrar du en heter nivån {{ui:detail.own}}. {{ui:detail.handles}}, rutorna och pilarna vid markeringen, är kvar på alla nivåer tills du stänger av dem här. Det du stänger av i inställningarna är av på alla nivåer. Håller du ned [[V]] visas allt en stund, även det som [[Q]] och [[Shift+Q]] har dolt. Ett fält du klickar på under tiden förblir öppet när du släpper. Bara vyn ändras: fästning och mätning fungerar vidare, måttbandets mätningar syns alltid, och varken designen eller en export ändras. Skissen har ett eget reglage, för anteckningar, andra delars kanter, mått och rutnät, och den här webbläsaren minns båda.
 
@@ -105,6 +105,8 @@ Under reglaget har var och en av dem en egen brytare; ändrar du en heter nivån
 ## Titta inuti: snittvyn
 
 {{ui:camera.sectionView}}, skärningsverktyget under arbetsplanets knappar, skär upp vyn längs ett plan så att du kan granska väggar, hålrum och delar som passar in i varandra. Ingenting skärs av på riktigt: designen, filerna och varje export förblir hela. Där planet skär genom en solid fylls snittet i en något mörkare nyans av kroppens färg, medan ett hål inuti förblir tomt så att du ser skillnad på solitt gods och hålrum; den fyllda ytan syns ett ögonblick efter att planet stannat. Under {{ui:camera.sectionCutFace}} väljer du hur snittytan visas: {{ui:camera.sectionCutFaceHatch}} (förvalt) skraffering som på en ritning, där en kropp inuti en annan skraffas åt motsatt håll så att delarna skiljs åt; {{ui:camera.sectionCutFaceFill}} fyller enfärgat; {{ui:camera.sectionCutFaceOpen}} lämnar snittet öppet så att du ser rakt in i kroppens skal. Valet gäller alla designer.
+
+![Verktygsfönstret Snittvy bredvid en kropp som skurits upp längs X-axeln: snittet visar hålet inuti.](shot:section-view)
 
 - Välj den axel planet skär tvärs över: X (bredd), Y (djup) eller Z (höjd), på samma sätt som i positionsfälten. Planet börjar mitt i din design.
 - {{ui:camera.sectionOrientation}} styr vad axlarna följer. {{ui:camera.sectionOrientationWorld}} använder designens egna axlar. {{ui:camera.sectionOrientationWorkplane}} följer arbetsytans: Z skär då parallellt med arbetsytan, X och Y vinkelrätt mot den, och positionen räknas från dess origo. Med arbetsytan på en lutande yta skär du parallellt med den ytan, och snittet följer med när du flyttar arbetsytan. {{ui:camera.sectionOrientationView}} vrider planet så att det möter skärmen: det tar bort det som ligger närmast dig och reglaget skjuter planet djupare in längs blickriktningen, till exempel för att komma åt och klicka på en dold del inuti. När du vrider vyn vrids snittet med; att zooma och flytta vyn lämnar det där det är. Stäng av {{ui:camera.sectionFollowView}} för att hålla snittet stilla och se snittytan från sidan.
@@ -147,17 +149,17 @@ När en design innehåller mer än en enda byggplatta rymmer – till exempel en
 
 - Varje platta är lika stor som arbetsytan, och plattorna ligger bredvid varandra till höger om den första med 20 mm mellanrum. En kropp hör till den platta där mitten av dess fotavtryck står, så att dra över den flyttar den till den andra plattan. En design rymmer upp till 12 plattor.
 - Ett klick på en platta i listen centrerar vyn på den, och nya former, importerade filer och inklistrade delar landar då på den. {{ui:plates.showAll}} visar alla på en gång. Ett dubbelklick på en platta, eller {{ui:plates.rename}}, ger den ett namn som ”Lock”, vilket skrivs ut på plattan.
-- {{ui:plates.selectBodies}}, knappen bredvid plattornas pilar, markerar alla synliga kroppar på den aktiva plattan. Så flyttas en hel platta till en annan design: markera den, tryck [[Ctrl]]+[[C]] för att kopiera eller [[Ctrl]]+[[X]] för att ta ut den, öppna den andra designen, klicka på plattan den ska till och tryck [[Ctrl]]+[[V]]. Delarna hamnar på den plattan ordnade som förut. [[Delete]] tömmer plattan i stället.
+- {{ui:plates.selectBodies}}, knappen efter {{ui:plates.remove}}, markerar alla synliga kroppar på den aktiva plattan. Så flyttas en hel platta till en annan design: markera den, tryck [[Ctrl]]+[[C]] för att kopiera eller [[Ctrl]]+[[X]] för att ta ut den, öppna den andra designen, klicka på plattan den ska till och tryck [[Ctrl]]+[[V]]. Delarna hamnar på den plattan ordnade som förut. [[Delete]] tömmer plattan i stället.
 - En ny skiss på plattan börjar också på den aktiva plattan: skissytan visar den plattan med kropparna på den, och den färdiga kroppen hamnar där.
 - {{ui:plates.moveLeft}} och {{ui:plates.moveRight}} ändrar ordningen så att kropparna följer med sin platta. {{ui:plates.remove}} tar bort den aktiva plattan; dess kroppar flyttas till första plattan på motsvarande ställe.
 - {{ui:plates.arrange}} lägger ut de markerade kropparna, eller alla kroppar, rad för rad på plattorna med de största först och 5 mm mellanrum, och skapar fler plattor vid behov. En kropp som är större än en platta står kvar där den är.
   En markering börjar på plattan den står på, eller på den aktiva plattan när den ligger på flera, och fortsätter på följande plattor, aldrig tillbaka till tidigare; det som inte får plats där står kvar där det är.
-- {{ui:plates.perRow}}, listan bredvid, bestämmer hur många plattor som står i en rad: åtta plattor kan stå i två rader om fyra. Nästa rad ligger framför, och kropparna flyttas med sin platta. Ångra tar bara tillbaka kropparnas flyttning, inte raderna; ställ tillbaka dem i listan.
+- {{ui:plates.perRow}}, listan bredvid, bestämmer hur många plattor som står i en rad: åtta plattor kan stå i två rader om fyra. Nästa rad ligger framför, och kropparna flyttas med sin platta; Ångra återställer raderna och kropparna tillsammans.
 - {{ui:plates.export}} skriver den aktiva plattan som 3MF med ett klick, under plattans namn och oavsett vad som är markerat. [[Shift]] och ett klick öppnar exportfönstret med den plattan vald, för ett annat format.
 - Med en skrivare vald kontrolleras varje kropp mot sin egen platta, och utskriftshöjden räknas från den lägsta kroppen på den plattan. En platta med en kropp som inte får plats får sin siffra i rött.
 - I egenskaperna räknas X från mitten av kroppens egen platta.
 
-Exportfönstret erbjuder sedan {{ui:export.plates}}: alla plattor i en fil, sida vid sida som i designen; en fil per platta, packat i en ZIP-fil (STL, 3MF och OBJ); eller en enskild platta placerad där den första står. En slicer öppnar varje fil som en platta, så välj en fil per platta om du vill skriva ut dem i tur och ordning. I OrcaSlicer lägger ”Arrangera” i en 3MF med alla plattor en kropp per platta när kropparna inte får plats tillsammans på en platta. Att flytta kroppar mellan plattor och ordna dem går att ångra; att lägga till, namnge, sortera och ta bort plattor sparas i designen men ingår inte i ångra.
+Exportfönstret erbjuder sedan {{ui:export.plates}}: alla plattor i en fil, sida vid sida som i designen; en fil per platta, packat i en ZIP-fil (STL, 3MF och OBJ); eller en enskild platta placerad där den första står. En slicer öppnar varje fil som en platta, så välj en fil per platta om du vill skriva ut dem i tur och ordning. I OrcaSlicer lägger ”Arrangera” i en 3MF med alla plattor en kropp per platta när kropparna inte får plats tillsammans på en platta. Att flytta kroppar mellan plattor, ordna dem, sortera plattor och ta bort en platta går att ångra; att lägga till en tom platta och namnge en platta sparas i designen utan ångrasteg.
 
 ## Rutnät och fästning
 
@@ -178,7 +180,9 @@ Kugghjulet i rubrikraden ({{ui:editor.workspaceSettings}}) öppnar inställninga
 
 ### Utseende: tema och vykub
 
-{{ui:workspace.theme}} bestämmer färgtemat för hela programmet: {{ui:workspace.themeSystem}} följer datorn, och de övriga är {{ui:workspace.themeLight}}, {{ui:workspace.themeDark}} och {{ui:workspace.themeGraphite}}. Du kan även byta tema uppe till höger i redigeraren.
+{{ui:workspace.theme}} bestämmer färgtemat för hela programmet: {{ui:workspace.themeSystem}} följer datorn, och de övriga är {{ui:workspace.themeLight}}, {{ui:workspace.themeSilver}}, {{ui:workspace.themeDark}} och {{ui:workspace.themeGraphite}}. Du kan även byta tema uppe till höger i redigeraren.
+
+![Editorn i färgschemat Silver: neutralt grå ytor och en ljus arbetsyta.](shot:editor-silver)
 
 {{ui:workspace.shapeColors}} ger varje ikon i formbiblioteket den färg som en ny form startar med (sin egen typfärg eller den färg du sparat med {{ui:inspector.saveDefaults}}). Slå av om du föredrar grå bilder; webbläsaren kommer ihåg valet.
 
@@ -189,6 +193,8 @@ Kugghjulet i rubrikraden ({{ui:editor.workspaceSettings}}) öppnar inställninga
 {{ui:workspace.toolbarSize}} gör knapparna i verktygsfältet överst, formmenyn, vyfältet till vänster och egenskapspanelen till höger mindre eller större: {{ui:workspace.toolbarSizeSmall}}, {{ui:workspace.toolbarSizeMedium}} (som det alltid varit) eller {{ui:workspace.toolbarSizeLarge}}. Litet ger mer plats för arbetsytan på en bärbar dator; stort är lättare att träffa på stor skärm eller med fingret. Med stora knappar lägger sig grupperna i verktygsfältet på två rader om fönstret blir för smalt. Storleken ligger under fliken {{ui:workspace.ribbon}}, lagras i den aktuella webbläsaren och gäller för alla designer.
 
 {{ui:workspace.ribbonButtons}} tar bort grupper och knappar som du aldrig använder från verktygsfältet. Klicka på en grupp för att öppna dess lista: {{ui:workspace.ribbonGroupShown}} tar bort hela gruppen, kryssrutan vid en knapp tar bara bort den knappen. {{ui:workspace.ribbonShowAll}} tar tillbaka allt. En grupp utan kvarvarande knappar försvinner och övriga flyttar ihop, så att mer får plats på en rad.
+
+![Sidan Menyband i inställningarna för arbetsytan, med listan över grupper och knappar som kan tas bort från menybandet.](shot:settings-ribbon)
 
 Det du döljer försvinner bara från verktygsfältet: kommandosökningen ([[Ctrl]]+[[K]]) hittar det fortfarande och dess tangent fungerar lika bra som förr. Pilarna vid en grupp flyttar den upp eller ned i listan, och därmed längs verktygsfältet; {{ui:workspace.ribbonResetOrder}} återställer standardordningen. Pilarna vid en knapp flyttar den på samma sätt inom sin grupp. Hjälp stannar alltid kvar. Gruppen Former kan flyttas och döljas som övriga grupper; dess panel går ändå att öppna via kommandosökningen. Valet lagras i den här webbläsaren och följer med i filen från {{ui:workspace.exportSettings}}. Det gäller 3D-redigeraren; skissläget har ett eget verktygsfält. Där står {{ui:editor.group.clipboard}} och {{ui:editor.group.history}} först, så länge de står före {{ui:editor.group.shapes}} i 3D-menyfliksområdet; flyttade efter {{ui:editor.group.shapes}} stannar de efter {{ui:sketch.group.select}}.
 
@@ -210,7 +216,7 @@ Skissläget har sina egna färger: {{ui:workspace.sketchBackground}} för områd
 
 ![Inställningarna under Utseende: färger för bakgrund och arbetsyta i det ljusa temat samt reglaget för kantlinjer på alla kroppar.](shot:settings-appearance)
 
-![Redigeraren i det mörka färgtemat. Du väljer tema uppe till höger: System, Ljust, Mörkt eller Grafit.](shot:editor-dark)
+![Redigeraren i det mörka färgtemat. Du väljer tema uppe till höger: System, Ljust, Silver, Mörkt eller Grafit.](shot:editor-dark)
 
 ### Utseende: axelpilar och kantlinjer
 
@@ -230,7 +236,7 @@ Skissläget har sina egna färger: {{ui:workspace.sketchBackground}} för områd
 
 ### Utseende: mått på arbetsytan
 
-{{ui:workspace.showMoveDimensions}} visar hur långt du flyttar medan du drar eller använder piltangenterna, och {{ui:workspace.showOriginDimensions}} visar avstånden från markeringen till plattans origo, även med flera kroppar markerade. Med {{ui:workspace.dimensionsAlwaysVisible}} syns de här måtten hela tiden, inte bara medan du drar. När en vriden kropp är markerad visas dess vinklar under den på arbetsytan; {{ui:workspace.showRotationAngles}} slår av det. Mer i [Mäta och anteckningar](chapter:measuring-and-notes).
+{{ui:workspace.showMoveDimensions}} visar hur långt du flyttar medan du drar eller använder piltangenterna, och {{ui:workspace.showOriginDimensions}} visar avstånden från markeringen till plattans origo, även med flera kroppar markerade. Med {{ui:workspace.dimensionsAlwaysVisible}} syns de här måtten – och höjden över plattan när en kropp inte står på den – hela tiden, inte bara medan du drar. När en vriden kropp är markerad visas dess vinklar under den på arbetsytan; {{ui:workspace.showRotationAngles}} slår av det. Mer i [Mäta och anteckningar](chapter:measuring-and-notes).
 
 ### Styrning: markera och flytta
 

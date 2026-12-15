@@ -13,7 +13,7 @@ Odpri [layerling.com](https://layerling.com/). Na začetni strani klikni {{ui:da
 
 Če že imaš datoteko, ki jo želiš urejati naprej, izberi {{ui:dashboard.importGeometry}}. To deluje z načrti programa layerling (`.lyl`) prav tako kot z datotekami STL, OBJ, 3MF, STEP ali SVG.
 
-Vsi tvoji načrti se pozneje pojavijo na začetni strani s sličico predogleda. Shranjeni so v pomnilniku brskalnika in se ob vsaki spremembi samodejno shranijo. Zato gumba za shranjevanje ni. **layerling ne prevzema odgovornosti za načrte, shranjene v brskalniku.** Brskalnik lahko odpove ali pa posodobitev brskalnika povzroči težave, zato načrte od časa do časa varnostno kopiraj z {{ui:dashboard.backupAll}} na začetni strani ali jih shrani kot datoteke. Varnostno kopijo vrneš z {{ui:dashboard.restoreBackup}}. Kako načrte spraviš v datoteko in jih deliš z drugimi, piše v poglavju [Datoteke in shranjevanje](chapter:datoteke-in-shranjevanje). Če želiš opomnik, v nastavitvah (zobnik v traku) vklopi {{ui:workspace.confirmTabClose}}: brskalnik potem vpraša, preden se zavihek z odprtim načrtom zapre ali osveži. Nastavitev velja za vsak načrt v tem brskalniku.
+Vsi tvoji načrti se pozneje pojavijo na začetni strani s sličico predogleda. Shranjeni so v pomnilniku brskalnika in se ob vsaki spremembi samodejno shranijo. Zato gumba za shranjevanje ni. **layerling ne prevzema odgovornosti za načrte, shranjene v brskalniku.** Brskalnik lahko odpove ali pa posodobitev brskalnika povzroči težave, zato načrte od časa do časa varnostno kopiraj z {{ui:dashboard.backupAll}} na začetni strani ali jih shrani kot datoteke. Varnostno kopijo vrneš z {{ui:dashboard.restoreBackup}}. Kako načrte spraviš v datoteko in jih deliš z drugimi, piše v poglavju [Datoteke in shranjevanje](chapter:datoteke-in-shranjevanje). Če želiš opomnik, v nastavitvah (zobnik v naslovni vrstici) vklopi {{ui:workspace.confirmTabClose}}: brskalnik potem vpraša, preden se zavihek z odprtim načrtom zapre ali osveži. Nastavitev velja za vsak načrt v tem brskalniku.
 
 ## Urejevalnik na kratko
 
@@ -25,7 +25,7 @@ Vsi tvoji načrti se pozneje pojavijo na začetni strani s sličico predogleda. 
 - **Levo** je vrstica pogleda z orientacijsko kocko nad njo. S tem se premikaš po prizoru, več o tem v poglavju [Pogled in delovna ravnina](chapter:pogled-in-delovna-ravnina).
 - **Ob vrstici pogleda** se odpre **seznam objektov** ([[Ctrl]]+[[Shift]]+[[O]]) z vsemi oblikami načrta. Več v poglavju [Izbiranje in razporejanje](chapter:izbiranje-in-razporejanje).
 - **Zgoraj levo v pogledu** se pokaže **sporočilo stanja**, ko ti ima layerling kaj povedati, na primer kaj orodje pričakuje od tebe. Ko ni kaj povedati, ga ni. Po koraku, kot je združitev, na kratko pove, kaj se je zgodilo, in ponudi {{ui:shortcuts.undo}}; {{ui:workspace.showStepNotices}} v nastavitvah ta sporočila izklopi.
-- **Okna orodij** se odprejo nad delovno ravnino, ko zaženeš orodje, kot je {{ui:editor.tool.fillet}}, {{ui:editor.tool.array}} ali {{ui:editor.tool.hollow}}. Če kaj zakrivajo, jih za naslovno vrstico odmakni.
+- **Okna orodij** se odprejo nad delovno ravnino, ko zaženeš orodje, kot so zaokrožitev, vzorec ali izdolbljenje. Če kaj zakrivajo, jih za naslovno vrstico odmakni.
 - **Čisto zgoraj** preklapljaš med {{ui:editor.modeGeometry}} in {{ui:editor.modeSketch}}, preimenuješ načrt ter nastaviš jezik in barvno shemo.
 
 ## Gumbi okoli delovne površine
@@ -50,7 +50,7 @@ Z miško se ustavite nad gumbom in videli boste njegovo ime. Če niste prepriča
 
 ### Tema
 
-{{ui:common.theme}} čisto na vrhu določa videz layerlinga: kot sistem, svetel, temen ali grafiten.
+{{ui:common.theme}} čisto na vrhu določa videz layerlinga: kot sistem, svetel, srebrn, temen ali grafiten.
 
 ### Preimenuj projekt
 

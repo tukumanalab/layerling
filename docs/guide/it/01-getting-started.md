@@ -13,7 +13,7 @@ Apri [layerling.com](https://layerling.com/). Nella pagina iniziale fai clic su 
 
 Se hai già un file da cui continuare, usa {{ui:dashboard.importGeometry}}. Puoi aprire progetti layerling (`.lyl`) e file STL, OBJ, 3MF, STEP o SVG.
 
-In seguito, tutti i tuoi progetti compariranno nella pagina iniziale con un’immagine di anteprima. Sono conservati nella memoria del browser e salvati automaticamente dopo ogni modifica: non c’è un pulsante Salva. **layerling non si assume responsabilità per i progetti conservati nel browser.** Il browser potrebbe danneggiarsi o un aggiornamento potrebbe causare problemi; perciò crea periodicamente una copia di sicurezza con {{ui:dashboard.backupAll}} nella pagina iniziale oppure salva i progetti come file. Puoi ripristinare una copia con {{ui:dashboard.restoreBackup}}. Il capitolo [File, salvataggio e condivisione](chapter:files-and-saving) spiega come raccogliere i progetti in un file e condividerli. Se desideri un promemoria, attiva {{ui:workspace.confirmTabClose}} nelle impostazioni (l’ingranaggio nella barra): il browser chiede conferma prima di chiudere o ricaricare una scheda con un progetto aperto. Questa impostazione vale per ogni progetto in questo browser.
+In seguito, tutti i tuoi progetti compariranno nella pagina iniziale con un’immagine di anteprima. Sono conservati nella memoria del browser e salvati automaticamente dopo ogni modifica: non c’è un pulsante Salva. **layerling non si assume responsabilità per i progetti conservati nel browser.** Il browser potrebbe danneggiarsi o un aggiornamento potrebbe causare problemi; perciò crea periodicamente una copia di sicurezza con {{ui:dashboard.backupAll}} nella pagina iniziale oppure salva i progetti come file. Puoi ripristinare una copia con {{ui:dashboard.restoreBackup}}. Il capitolo [File, salvataggio e condivisione](chapter:files-and-saving) spiega come raccogliere i progetti in un file e condividerli. Se desideri un promemoria, attiva {{ui:workspace.confirmTabClose}} nelle impostazioni (l’ingranaggio nella riga del titolo): il browser chiede conferma prima di chiudere o ricaricare una scheda con un progetto aperto. Questa impostazione vale per ogni progetto in questo browser.
 
 ## Panoramica dell’editor
 
@@ -25,7 +25,7 @@ In seguito, tutti i tuoi progetti compariranno nella pagina iniziale con un’im
 - **A sinistra** c’è la **barra della vista**, con il **cubo di orientamento** sopra. Ti permettono di muoverti nella scena; trovi maggiori informazioni in [Vista e piano di lavoro](chapter:view-and-workplane).
 - **Accanto alla barra della vista** si apre l’**elenco degli oggetti** ([[Ctrl]]+[[Shift]]+[[O]]), con tutte le forme del progetto. Maggiori informazioni in [Selezionare e disporre](chapter:select-and-arrange).
 - **In alto a sinistra nella vista** compare il **messaggio di stato** quando layerling ha qualcosa da dirti, per esempio che cosa si aspetta da te uno strumento. Quando non c’è nulla da dire, non c’è. Dopo un passo come un'unione dice in breve cosa è stato fatto e offre {{ui:shortcuts.undo}}; {{ui:workspace.showStepNotices}} nelle impostazioni disattiva questi messaggi.
-- Le **finestre degli strumenti** si aprono sopra il piano di lavoro quando avvii uno strumento come {{ui:editor.tool.fillet}}, {{ui:editor.tool.array}} o {{ui:editor.tool.hollow}}. Spostale dalla barra del titolo quando coprono qualcosa.
+- Le **finestre degli strumenti** si aprono sopra il piano di lavoro quando avvii uno strumento come raccordo, serie o svuotamento. Spostale dalla barra del titolo quando coprono qualcosa.
 - **In cima alla finestra** puoi passare da {{ui:editor.modeGeometry}} a {{ui:editor.modeSketch}}, rinominare il progetto e scegliere la lingua e il tema.
 
 ## I pulsanti attorno all’area di lavoro
@@ -50,7 +50,7 @@ Passa il puntatore su un pulsante per vederne il nome. Se non sai a cosa serve, 
 
 ### Tema
 
-{{ui:common.theme}}, in cima alla finestra, permette di scegliere l’aspetto di layerling: come il sistema, chiaro, scuro o grafite.
+{{ui:common.theme}}, in cima alla finestra, permette di scegliere l’aspetto di layerling: come il sistema, chiaro, argento, scuro o grafite.
 
 ### Rinominare il progetto
 

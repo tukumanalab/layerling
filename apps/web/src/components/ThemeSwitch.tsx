@@ -5,12 +5,14 @@ import { useEffect, useRef, useState } from "react";
 import { APP_THEME_OPTIONS, setAppTheme, type AppThemePreference } from "@/lib/appTheme";
 import { t, type MessageKey } from "@/lib/i18n";
 import { useAppTheme } from "@/lib/useAppTheme";
-import { markEscapeHandled } from "@/lib/escapeHandled";
+import { escapeWasHandled, markEscapeHandled } from "@/lib/escapeHandled";
+import { newerModalHoldsKeys, openModalDialogs } from "@/lib/editorKeyTargets";
 import { moveMenuFocus } from "@/lib/menuKeys";
 
 const THEME_LABEL_KEYS: Record<AppThemePreference, MessageKey> = {
   system: "workspace.themeSystem",
   light: "workspace.themeLight",
+  silver: "workspace.themeSilver",
   dark: "workspace.themeDark",
   graphite: "workspace.themeGraphite",
 };
@@ -18,6 +20,7 @@ const THEME_LABEL_KEYS: Record<AppThemePreference, MessageKey> = {
 const THEME_SHORT_KEYS: Record<AppThemePreference, MessageKey> = {
   system: "theme.short.system",
   light: "theme.short.light",
+  silver: "theme.short.silver",
   dark: "theme.short.dark",
   graphite: "theme.short.graphite",
 };
@@ -31,6 +34,8 @@ export function ThemeSwitch() {
 
   useEffect(() => {
     if (!isOpen) return;
+    // A list opened over a dialog (the editor's settings leave the title row free) is on top of it; one that opens later is not.
+    const below = openModalDialogs();
     const handlePointerDown = (event: PointerEvent) => {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         setIsOpen(false);
@@ -39,7 +44,7 @@ export function ThemeSwitch() {
     // Ahead of the editor (capture), which would otherwise take the selection away with the same key; the focus goes
     // back to the button when it was in the list (Antigravity, round 21).
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.isComposing) return;
+      if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || escapeWasHandled(event) || newerModalHoldsKeys(below)) return;
       event.preventDefault();
       markEscapeHandled(event);
       if (containerRef.current?.contains(document.activeElement)) buttonRef.current?.focus();

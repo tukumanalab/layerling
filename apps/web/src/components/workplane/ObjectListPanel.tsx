@@ -1,6 +1,7 @@
 "use client";
 
 import { GuideHelpLink } from "@/components/GuideHelpLink";
+import { markEscapeHandled } from "@/lib/escapeHandled";
 import { capturePointer } from "@/lib/pointerCapture";
 import { SelectionSetsSection } from "@/components/workplane/SelectionSetsSection";
 import type { SelectionSet } from "@/lib/selectionSets";
@@ -9,7 +10,7 @@ import { ArrowDownAZ, ChevronDown, ChevronRight, ChevronUp, Eye, EyeOff, FilePlu
 import { ToolbarBundleIcon, ToolbarGroupIcon } from "@/components/toolbarIcons";
 import { useLanguage } from "@/lib/useLanguage";
 import { useMovablePanel, type MovablePanelOptions } from "@/lib/useMovablePanel";
-import { getLanguage, t, type MessageKey } from "@/lib/i18n";
+import { getLanguage, t, tPlural, type MessageKey } from "@/lib/i18n";
 import { displayShapeName, hasOwnShapeName } from "@/lib/shapeCatalog";
 import { stepSourceForShape } from "@/lib/stepExport";
 import {
@@ -343,7 +344,7 @@ export function ObjectListPanel({
     if (shape.groupedShapes?.length) {
       // Says which it is even after a rename: a group (merged) or a bundle (parts stay what they are).
       const kindName = t(shape.groupOperation === "bundle" ? "shape.bundle" : "shape.group");
-      return `${kindName} · ${t("outliner.children", { count: shape.groupedShapes.length })}`;
+      return `${kindName} · ${tPlural(shape.groupedShapes.length, "outliner.children", "outliner.children")}`;
     }
     // A rounded, hollowed or imported body says whether the STEP export can write it exactly (#1237).
     if (shape.kind === "mesh") return t(meshWritesExactly(shape) ? "shape.exactBody" : "shape.mesh");
@@ -434,11 +435,13 @@ export function ObjectListPanel({
   }, [editingFolder]);
 
   const handleEditKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.nativeEvent.isComposing) return;
     if (e.key === "Enter") {
       e.preventDefault();
       commitRename();
     } else if (e.key === "Escape") {
       e.preventDefault();
+      markEscapeHandled(e.nativeEvent);
       cancelRename();
     }
   };
@@ -513,15 +516,15 @@ export function ObjectListPanel({
     () => (plateWorkspace ? shapesOnPlate(plateWorkspace, shapes, plateIndex) : shapes),
     [shapes, plateWorkspace, plateIndex],
   );
+  // The shown names follow the interface language, so both search and sorting depend on it.
+  const language = getLanguage();
   const filteredShapes = useMemo(() => {
     if (!query) return plateShapes;
     // A folder found by its name shows all it holds.
     return plateShapes.filter((shape) => showInObjectList(shape, query, searchLabels)
       || Boolean(shape.listFolder && normalizeObjectListQuery(shape.listFolder).includes(query)));
-  }, [plateShapes, query]);
+  }, [plateShapes, query, language]);
 
-  // The shown names follow the interface language, so the language is part of what the sorted list depends on.
-  const language = getLanguage();
   const sortShapes = (list: WorkplaneShape[]) => sortObjectList(list, order, hasOwnShapeName, getShapeDisplayName, language);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- sortShapes reads only order and language besides the list
   const listedShapes = useMemo(() => sortShapes(filteredShapes), [filteredShapes, order, language]);
@@ -746,7 +749,10 @@ export function ObjectListPanel({
    * would otherwise move the selected part or turn the view at the same time (#1277).
    */
   const handleKeyDown = (id: string, e: KeyboardEvent<HTMLElement>) => {
-    if (e.key.startsWith("Arrow")) e.stopPropagation();
+    if (e.key.startsWith("Arrow")) {
+      e.stopPropagation();
+      e.nativeEvent.stopPropagation();
+    }
     if (listFolderNames(shapes).length && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
       e.preventDefault();
       const entry = entries.find((candidate) => candidate.folder !== undefined && candidate.shapes.some((shape) => shape.id === id));
@@ -898,7 +904,10 @@ export function ObjectListPanel({
               onPointerUp={(e) => endDrag(e, true)}
               onPointerCancel={(e) => endDrag(e, false)}
               onKeyDown={(e) => {
-                if (e.key.startsWith("Arrow")) e.stopPropagation();
+                if (e.key.startsWith("Arrow")) {
+                  e.stopPropagation();
+                  e.nativeEvent.stopPropagation();
+                }
                 if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
                 e.preventDefault();
                 const neighbours = entryIds();
@@ -934,8 +943,15 @@ export function ObjectListPanel({
                 onBlur={(e) => commitFolderRename(e.currentTarget.value)}
                 onKeyDown={(e) => {
                   e.stopPropagation();
-                  if (e.key === "Enter") commitFolderRename(e.currentTarget.value);
-                  else if (e.key === "Escape") cancelFolderRename();
+                  if (e.nativeEvent.isComposing) return;
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    commitFolderRename(e.currentTarget.value);
+                  } else if (e.key === "Escape") {
+                    e.preventDefault();
+                    markEscapeHandled(e.nativeEvent);
+                    cancelFolderRename();
+                  }
                 }}
                 onClick={(e) => e.stopPropagation()}
               />
@@ -1060,6 +1076,7 @@ export function ObjectListPanel({
             <button
               type="button"
               className="outliner-expand-toggle"
+              aria-expanded={isExpanded}
               onClick={(e) => toggleGroupExpand(shape.id, isExpanded, e)}
               aria-label={isExpanded ? t("outliner.collapse") : t("outliner.expand")}
             >
@@ -1096,6 +1113,7 @@ export function ObjectListPanel({
               <input
                 ref={editInputRef}
                 className="outliner-rename-input"
+                aria-label={t("outliner.rename")}
                 value={editingDraft}
                 onChange={(e) => {
                   editingDraftRef.current = e.target.value;
@@ -1308,15 +1326,25 @@ export function ObjectListPanel({
           onRenameStarted={selectionSets.onRenameStarted}
         />
       ) : null}
-      {!collapsed && shapes.length > 4 ? (
+      {!collapsed && (shapes.length > 4 || Boolean(filterText)) ? (
         <div className="outliner-search-wrap">
           <Search size={14} className="outliner-search-icon" aria-hidden="true" />
           <input
             className="outliner-search-input"
             type="text"
             placeholder={t("outliner.search")}
+            aria-label={t("outliner.search")}
             value={filterText}
             onChange={(e) => setFilterText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                e.stopPropagation();
+                markEscapeHandled(e.nativeEvent);
+                if (filterText) setFilterText("");
+                else e.currentTarget.blur();
+              }
+            }}
           />
           {filterText ? (
             <button

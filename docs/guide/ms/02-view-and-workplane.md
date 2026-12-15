@@ -69,7 +69,7 @@ Di pinggir kiri terdapat bar yang sempit. Setiap butang, dari atas, sepintas lal
 | {{icon:ToolbarNoteIcon}} | {{ui:editor.tool.note}} | Meletakkan nota pada reka bentuk | [[N]] |
 | {{icon:eye}} | {{ui:visibility.notes}} | Menunjukkan atau menyembunyikan nota dan titik rujukan | [[Shift]]+[[N]] |
 
-Sesetengah butang hanya muncul di tempat ia boleh digunakan: dua butang untuk jari pada skrin sentuh, paparan kedua pada komputer, serta mata dan anak panah bagi satah kerja semasa ia terletak pada suatu muka. Dengan {{ui:workspace.measureBar}} dihidupkan, pita ukur, sesiku rangka, jangka sudut dan paparan keratan sebaliknya berada dalam bar tersendiri.
+Sesetengah butang hanya muncul di tempat ia boleh digunakan: dua butang untuk jari pada skrin sentuh, paparan kedua pada komputer, serta mata dan anak panah bagi satah kerja semasa ia terletak pada suatu muka. Dengan {{ui:workspace.measureBar}} dihidupkan, pita ukur, sesiku rangka dan jangka sudut sebaliknya berada dalam bar tersendiri (paparan keratan hanya berpindah ke situ apabila bar paparan disembunyikan).
 
 Dengan lebih terperinci:
 
@@ -94,7 +94,7 @@ Anda juga boleh menyimpan empat paparan anda sendiri dalam setiap reka bentuk. [
 
 ### Tahap perincian
 
-{{ui:detail.title}} dalam bar paparan membuka peluncur untuk sebanyak mana yang dilukis di sekeliling model anda, daripada {{ui:detail.level5}} hingga {{ui:detail.level1}}. {{ui:detail.level4}} tidak memaparkan nota dan label plat, {{ui:detail.level3}} juga titik rujukan serta jarak semasa menggerakkan dan ke titik asal, {{ui:detail.level2}} juga dimensi pada pilihan, garis panduan lekap dan anak panah paksi, dan {{ui:detail.level1}} juga grid.
+{{ui:detail.title}} dalam bar paparan membuka peluncur untuk sebanyak mana yang dilukis di sekeliling model anda, daripada {{ui:detail.level5}} hingga {{ui:detail.level1}}. {{ui:detail.level4}} tidak memaparkan nota dan label plat, {{ui:detail.level3}} juga titik rujukan, jarak semasa menggerakkan dan ke titik asal serta ketinggian di atas plat, {{ui:detail.level2}} juga dimensi pada pilihan, garis panduan lekap dan anak panah paksi, dan {{ui:detail.level1}} juga grid. {{ui:detail.distances}} merangkumi jarak semasa menggerakkan, ke titik asal dan ketinggian di atas plat, manakala {{ui:detail.dimensions}} merangkumi kotak saiz pilihan (lebar, dalam, tinggi) dan sudut.
 
 Di bawah peluncur, setiap satunya mempunyai suis tersendiri; ubah satu daripadanya, dan tahap itu dipanggil {{ui:detail.own}}. {{ui:detail.handles}}, iaitu petak dan anak panah pada pilihan, kekal pada setiap tahap sehingga anda mematikannya di sini. Apa yang anda matikan dalam tetapan kekal mati pada setiap tahap. Menahan [[V]] menunjukkan segala-galanya buat seketika, termasuk apa yang telah disembunyikan oleh [[Q]] dan [[Shift+Q]]. Medan yang anda klik sementara itu kekal terbuka selepas anda melepaskannya. Hanya paparan yang berubah: lekap dan pengukuran terus berfungsi, ukuran daripada pita ukur sentiasa kekal, dan reka bentuk mahupun eksport tidak berubah. Lakaran mempunyai peluncurnya sendiri, untuk nota, tepi bahagian lain, dimensi dan grid, dan pelayar ini mengingati kedua-duanya.
 
@@ -105,6 +105,8 @@ Di bawah peluncur, setiap satunya mempunyai suis tersendiri; ubah satu daripadan
 ## Melihat ke dalam: paparan keratan
 
 {{ui:camera.sectionView}}, alat potong di bawah butang satah kerja, memotong paparan secara terbuka di sepanjang satu satah supaya anda boleh memeriksa dinding, rongga dan bahagian yang bersambung antara satu sama lain. Tiada apa-apa yang dipotong secara sebenar: reka bentuk, failnya dan setiap eksport kekal utuh. Di tempat satah melalui pepejal, keratan diisi dengan warna jasad yang sedikit lebih gelap, dan lubang di dalamnya kekal kosong, supaya anda boleh membezakan bahagian pepejal daripada yang berongga; muka yang diisi muncul seketika selepas satah berhenti bergerak. Di bawah {{ui:camera.sectionCutFace}} anda memilih rupa keratan: {{ui:camera.sectionCutFaceHatch}}, iaitu tetapan mula, meloreknya seperti lukisan teknik, dan jasad yang berada di dalam jasad lain dilorek mengikut arah bertentangan, supaya kedua-duanya dapat dibezakan; {{ui:camera.sectionCutFaceFill}} mengisinya dengan warna rata; {{ui:camera.sectionCutFaceOpen}} membiarkannya terbuka, dan anda melihat terus ke dalam kulit jasad. Pilihan ini kekal untuk setiap reka bentuk.
+
+![Tetingkap alat Pandangan keratan di sebelah jasad yang dipotong terbuka sepanjang paksi X: keratan menunjukkan lubang di dalam.](shot:section-view)
 
 - Pilih paksi yang direntangi satah: X (lebar), Y (kedalaman) atau Z (tinggi), seperti dalam medan kedudukan. Satah bermula di tengah-tengah reka bentuk anda.
 - {{ui:camera.sectionOrientation}} menetapkan rujukan yang diikuti paksi ini. {{ui:camera.sectionOrientationWorld}} menggunakan paksi reka bentuk. {{ui:camera.sectionOrientationWorkplane}} menggunakan paksi satah kerja: Z kemudian memotong selari dengannya, X dan Y bersudut tepat dengannya, dan kedudukan dikira dari asalannya. Dengan satah kerja pada muka yang condong, anda memotong selari dengan muka itu, dan keratan ikut bergerak apabila anda menggerakkan satah kerja. {{ui:camera.sectionOrientationView}} memusingkan satah menghadap skrin: ia menyingkirkan apa yang berada di hadapan, dan peluncur menolaknya lebih jauh ke dalam reka bentuk mengikut garis pandangan anda, misalnya untuk mencapai bahagian yang tersembunyi di dalam dan mengkliknya. Apabila anda memusingkan paparan, keratan berpusing bersamanya; mengezum dan menggerakkan paparan membiarkannya di tempatnya. Matikan {{ui:camera.sectionFollowView}} untuk menahan keratan supaya tidak bergerak dan melihat muka keratan dari sisi.
@@ -147,17 +149,17 @@ Apabila reka bentuk memuatkan lebih daripada apa yang boleh dicetak oleh satu pl
 
 - Setiap plat adalah sebesar satah kerja, dan plat-plat tersebut terletak bersebelahan di sebelah kanan plat pertama, berjarak 20 mm antara satu sama lain. Sesuatu jasad tergolong dalam plat tempat berdirinya bahagian tengah tapaknya, jadi menyeretnya melintas akan meletakkannya di atas plat yang satu lagi. Satu reka bentuk memuatkan sehingga 12 plat.
 - Klik pada plat dalam bar akan memandang ke arahnya, dan bentuk baharu, fail yang diimport serta bahagian yang ditampal kemudian mendarat di atasnya. {{ui:plates.showAll}} memandang kesemuanya. Dwi-klik pada plat, atau {{ui:plates.rename}}, memberikannya nama seperti "Penutup", yang ditulis pada plat.
-- {{ui:plates.selectBodies}}, butang di sebelah anak panah plat, memilih setiap jasad yang kelihatan pada plat aktif. Begitulah cara keseluruhan plat dipindahkan ke reka bentuk lain: pilihnya, tekan [[Ctrl]]+[[C]] untuk menyalinnya atau [[Ctrl]]+[[X]] untuk mengeluarkannya, buka reka bentuk yang lain, klik plat yang sepatutnya ia pergi dan tekan [[Ctrl]]+[[V]]. Bahagian-bahagian itu mendarat di atas plat tersebut dengan susunan asalnya. [[Delete]] sebaliknya mengosongkan plat itu.
+- {{ui:plates.selectBodies}}, butang selepas {{ui:plates.remove}}, memilih setiap jasad yang kelihatan pada plat aktif. Begitulah cara keseluruhan plat dipindahkan ke reka bentuk lain: pilihnya, tekan [[Ctrl]]+[[C]] untuk menyalinnya atau [[Ctrl]]+[[X]] untuk mengeluarkannya, buka reka bentuk yang lain, klik plat yang sepatutnya ia pergi dan tekan [[Ctrl]]+[[V]]. Bahagian-bahagian itu mendarat di atas plat tersebut dengan susunan asalnya. [[Delete]] sebaliknya mengosongkan plat itu.
 - Lakaran baharu di atas plat juga bermula pada plat aktif: kawasan lakaran memaparkan plat itu bersama jasad di atasnya, dan jasad yang telah selesai berdiri di situ.
 - {{ui:plates.moveLeft}} dan {{ui:plates.moveRight}} menukar susunan, dengan jasad ikut bergerak bersama platnya. {{ui:plates.remove}} membuang plat aktif; jasadnya berpindah ke plat pertama pada kedudukan yang sama.
 - {{ui:plates.arrange}} menyusun jasad yang dipilih, atau kesemuanya, baris demi baris di atas plat, yang terbesar dahulu, berjarak 5 mm, dan menambah plat selagi diperlukan. Jasad yang lebih besar daripada satu plat kekal di tempatnya.
   Pilihan bermula pada plat tempat ia berdiri, atau pada plat aktif jika ia merentasi beberapa plat, dan diteruskan ke plat seterusnya, tidak pernah kembali ke plat sebelumnya; yang tidak mendapat ruang kekal di tempatnya.
-- {{ui:plates.perRow}}, senarai di sebelahnya, menetapkan berapa banyak plat berdiri dalam satu baris: lapan plat boleh disusun sebagai dua baris empat plat. Baris seterusnya terletak di hadapan, dan jasad bergerak bersama platnya. Buat asal hanya mengundurkan pergerakan jasad, bukan barisnya, jadi tukar semula bilangan baris dalam senarai tersebut.
+- {{ui:plates.perRow}}, senarai di sebelahnya, menetapkan berapa banyak plat berdiri dalam satu baris: lapan plat boleh disusun sebagai dua baris empat plat. Baris seterusnya terletak di hadapan, dan jasad bergerak bersama platnya; Buat asal memulihkan baris dan jasad bersama-sama.
 - {{ui:plates.export}} menulis plat aktif sebagai 3MF dalam satu klik, di bawah nama plat dan tanpa mengira apa yang dipilih. [[Shift]] dan satu klik membuka tetingkap eksport dengan plat itu dipilih, untuk format lain.
 - Dengan pencetak dipilih, setiap jasad disemak terhadap platnya sendiri, dan ketinggian binaan dikira dari jasad paling rendah pada plat itu. Plat dengan jasad yang tidak muat memaparkan nombornya dalam warna merah.
 - Dalam sifat, X dikira dari tengah-tengah plat jasad itu sendiri.
 
-Tetingkap eksport kemudian menawarkan {{ui:export.plates}}: semua plat dalam satu fail, bersebelahan seperti dalam reka bentuk; satu fail bagi setiap plat, dibungkus dalam ZIP (STL, 3MF dan OBJ); atau satu plat tunggal, diletakkan di tempat plat pertama berada. Perisian pemotong (slicer) membuka setiap fail sebagai satu plat, jadi untuk mencetak plat satu demi satu, ambil fail bagi setiap plat. Dalam OrcaSlicer, “Arrange” pada fail 3MF semua plat meletakkan jasad yang tidak muat bersama pada satu plat, satu pada setiap plat. Menggerakkan jasad antara plat dan menyusunnya boleh dibuat asal; menambah, menamakan, menyusun urutan dan membuang plat disimpan bersama reka bentuk tetapi tidak boleh dibuat asal.
+Tetingkap eksport kemudian menawarkan {{ui:export.plates}}: semua plat dalam satu fail, bersebelahan seperti dalam reka bentuk; satu fail bagi setiap plat, dibungkus dalam ZIP (STL, 3MF dan OBJ); atau satu plat tunggal, diletakkan di tempat plat pertama berada. Perisian pemotong (slicer) membuka setiap fail sebagai satu plat, jadi untuk mencetak plat satu demi satu, ambil fail bagi setiap plat. Dalam OrcaSlicer, “Arrange” pada fail 3MF semua plat meletakkan jasad yang tidak muat bersama pada satu plat, satu pada setiap plat. Menggerakkan jasad antara plat, menyusunnya, menyusun urutan plat dan membuang plat boleh dibuat asal; menambah plat kosong dan menamakan plat disimpan bersama reka bentuk tanpa langkah buat asal.
 
 ## Grid dan pelekap
 
@@ -178,7 +180,9 @@ Ikon gear dalam baris tajuk ({{ui:editor.workspaceSettings}}) membuka tetapan. D
 
 ### Penampilan: tema dan kiub paparan
 
-{{ui:workspace.theme}} menetapkan skema warna keseluruhan program: {{ui:workspace.themeSystem}} mengikut komputer anda, yang lain ialah {{ui:workspace.themeLight}}, {{ui:workspace.themeDark}} dan {{ui:workspace.themeGraphite}}. Anda juga boleh menukarnya di bahagian atas kanan editor.
+{{ui:workspace.theme}} menetapkan skema warna keseluruhan program: {{ui:workspace.themeSystem}} mengikut komputer anda, yang lain ialah {{ui:workspace.themeLight}}, {{ui:workspace.themeSilver}}, {{ui:workspace.themeDark}} dan {{ui:workspace.themeGraphite}}. Anda juga boleh menukarnya di bahagian atas kanan editor.
+
+![Editor dalam skema warna Perak: permukaan kelabu neutral dan kawasan kerja yang cerah.](shot:editor-silver)
 
 {{ui:workspace.shapeColors}} meletakkan warna permulaan sesuatu bentuk pada gambar pustaka bentuk (warna jenisnya, atau warna yang anda simpan dengan {{ui:inspector.saveDefaults}}). Matikannya jika anda lebih suka gambar kelabu; pelayar anda mengingati pilihan ini.
 
@@ -189,6 +193,8 @@ Ikon gear dalam baris tajuk ({{ui:editor.workspaceSettings}}) membuka tetapan. D
 {{ui:workspace.toolbarSize}} menjadikan butang pada reben di bahagian atas, menu bentuknya, bar paparan di sebelah kiri dan panel sifat di sebelah kanan lebih kecil atau lebih besar: {{ui:workspace.toolbarSizeSmall}}, {{ui:workspace.toolbarSizeMedium}} (seperti biasa sebelum ini) atau {{ui:workspace.toolbarSizeLarge}}. Saiz kecil memberi lebih banyak ruang untuk satah kerja pada komputer riba; saiz besar pula lebih mudah ditekan pada skrin besar atau dengan jari. Dengan butang besar, kumpulan pada reben akan turun ke baris kedua apabila tetingkap terlalu sempit untuk memuatkannya. Saiz ini terletak dalam tab {{ui:workspace.ribbon}} pada tetapan, disimpan dalam pelayar ini dan terpakai untuk setiap reka bentuk.
 
 {{ui:workspace.ribbonButtons}} mengeluarkan kumpulan dan butang yang tidak pernah anda gunakan daripada reben. Klik sesuatu kumpulan untuk membuka senarainya: {{ui:workspace.ribbonGroupShown}} mengeluarkan keseluruhan kumpulan tersebut, manakala tanda semak di sebelah butang hanya mengeluarkan butang itu sahaja. {{ui:workspace.ribbonShowAll}} mengembalikan semuanya semula. Kumpulan yang tiada lagi butang di dalamnya akan hilang dan kumpulan lain akan beralih ke atas, supaya lebih banyak bahagian reben muat dalam satu baris.
+
+![Halaman Reben dalam tetapan ruang kerja dengan senarai kumpulan dan butang yang boleh dikeluarkan daripada reben.](shot:settings-ribbon)
 
 Apa yang anda keluarkan hanya meninggalkan reben: carian arahan ([[Ctrl]]+[[K]]) masih dapat menemuinya, dan kekuncinya masih menjalankannya. Anak panah di sebelah kumpulan mengalihkannya ke atas atau ke bawah senarai, dan seterusnya di sepanjang reben; {{ui:workspace.ribbonResetOrder}} mengembalikan susunan asalnya. Anak panah di sebelah butang mengalihkannya dengan cara yang sama di dalam kumpulannya. Bantuan sentiasa kekal. Kumpulan Bentuk boleh dialihkan dan dikeluarkan seperti kumpulan lain; panelnya masih boleh dibuka daripada carian arahan. Pilihan ini disimpan dalam pelayar ini dan dimasukkan ke dalam fail {{ui:workspace.exportSettings}}. Ia terpakai pada editor 3D; lakaran mempunyai barnya yang tersendiri. Di situ {{ui:editor.group.clipboard}} dan {{ui:editor.group.history}} berada di hadapan, selagi ia berada sebelum {{ui:editor.group.shapes}} dalam reben 3D; jika dialihkan ke belakang {{ui:editor.group.shapes}}, kedua-duanya kekal di belakang {{ui:sketch.group.select}}.
 
@@ -210,7 +216,7 @@ Paparan lakaran mempunyai warnanya sendiri: {{ui:workspace.sketchBackground}} un
 
 ![Tetapan di bawah Penampilan: warna latar belakang dan satah kerja untuk tema cerah, serta suis untuk garisan tepi pada semua jasad.](shot:settings-appearance)
 
-![Editor dalam skema warna gelap. Anda menetapkan skema warna di bahagian kanan atas: Sistem, Cerah, Gelap atau Grafit.](shot:editor-dark)
+![Editor dalam skema warna gelap. Anda menetapkan skema warna di bahagian kanan atas: Sistem, Cerah, Perak, Gelap atau Grafit.](shot:editor-dark)
 
 ### Penampilan: anak panah paksi dan garisan tepi
 
@@ -230,7 +236,7 @@ Paparan lakaran mempunyai warnanya sendiri: {{ui:workspace.sketchBackground}} un
 
 ### Penampilan: ukuran pada satah kerja
 
-{{ui:workspace.showMoveDimensions}} menunjukkan berapa banyak anda menggerakkan objek semasa menyeret atau menggunakan kekunci anak panah, manakala {{ui:workspace.showOriginDimensions}} menunjukkan jarak pilihan ke asalan plat, termasuk apabila beberapa jasad dipilih. Dengan {{ui:workspace.dimensionsAlwaysVisible}}, ukuran ini kekal kelihatan secara kekal, dan bukan hanya semasa anda menyeret. Semasa jasad yang telah diputar dipilih, sudutnya ditunjukkan di bawahnya pada satah kerja; {{ui:workspace.showRotationAngles}} mematikannya. Maklumat lanjut dalam [Mengukur dan nota](chapter:measuring-and-notes).
+{{ui:workspace.showMoveDimensions}} menunjukkan berapa banyak anda menggerakkan objek semasa menyeret atau menggunakan kekunci anak panah, manakala {{ui:workspace.showOriginDimensions}} menunjukkan jarak pilihan ke asalan plat, termasuk apabila beberapa jasad dipilih. Dengan {{ui:workspace.dimensionsAlwaysVisible}}, ukuran ini — dan ketinggian di atas plat bagi jasad yang tidak berada di atasnya — kekal kelihatan secara kekal, dan bukan hanya semasa anda menyeret. Semasa jasad yang telah diputar dipilih, sudutnya ditunjukkan di bawahnya pada satah kerja; {{ui:workspace.showRotationAngles}} mematikannya. Maklumat lanjut dalam [Mengukur dan nota](chapter:measuring-and-notes).
 
 ### Kawalan: memilih dan menggerakkan
 

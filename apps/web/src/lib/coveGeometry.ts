@@ -108,7 +108,7 @@ export function coveOutline(width: number, height: number, stored?: number, segm
   const h = Math.max(1e-6, height);
   const t = coveLand(w, h, land);
   const arc = coveArc(w, h, stored, t);
-  const count = Math.max(1, Math.round(segments ?? coveArcSegments(arc)));
+  const count = Math.max(1, Math.round(Number.isFinite(segments) ? (segments as number) : coveArcSegments(arc)));
   const points: Array<{ x: number; z: number }> = [];
   if (t > 0) points.push({ x: w / 2, z: h });
   for (let index = 0; index <= count; index += 1) {
@@ -133,7 +133,7 @@ export function createCoveGeometry(width: number, height: number, depth: number,
   const outline = coveOutline(width, height, stored, undefined, land);
   const count = outline.length;
   const corner = count - 1;
-  const d = depth / 2;
+  const d = Math.max(1e-3, depth) / 2;
   const vertices = new Float32Array(count * 6);
   outline.forEach((point, index) => {
     // The front end (+z) first, then the back end (-z).
@@ -154,6 +154,7 @@ export function createCoveGeometry(width: number, height: number, depth: number,
   geometry.setAttribute("position", new THREE.BufferAttribute(vertices, 3));
   geometry.setIndex(indices);
   const flat = geometry.toNonIndexed();
+  geometry.dispose();
   flat.computeVertexNormals();
   return flat;
 }

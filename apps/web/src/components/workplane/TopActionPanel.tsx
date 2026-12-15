@@ -11,7 +11,7 @@ import { similarColorPairs } from "@/lib/exportColors";
 import { exportFilamentRows, MAX_FILAMENT_NUMBER, type FilamentNumbers } from "@/lib/filamentNumbers";
 import { DRAWING_INFO_MAX_LENGTH, drawingPrintPaper, readDesignDrawingInfo, readDrawingPrintPaper, readDrawnBy, writeDesignDrawingInfo, writeDrawingPrintPaper, writeDrawnBy, type DesignDrawingInfo, type DrawingInfo, type DrawingPrintPaper } from "@/lib/drawingInfo";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { t, type MessageKey } from "@/lib/i18n";
+import { t, tPlural, type MessageKey } from "@/lib/i18n";
 import { useLanguage } from "@/lib/useLanguage";
 import { ToolbarImportIcon } from "../icons";
 import { AttachmentsPanel } from "./AttachmentsPanel";
@@ -19,6 +19,7 @@ import { ServerDesignPicker } from "./ServerDesignPicker";
 import { DEFAULT_INFILL_PERCENT, DEFAULT_PRINT_MATERIAL, DEFAULT_WALLS, INFILL_CHOICES, PRINT_MATERIALS, WALL_CHOICES, normalizeInfillPercent, normalizePrintMaterial, normalizeWalls, printEstimateWithInfill, type PrintMaterial } from "@/lib/printEstimate";
 import { type EditorHistoryExportLimit } from "@/lib/editorHistory";
 import { exportNameAsksForNewFile, exportNameWithoutEnding, isUntitledName, projectExportFileName, suggestedExportName } from "@/lib/exportNames";
+import { EXPORT_FORMATS, readExportFormat, writeExportFormat, type ExportFormat } from "@/lib/exportFormat";
 import { DEFAULT_IMPORT_COLOR, readImportColor, readImportSvgSize, readKeepMeshPosition, readKeepSvgPage, setImportSvgSize, storeImportColor, storeKeepMeshPosition, storeKeepSvgPage } from "@/lib/importPreferences";
 import { lylFileAccessSupported } from "@/lib/lylFileAccess";
 import { hostAcceptsFile, type EmbedHost } from "@/lib/embedHost";
@@ -28,7 +29,7 @@ import { type ExportSolidVolume, PRINT_MATERIAL_STORAGE_KEY, PRINT_INFILL_STORAG
 
 
 export type TopPanel = "import" | "export" | "attachments" | null;
-export type ExportFormat = "stl" | "3mf" | "obj" | "step" | "svg" | "dxf" | "png" | "lyl" | "drawing";
+export type { ExportFormat };
 export type DirectExportFormat = Exclude<ExportFormat, "step" | "png" | "lyl" | "drawing">;
 /** What an SVG shows: from above (silhouette, footprint, edges), or the current view as lines (Discussion #2103). */
 export type SvgExportView = "silhouette" | "footprint" | "edges" | "view" | "viewHidden" | "viewOutline" | "viewMesh";
@@ -198,7 +199,11 @@ export function TopActionPanel({
     const value = Number(text.replace(",", "."));
     setImportSvgSize({ value: text.trim() && Number.isFinite(value) && value > 0 ? value : null, height, keep });
   };
-  const [exportFormat, setExportFormat] = useState<ExportFormat>("stl");
+  const [exportFormat, setExportFormat] = useState<ExportFormat>(() => readExportFormat());
+  const chooseExportFormat = (format: ExportFormat) => {
+    setExportFormat(format);
+    writeExportFormat(format);
+  };
   const [drawingFormat, setDrawingFormat] = useState<"svg" | "pdf">("pdf");
   // The paper the printer takes; kept in this browser. Only the PDF has pages, so only it asks.
   const [printPaper, setPrintPaper] = useState<DrawingPrintPaper>("A4");
@@ -310,7 +315,12 @@ export function TopActionPanel({
     const timer = window.setTimeout(() => {
       onEstimatePrint(estimateShapes)
         .then((result) => { if (!cancelled) setPrintVolume(result); })
-        .catch(() => { if (!cancelled) setPrintVolume(null); });
+        .catch(() => {
+          if (!cancelled) {
+            setPrintVolume(null);
+            setPrintAsked(false);
+          }
+        });
     }, 200);
     return () => {
       cancelled = true;
@@ -629,7 +639,7 @@ export function TopActionPanel({
                 onChange={(event) => setExportName(event.target.value)}
                 onFocus={(event) => event.currentTarget.select()}
                 onKeyDown={(event) => {
-                  if (event.key === "Enter" && (shapeCount > 0 || !exportsBodies) && !stepExporting && !lylExporting && !drawingExporting && !fileExporting) runSelectedExport();
+                  if (event.key === "Enter" && !event.nativeEvent.isComposing && (shapeCount > 0 || !exportsBodies) && !stepExporting && !lylExporting && !drawingExporting && !fileExporting) runSelectedExport();
                 }}
               />
               <span>.{exportFormat === "drawing" ? drawingFormat : exportFormat}</span>
@@ -648,7 +658,7 @@ export function TopActionPanel({
                   : t(scopeLabel === "selected" ? "export.scopeSelected" : "export.scopeTotal", { count: shapeCount })}</span>
             </div>
             <div className="export-format-slider" data-format={exportFormat} role="radiogroup" aria-label={t("export.formatLabel")}>
-              {(["stl", "3mf", "obj", "step", "svg", "dxf", "png", "lyl", "drawing"] as const).map((format) => (
+              {EXPORT_FORMATS.map((format) => (
                 <button
                   key={format}
                   type="button"
@@ -656,7 +666,7 @@ export function TopActionPanel({
                   aria-checked={exportFormat === format}
                   aria-label={`${exportDetails[format].label}: ${exportDetails[format].description}`}
                   title={format === "drawing" ? exportDetails[format].label : undefined}
-                  onClick={() => setExportFormat(format)}
+                  onClick={() => chooseExportFormat(format)}
                 >
                   {format === "drawing" ? t("export.drawing.short") : exportDetails[format].label}
                 </button>
@@ -882,7 +892,7 @@ export function TopActionPanel({
               <span>
                 {selectionLeavesOut.selected === 1
                   ? t("export.selectionOnlyOne", { total: selectionLeavesOut.total })
-                  : t("export.selectionOnlyMany", { count: selectionLeavesOut.selected, total: selectionLeavesOut.total })}
+                  : tPlural(selectionLeavesOut.selected, "export.selectionOnlyOne", "export.selectionOnlyMany", { total: selectionLeavesOut.total })}
               </span>
               {onSelectAll ? (
                 <button type="button" className="export-select-all-button" onClick={onSelectAll}>
@@ -895,7 +905,7 @@ export function TopActionPanel({
           {exportsBodies && hiddenCount > 0 ? (
             <div className="export-holes-only-warning export-hidden-note" role="status">
               <EyeOff size={16} aria-hidden="true" />
-              <span>{hiddenCount === 1 ? t("export.hiddenOne") : t("export.hiddenMany", { count: hiddenCount })}</span>
+              <span>{tPlural(hiddenCount, "export.hiddenOne", "export.hiddenMany")}</span>
             </div>
           ) : null}
 
@@ -1070,7 +1080,7 @@ export function TopActionPanel({
             ) : null}
             <div>
               {linkedSlicerFormat && linkedFileName ? (
-                <button className="export-shared-button" type="button" onClick={() => onExport(linkedSlicerFormat, exportName, true)} disabled={shapeCount === 0}>
+                <button className="export-shared-button" type="button" onClick={() => onExport(linkedSlicerFormat, exportName, true)} disabled={shapeCount === 0 || stepExporting || lylExporting || drawingExporting || fileExporting}>
                   <span>{t("export.stlSaveAs")}</span>
                 </button>
               ) : null}

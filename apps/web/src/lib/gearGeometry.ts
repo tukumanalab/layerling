@@ -2,10 +2,10 @@ import * as THREE from "three";
 import { toCreasedNormals } from "@/lib/creasedNormals";
 import { shaftBore, shaftBoreRing, type ShaftBore, type ShaftBoreFields } from "@/lib/shaftBore";
 import { createHelicalShaftGeometry } from "@/lib/threadGeometry";
-import type { GearProfile, GearType, ThreadHand, WorkplaneShape } from "@/types/layerling";
-import { MIN_GEAR_TEETH, MAX_GEAR_TEETH } from "@/lib/shapeSettingLimits";
+import type { GearProfile, GearType, RatchetDirection, ThreadHand, WorkplaneShape } from "@/types/layerling";
+import { MIN_GEAR_TEETH, MAX_GEAR_TEETH, MIN_RATCHET_TOOTH_DEPTH, MAX_RATCHET_TOOTH_DEPTH } from "@/lib/shapeSettingLimits";
 
-export { MIN_GEAR_TEETH, MAX_GEAR_TEETH } from "@/lib/shapeSettingLimits";
+export { MIN_GEAR_TEETH, MAX_GEAR_TEETH, MIN_RATCHET_TOOTH_DEPTH, MAX_RATCHET_TOOTH_DEPTH } from "@/lib/shapeSettingLimits";
 
 export const DEFAULT_GEAR_TEETH = 12;
 export const DEFAULT_GEAR_TOOTH_SIZE = 2.5;
@@ -28,6 +28,8 @@ export const MAX_GEAR_PRESSURE_ANGLE = 30;
 export const DEFAULT_GEAR_BACKLASH = 0.2;
 /** New involute gears start at this module. */
 export const DEFAULT_GEAR_MODULE = 2;
+/** Smallest module the generator builds without clamping up. */
+export const MIN_GEAR_MODULE = 0.001;
 export const MAX_GEAR_BACKLASH = 2;
 /** Ring gear (#201): the rim outside its teeth, in mm. */
 export const DEFAULT_GEAR_RIM = 3;
@@ -52,6 +54,16 @@ export const DEFAULT_WORM_LENGTH = 32;
 export const DEFAULT_WORM_WHEEL_TEETH = 20;
 export const DEFAULT_WORM_WHEEL_HEIGHT = 12;
 export const WORM_WHEEL_THROAT_ADDENDUM = 1.5;
+/**
+ * Ratchet wheel (Discussion #2707): saw-tooth gear with one radial locking flank and one sloped ramp flank.
+ * Tooth depth is a share of the outer tooth pitch (clamped so the hub stays at least 45% of the outer radius).
+ */
+export const DEFAULT_RATCHET_TOOTH_DEPTH = 0.45;
+export const DEFAULT_RATCHET_DIRECTION: RatchetDirection = "clockwise";
+/** Small flat land at each saw-tooth tip (share of one pitch) so tips print cleanly and edges fillet well. */
+const RATCHET_TIP_SHARE = 0.08;
+/** Deepest a ratchet tooth may cut into the wheel, as a share of outer radius. */
+const RATCHET_MAX_DEPTH_SHARE = 0.55;
 /** Points along one involute flank of the drawn outline; the exact body takes the true curve. */
 const INVOLUTE_FLANK_STEPS = 5;
 
@@ -304,6 +316,11 @@ export function gearModuleOf(shape: GearModuleShape) {
     case "wormWheel": return wormWheelModule(shape.width, depth, shape.teeth, shape.wormThroated);
     default: return involuteGearModule(shape.width, depth, shape.teeth, profile);
   }
+}
+
+/** Smallest module this gear builds without clamping back up (both the 0.001 module floor and the 0.01 mm size floor). */
+export function minGearModule(shape: GearModuleShape) {
+  return Math.max(MIN_GEAR_MODULE, gearModuleOf({ ...shape, width: 0.01, depth: 0.01 }));
 }
 
 /**
@@ -937,6 +954,14 @@ export function roundWave(teeth: number, tipRadius: number, rootRadius: number, 
  * backlash, so round gears with the same module mesh. Forgiving to print small, and a smooth grip
  * on a knob.
  */
+/** The root radius of a round-tooth gear, without solving the arc wave. */
+function roundGearRootRadius(width: number, depth: number, options: Pick<WorkplaneShape, "teeth">) {
+  const teeth = normalizeGearTeeth(options.teeth);
+  const module = involuteGearModule(width, depth, teeth, "round");
+  const pitchRadius = (module * teeth) / 2;
+  return Math.max(pitchRadius * 0.2, pitchRadius - ROUND_GEAR_DEDENDUM * module);
+}
+
 export function roundGearMeasures(width: number, depth: number, options: Pick<WorkplaneShape, "teeth" | "gearBacklash">): RoundGearMeasures {
   const teeth = normalizeGearTeeth(options.teeth);
   const module = involuteGearModule(width, depth, teeth, "round");
@@ -1704,7 +1729,77 @@ export function normalizeGearTeeth(value?: number) {
 }
 
 export function normalizeGearType(value?: string): GearType {
-  return value === "helical" || value === "herringbone" || value === "bevel" || value === "internal" || value === "rack" || value === "worm" || value === "wormWheel" ? value : DEFAULT_GEAR_TYPE;
+  return value === "helical" || value === "herringbone" || value === "bevel" || value === "internal" || value === "rack" || value === "worm" || value === "wormWheel" || value === "ratchet" ? value : DEFAULT_GEAR_TYPE;
+}
+
+export function normalizeRatchetToothDepth(value?: number) {
+  return clamp(Number.isFinite(value) ? value as number : DEFAULT_RATCHET_TOOTH_DEPTH, MIN_RATCHET_TOOTH_DEPTH, MAX_RATCHET_TOOTH_DEPTH);
+}
+
+export function normalizeRatchetDirection(value?: string): RatchetDirection {
+  return value === "anticlockwise" ? "anticlockwise" : DEFAULT_RATCHET_DIRECTION;
+}
+
+export type RatchetGearOptions = Partial<Pick<WorkplaneShape, "teeth" | "ratchetToothDepth" | "ratchetDirection">>;
+
+/** Dimensions of a ratchet wheel (Discussion #2707): outer ellipse, tooth pitch, actual depth in mm, and root ellipse. */
+export function ratchetGearMeasures(width: number, depth: number, options: RatchetGearOptions = {}) {
+  const safeWidth = Math.max(0.01, width);
+  const safeDepth = Math.max(0.01, depth);
+  const teeth = normalizeGearTeeth(options.teeth);
+  const outerX = safeWidth / 2;
+  const outerZ = safeDepth / 2;
+  const outerRadius = Math.min(outerX, outerZ);
+  const pitch = (2 * Math.PI * outerRadius) / teeth;
+  const toothDepthFraction = normalizeRatchetToothDepth(options.ratchetToothDepth);
+  const toothDepth = Math.max(1e-3, Math.min(pitch * toothDepthFraction, outerRadius * RATCHET_MAX_DEPTH_SHARE));
+  const rootRadius = Math.max(outerRadius * (1 - RATCHET_MAX_DEPTH_SHARE), outerRadius - toothDepth);
+  const rootRatio = rootRadius / outerRadius;
+  return {
+    teeth,
+    outerX,
+    outerZ,
+    outerRadius,
+    rootX: outerX * rootRatio,
+    rootZ: outerZ * rootRatio,
+    rootRadius,
+    pitch,
+    toothDepth,
+    toothDepthFraction,
+    direction: normalizeRatchetDirection(options.ratchetDirection),
+  };
+}
+
+/**
+ * Saw-tooth outline of a ratchet wheel (Discussion #2707): three corners per tooth in order of increasing angle
+ * (clockwise from +x towards +z when viewed from +y).
+ * - Clockwise free rotation: radial steep flank at the start of each tooth, small tip land, then sloped ramp down
+ *   to the next root so a pawl rides up the ramp as the wheel turns clockwise and locks against the radial wall
+ *   if reversed.
+ * - Anticlockwise free rotation: sloped ramp rising to the tip land and radial steep flank dropping at the tooth end.
+ */
+export function ratchetOutlineCorners(width: number, depth: number, options: RatchetGearOptions = {}) {
+  const { teeth, outerX, outerZ, rootX, rootZ, direction } = ratchetGearMeasures(width, depth, options);
+  const step = (Math.PI * 2) / teeth;
+  const corners: Array<{ angle: number; radiusX: number; radiusZ: number }> = [];
+  for (let tooth = 0; tooth < teeth; tooth += 1) {
+    const start = tooth * step;
+    if (direction === "clockwise") {
+      corners.push(
+        { angle: start, radiusX: rootX, radiusZ: rootZ },
+        { angle: start, radiusX: outerX, radiusZ: outerZ },
+        { angle: start + step * RATCHET_TIP_SHARE, radiusX: outerX, radiusZ: outerZ },
+      );
+    } else {
+      const end = (tooth + 1) * step;
+      corners.push(
+        { angle: start, radiusX: rootX, radiusZ: rootZ },
+        { angle: end - step * RATCHET_TIP_SHARE, radiusX: outerX, radiusZ: outerZ },
+        { angle: end, radiusX: outerX, radiusZ: outerZ },
+      );
+    }
+  }
+  return corners;
 }
 
 /** A worm or a worm wheel (Discussion #2603). */
@@ -1774,10 +1869,11 @@ export function gearTypeIsModular(value?: string) {
   return type === "internal" || type === "rack" || type === "worm" || type === "wormWheel";
 }
 
-/** The tooth shape a gear is drawn with: worms and worm wheels are always involute; ring gears and racks have no straight teeth. */
+/** The tooth shape a gear is drawn with: worms and worm wheels are always involute; ring gears and racks have no straight teeth; ratchet has its own saw teeth. */
 export function gearToothProfile(options: Pick<WorkplaneShape, "gearType" | "gearProfile">): GearProfile {
   const type = normalizeGearType(options.gearType);
   if (type === "worm" || type === "wormWheel") return "involute";
+  if (type === "ratchet") return "simple";
   const profile = normalizeGearProfile(options.gearProfile);
   return profile === "simple" && gearTypeIsRingOrRack(type) ? "involute" : profile;
 }
@@ -1809,9 +1905,12 @@ function gearRootRadius(width: number, depth: number, toothSize?: number, profil
   if (type === "wormWheel") {
     return wormWheelMeasures(Math.max(0.01, width), Math.max(0.01, depth), profile ?? {}).rootRadius;
   }
+  if (type === "ratchet") {
+    return ratchetGearMeasures(Math.max(0.01, width), Math.max(0.01, depth), profile ?? {}).rootRadius;
+  }
   const outerRadius = Math.max(0.005, Math.min(width, depth) / 2);
   if (normalizeGearProfile(profile?.gearProfile) === "round") {
-    return roundGearMeasures(Math.max(0.01, width), Math.max(0.01, depth), profile ?? {}).rootRadius;
+    return roundGearRootRadius(Math.max(0.01, width), Math.max(0.01, depth), profile ?? {});
   }
   if (normalizeGearProfile(profile?.gearProfile) === "involute") {
     return involuteGearMeasures(Math.max(0.01, width), Math.max(0.01, depth), profile ?? {}).rootRadius;
@@ -1821,7 +1920,7 @@ function gearRootRadius(width: number, depth: number, toothSize?: number, profil
 }
 
 /** What the centre hole's limits depend on: the teeth, and the type, as a bevel gear is smaller at its top. */
-export type GearHoleLimitsOptions = Partial<GearOutlineOptions & Pick<WorkplaneShape, "gearType" | "wormStarts" | "wormDiameterFactor" | "wormHand" | "wormThroated">>;
+export type GearHoleLimitsOptions = Partial<GearOutlineOptions & Pick<WorkplaneShape, "gearType" | "wormStarts" | "wormDiameterFactor" | "wormHand" | "wormThroated" | "ratchetToothDepth" | "ratchetDirection">>;
 
 export function gearCenterHoleLimits(width: number, depth: number, toothSize?: number, profile?: GearHoleLimitsOptions) {
   const rootRadius = gearRootRadius(width, depth, toothSize, profile);
@@ -1829,7 +1928,7 @@ export function gearCenterHoleLimits(width: number, depth: number, toothSize?: n
   // largest hole the field took came out through it, and the gear was no closed body. The limit lies just inside
   // that foot and not at three quarters of it, as on a straight gear, so that no hole that worked gets smaller.
   const share = normalizeGearType(profile?.gearType) === "bevel" ? Math.min(1.5, 2 * BEVEL_GEAR_TOP_SCALE * BEVEL_GEAR_HOLE_SHARE) : 1.5;
-  const max = Math.max(0.01, rootRadius * share);
+  const max = Math.max(0, rootRadius * share);
   return { min: 0, max };
 }
 
@@ -1842,16 +1941,20 @@ export function gearShaftBore(shape: { centerHoleSize?: number; toothSize?: numb
   if (type === "internal" || type === "rack") return null;
   // The tooth size as the gear has it, as the centre hole's limits have always been taken from.
   const toothSize = normalizeGearToothSize(shape.toothSize, width, depth);
-  const diameter = normalizeGearCenterHoleSize(shape.centerHoleSize, width, depth, toothSize, profile);
-  return shaftBore(diameter, shape, gearCenterHoleLimits(width, depth, toothSize, profile).max);
+  const limits = gearCenterHoleLimits(width, depth, toothSize, profile);
+  const diameter = Number.isFinite(shape.centerHoleSize)
+    ? clamp(shape.centerHoleSize as number, limits.min, limits.max)
+    : normalizeGearCenterHoleSize(shape.centerHoleSize, width, depth, toothSize, profile);
+  return shaftBore(diameter, shape, limits.max);
 }
 
 export function normalizeGearCenterHoleSize(value: number | undefined, width: number, depth: number, toothSize?: number, profile?: GearHoleLimitsOptions) {
   const limits = gearCenterHoleLimits(width, depth, toothSize, profile);
+  if (Number.isFinite(value)) return clamp(value as number, limits.min, limits.max);
   const outerRadius = Math.max(0.005, Math.min(width, depth) / 2);
   const rootRadius = gearRootRadius(width, depth, toothSize, profile);
   const defaultSize = Math.min(outerRadius * 0.4, rootRadius * 1.1);
-  return clamp(Number.isFinite(value) ? value as number : defaultSize, limits.min, limits.max);
+  return clamp(defaultSize, limits.min, limits.max);
 }
 
 export function normalizeGearHelixAngle(value?: number) {
@@ -1953,6 +2056,8 @@ type GearGeometryOptions = {
   wormDiameterFactor?: number;
   wormHand?: ThreadHand;
   wormThroated?: boolean;
+  ratchetToothDepth?: number;
+  ratchetDirection?: RatchetDirection;
 } & ShaftBoreFields;
 
 /**
@@ -1991,6 +2096,8 @@ export function createGearGeometry({
   wormDiameterFactor,
   wormHand,
   wormThroated,
+  ratchetToothDepth,
+  ratchetDirection,
   boreForm,
   boreFlat,
   boreClearance,
@@ -2062,18 +2169,31 @@ export function createGearGeometry({
     }
     const ringHeights = [...ringHeightsSet].sort((a, b) => a - b).filter((y, idx, all) => idx === 0 || y - all[idx - 1] > safeHeight * 1e-6);
     const ringCount = ringHeights.length;
-    const sampleCorners = wormWheelOutlineCorners(measures, 0, safeHeight);
+    const unclippedCorners = !measures.throat ? involuteOutlineCorners(measures) : null;
+    const sampleCorners = unclippedCorners ?? wormWheelOutlineCorners(measures, 0, safeHeight);
     const outlineCount = sampleCorners.length;
     const boreR = bore?.radius ?? 0;
     const positions: number[] = [];
     const indices: number[] = [];
     const outerIndex = (ring: number, point: number) => ring * outlineCount * 2 + point;
     const innerIndex = (ring: number, point: number) => ring * outlineCount * 2 + outlineCount + point;
+    let cachedFullCorners = unclippedCorners;
     for (let ring = 0; ring < ringCount; ring += 1) {
       const y = ringHeights[ring];
       const progress = y / safeHeight;
       const ringTwist = progress * twist;
-      const ringCorners = wormWheelOutlineCorners(measures, y, safeHeight);
+      let ringCorners: ReturnType<typeof involuteOutlineCorners>;
+      if (!measures.throat) {
+        ringCorners = unclippedCorners!;
+      } else {
+        const limit = wormWheelThroatRadiusAt(measures.throat, y, safeHeight);
+        if (!Number.isFinite(limit)) {
+          if (!cachedFullCorners) cachedFullCorners = involuteOutlineCorners(measures);
+          ringCorners = cachedFullCorners;
+        } else {
+          ringCorners = involuteOutlineCorners(measures, limit);
+        }
+      }
       for (const corner of ringCorners) {
         const angle = corner.angle + ringTwist;
         positions.push(Math.cos(angle) * corner.radiusX * stretchX, y, Math.sin(angle) * corner.radiusZ * stretchZ);
@@ -2161,11 +2281,19 @@ export function createGearGeometry({
     // Face by face where that closes up, which it does but for a mishap of rounding; slab by slab otherwise.
     return slantedRackGeometry(measures, safeHeight, travel, herringboneRingRack) ?? loftOutlineSlabs(slantedRackSlabs(measures, safeHeight, travel, herringboneRingRack));
   }
-  const profile: GearOutlineOptions = { teeth, toothSize: requestedToothSize, toothWidth: requestedToothWidth, gearProfile, gearPressureAngle, gearBacklash };
-  const corners = gearOutlineCorners(safeWidth, safeDepth, profile);
-  const involute = involuteOutlineStretch(safeWidth, safeDepth, profile);
+  const isRatchet = type === "ratchet";
+  const profile: GearOutlineOptions = { teeth, toothSize: requestedToothSize, toothWidth: requestedToothWidth, gearProfile: isRatchet ? "simple" : gearProfile, gearPressureAngle, gearBacklash };
+  const corners = isRatchet
+    ? ratchetOutlineCorners(safeWidth, safeDepth, { teeth, ratchetToothDepth, ratchetDirection })
+    : gearOutlineCorners(safeWidth, safeDepth, profile);
+  const involute = isRatchet ? null : involuteOutlineStretch(safeWidth, safeDepth, profile);
   // Round, or with the flats of a motor shaft (Discussion #2436), the clearance included.
-  const bore = gearShaftBore({ centerHoleSize: requestedCenterHoleSize, toothSize: requestedToothSize, boreForm, boreFlat, boreClearance }, safeWidth, safeDepth, { ...profile, gearType: requestedType });
+  const bore = gearShaftBore(
+    { centerHoleSize: requestedCenterHoleSize, toothSize: requestedToothSize, boreForm, boreFlat, boreClearance },
+    safeWidth,
+    safeDepth,
+    { ...profile, gearType: requestedType, ratchetToothDepth, ratchetDirection },
+  );
   const hasCenterHole = bore !== null;
   // A bore with flats is straight and its own ring: it does not turn with the teeth, and its corners are not theirs.
   const shapedBore = bore?.flat ? bore : null;
@@ -2222,8 +2350,8 @@ export function createGearGeometry({
       outlineMaxZ = Math.max(outlineMaxZ, positions[offset + 2]);
     }
   }
-  const outlineScaleX = involute ? involute.x : safeWidth / Math.max(Number.EPSILON, outlineMaxX - outlineMinX);
-  const outlineScaleZ = involute ? involute.z : safeDepth / Math.max(Number.EPSILON, outlineMaxZ - outlineMinZ);
+  const outlineScaleX = isRatchet ? 1 : involute ? involute.x : safeWidth / Math.max(Number.EPSILON, outlineMaxX - outlineMinX);
+  const outlineScaleZ = isRatchet ? 1 : involute ? involute.z : safeDepth / Math.max(Number.EPSILON, outlineMaxZ - outlineMinZ);
   for (let ring = 0; ring < ringCount; ring += 1) {
     for (let point = 0; point < outlineCount; point += 1) {
       const offset = outerIndex(ring, point) * 3;
@@ -2267,7 +2395,7 @@ export function createGearGeometry({
   // the base circle: a fan of spokes from the bore would fold over or lose its area there,
   // and the edge lines drew every spoke. Each end is filled as an outline with a hole.
   // A bore with flats is filled round the same way.
-  if (involute || shapedBore) {
+  if (involute || shapedBore || isRatchet) {
     for (const [ring, up] of [[0, false], [topRing, true]] as const) {
       const at = (index: number) => new THREE.Vector2(positions[index * 3], positions[index * 3 + 2]);
       const contour = Array.from({ length: outlineCount }, (_, point) => at(outerIndex(ring, point)));
@@ -2285,7 +2413,7 @@ export function createGearGeometry({
       }
     }
   }
-  for (let point = 0; point < outlineCount && !involute && !shapedBore; point += 1) {
+  for (let point = 0; point < outlineCount && !involute && !shapedBore && !isRatchet; point += 1) {
     const next = (point + 1) % outlineCount;
     const bottomOuter = outerIndex(0, point);
     const bottomOuterNext = outerIndex(0, next);

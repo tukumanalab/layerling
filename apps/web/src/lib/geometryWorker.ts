@@ -15,6 +15,7 @@ import { gridfinityHasLabelText } from "@/lib/gridfinityGeometry";
 import { rememberPreparedDisplay } from "@/lib/importedMeshDisplay";
 import { getLanguage, t } from "@/lib/i18n";
 import type { HeightColourPlan } from "@/lib/threemfImport";
+import type { ColorSplitShapesResult } from "@/lib/colorSplitShapes";
 import type { MeshExportFile, MeshExportFormat, MeshExportOptions } from "@/lib/meshExportFile";
 import type { ModelSplitPlane } from "@/lib/modelSplit";
 import type { SplitConnectorOptions } from "@/lib/splitConnectors";
@@ -122,6 +123,7 @@ function startWorker(): Promise<Worker | null> {
       created = new Worker(new URL("../workers/geometry.worker.ts", import.meta.url), { type: "module" });
     } catch {
       disabled = true;
+      workerReady = null;
       resolve(null);
       return;
     }
@@ -198,10 +200,18 @@ function startWorker(): Promise<Worker | null> {
  * than GEOMETRY_WORKER_TIMEOUT_MS is stopped and the request answers `timedOut()`.
  */
 async function runGeometryTask<T>(task: GeometryTask, args: unknown, fallback: () => Promise<T>, timedOut: () => T, signal?: AbortSignal, quiet = false, progress?: (fraction: number) => void, finishCalledOff = false): Promise<T> {
-  if (disabled || typeof Worker === "undefined" || typeof window === "undefined") return fallback();
-  const ready = await startWorker();
-  if (!ready) return fallback();
   if (signal?.aborted) return new Promise<T>(() => {});
+  if (disabled || typeof Worker === "undefined" || typeof window === "undefined") return fallback();
+  let ready = await startWorker();
+  if (signal?.aborted) return new Promise<T>(() => {});
+  // If another task dropped the worker while we awaited startWorker(), `ready` is already terminated:
+  // posting to it would hang until GEOMETRY_WORKER_TIMEOUT_MS and later drop the replacement worker.
+  while (ready && ready !== worker) {
+    if (disabled) return fallback();
+    ready = await startWorker();
+    if (signal?.aborted) return new Promise<T>(() => {});
+  }
+  if (!ready) return fallback();
   const requestId = ++requestCounter;
   const packed = packValue(args);
   const request: GeometryWorkerRequest = {
@@ -367,6 +377,16 @@ export function checkLayersOffThread(source: readonly WorkplaneShape[], options:
 export function splitBoltOffThread(shape: WorkplaneShape, options: Partial<BoltSplitOptions>, signal?: AbortSignal): Promise<BoltSplitShapeResult> {
   const onPage = () => splitBoltForShape(shape, options);
   return runGeometryTask<BoltSplitShapeResult>("boltSplit", { shape, options }, onPage, () => ({ parts: null, error: t("status.computeTimedOut") }), signal);
+}
+
+/**
+ * splitShapesByColors (lib/colorSplitShapes.ts) off the page: a body cut into a piece per colour, a level set for every
+ * patch of paint, which holds the page for seconds on a large body. Called off, it never answers.
+ */
+export function splitShapesByColorsOffThread(targets: readonly WorkplaneShape[], depth: number, signal?: AbortSignal): Promise<ColorSplitShapesResult> {
+  const onPage = async () => (await import("@/lib/colorSplitShapes")).splitShapesByColors([...targets], depth);
+  if (containsText([...targets])) return onPage();
+  return runGeometryTask<ColorSplitShapesResult>("colorSplit", { targets: [...targets], depth }, onPage, () => ({ parts: null, error: t("status.computeTimedOut") }), signal);
 }
 
 /**
@@ -660,10 +680,15 @@ function showBusyWhile<T>(read: Promise<T>): Promise<T> {
   });
 }
 
-function calledOff(signal: AbortSignal) {
-  return new Promise<null>((resolve) => {
-    if (signal.aborted) resolve(null);
-    else signal.addEventListener("abort", () => resolve(null), { once: true });
+function raceAbort<T>(promise: Promise<T>, signal: AbortSignal): Promise<T | null> {
+  if (signal.aborted) return Promise.resolve(null);
+  let onAbort: (() => void) | null = null;
+  const aborted = new Promise<null>((resolve) => {
+    onAbort = () => resolve(null);
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+  return Promise.race([promise, aborted]).finally(() => {
+    if (onAbort) signal.removeEventListener("abort", onAbort);
   });
 }
 
@@ -672,7 +697,7 @@ function calledOff(signal: AbortSignal) {
  * (a read called off never answers), so a click waiting on it can read for itself.
  */
 function keptFaceRead(read: Promise<Float64Array>, signal: AbortSignal): Promise<Float64Array | null> {
-  return Promise.race([read.catch(() => null), calledOff(signal)]);
+  return raceAbort(read.catch(() => null), signal);
 }
 
 export type FaceReadKeeper = {
@@ -721,13 +746,13 @@ export function createFaceReadKeeper(onRead: (fingerprint: string, positions: Fl
       const never = () => new Promise<never>(() => undefined);
       const ahead = kept?.fingerprint === fingerprint ? kept : null;
       if (ahead) {
-        const positions = await showBusyWhile(Promise.race([ahead.read, calledOff(signal)]));
+        const positions = await showBusyWhile(raceAbort(ahead.read, signal));
         if (positions) return positions;
         if (signal.aborted || (ahead.abort.signal.aborted && !unchanged())) return never();
         // A quiet read that failed, or one dropped while the body stayed as it is: the click reads for itself.
       }
       const own = keep(shape, fingerprint, false);
-      const positions = await Promise.race([own.read, calledOff(signal)]);
+      const positions = await raceAbort(own.read, signal);
       if (positions) return positions;
       if (!signal.aborted && own.failure !== undefined) throw own.failure;
       return never();

@@ -17,7 +17,7 @@ import {
 } from "@/lib/customShapesServer";
 import { customShapeFingerprint, packCustomShape, placeCustomShape, placeInsertedDesign, type PackedCustomShape } from "@/lib/customShapePackage";
 import { customRecentShapeKey, storeRecentShape } from "@/lib/shapeLibrarySections";
-import { t } from "@/lib/i18n";
+import { t, tPlural } from "@/lib/i18n";
 import { createLocalId } from "@/lib/localIds";
 import { importLylProject, type exportLylProject } from "@/lib/lylProject";
 import {
@@ -41,6 +41,7 @@ import {
 } from "@/lib/myShapes";
 import type { PlacementPoint, PlacementWorkplane } from "@/lib/placementWorkplane";
 import { mcpShapeSummary } from "@/lib/editorMcpSummary";
+import { mcpResolveObjectIds } from "@/lib/layerlingMcpProtocol";
 import { dedupeProjectAssets } from "@/lib/projectAssets";
 import { displayShapeName } from "@/lib/shapeCatalog";
 import { loadProgramPart } from "@/lib/lazyPanel";
@@ -275,7 +276,7 @@ export function useCustomShapes(options: CustomShapesOptions) {
         return false;
       }
       const placed = placeInsertedDesign(restored, notesRef.current);
-      addInsertedBodies(restored.assets, placed, t("status.insertedDesign", { count: placed.shapes.length, name: file.name }));
+      addInsertedBodies(restored.assets, placed, tPlural(placed.shapes.length, "status.insertedDesign", "status.insertedDesign", { name: file.name }));
       return true;
     } catch (error) {
       setNotice(error instanceof Error ? localizedError(error.message) : t("status.insertDesignFailed", { name: file.name }));
@@ -416,7 +417,7 @@ export function useCustomShapes(options: CustomShapesOptions) {
       await dropBackupTarget(target);
       throw error;
     }
-    setNotice(t(count === 1 ? "status.myShapesBackedUpOne" : "status.myShapesBackedUp", { count }));
+    setNotice(tPlural(count, "status.myShapesBackedUpOne", "status.myShapesBackedUp"));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   /**
@@ -466,16 +467,20 @@ export function useCustomShapes(options: CustomShapesOptions) {
             failures.push(entry.name);
           }
         }
-      } catch {
+      } catch (error) {
+        if (error instanceof Error && error.name === "BackupTooLargeError") {
+          setNotice(error.message);
+          return;
+        }
         failures.push(file.name);
       }
     }
     await refreshMyShapes();
     setNotice(failures.length
-      ? t("status.myShapesLoadFailed", { count: added, names: failures.join(", ") })
+      ? tPlural(added, "status.myShapesLoadFailed", "status.myShapesLoadFailed", { names: failures.join(", ") })
       : skipped
-        ? t("status.myShapesLoadedSkipped", { count: added, skipped })
-        : t("status.myShapesLoaded", { count: added }));
+        ? tPlural(added, "status.myShapesLoadedSkipped", "status.myShapesLoadedSkipped", { skipped })
+        : tPlural(added, "status.myShapesLoaded", "status.myShapesLoaded"));
   }, [keepInBrowser, refreshMyShapes]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Every custom shape as the MCP tools report it, after asking both sides again. */
@@ -524,8 +529,7 @@ export function useCustomShapes(options: CustomShapesOptions) {
     const text = (value: unknown) => (typeof value === "string" ? value : "");
     const number = (value: unknown, fallback: number) => (typeof value === "number" && Number.isFinite(value) ? value : fallback);
     if (action === "save_custom_shape") {
-      const listed = params.ids ?? params.id;
-      const requested = (Array.isArray(listed) ? listed : [listed]).filter((entry): entry is string => typeof entry === "string" && entry.length > 0);
+      const requested = mcpResolveObjectIds(params.ids ?? params.id, shapesRef.current);
       const ids = requested.length ? requested : selectedIdsRef.current;
       const parts = shapesRef.current.filter((shape) => ids.includes(shape.id));
       if (parts.length === 0) throw new Error("Pass the ids of the bodies to keep, or select them first");

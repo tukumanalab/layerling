@@ -3,7 +3,8 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type KeyboardEvent as ReactKeyboardEvent, type SetStateAction } from "react";
 import { createPortal } from "react-dom";
 import { GuideHelpLink } from "@/components/GuideHelpLink";
-import { markEscapeHandled } from "@/lib/escapeHandled";
+import { modalHoldsKeys } from "@/lib/editorKeyTargets";
+import { escapeWasHandled, markEscapeHandled } from "@/lib/escapeHandled";
 import { t } from "@/lib/i18n";
 import { measurementOptionLabel } from "@/lib/measurementUnits";
 import { customSnapGridLabel, snapGridOptions, snapGridOptionsForUnits } from "@/lib/workplaneSettings";
@@ -90,7 +91,7 @@ export function SnapGridPointerMenu({ x, y, onSnapChange, onClose, onUnitsChange
       if (outside(event)) onClose();
     };
     const closeOnKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || event.isComposing || escapeWasHandled(event) || modalHoldsKeys()) return;
       event.preventDefault();
       // The editor, which listens later, would otherwise drop the tool or the selection with the same key (round 24).
       markEscapeHandled(event);
@@ -111,9 +112,13 @@ export function SnapGridPointerMenu({ x, y, onSnapChange, onClose, onUnitsChange
   }, [onClose]);
 
   const moveFocus = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-    event.preventDefault();
     const buttons = [...(menuRef.current?.querySelectorAll<HTMLButtonElement>("button") ?? [])];
+    if (buttons.length === 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.nativeEvent.stopPropagation();
     const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
     const next = event.key === "ArrowDown" ? (index + 1) % buttons.length : (index - 1 + buttons.length) % buttons.length;
     buttons[next]?.focus();

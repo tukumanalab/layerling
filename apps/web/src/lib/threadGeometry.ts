@@ -996,8 +996,11 @@ export function threadDriveFields(shape: Pick<ThreadShapeFields, "threadHeadDiam
  * (Stange, Schraube) um ihr eigenes Bolzenspiel duenner - fuer einen gedruckten
  * Bolzen in einer Metallmutter, die selbst kein Spiel hat.
  */
-function radialAllowance(settings: Pick<ThreadSettings, "role" | "clearance" | "boltClearance">) {
-  return settings.role === "bore" || settings.role === "nut" ? settings.clearance / 2 : -settings.boltClearance / 2;
+function radialAllowance(settings: Pick<ThreadSettings, "role" | "diameter" | "clearance" | "boltClearance">) {
+  if (settings.role === "bore" || settings.role === "nut") return settings.clearance / 2;
+  // Keep at least 0.1 mm of outer diameter so major > minor (0.02) and natural width stays positive.
+  const effectiveBoltClearance = Math.min(settings.boltClearance, Math.max(0, settings.diameter - 0.1));
+  return -effectiveBoltClearance / 2;
 }
 
 type HeadShape = Pick<ThreadSettings, "role" | "head" | "diameter" | "pitch">;
@@ -2252,7 +2255,7 @@ export type ThreadGeometryOptions = ThreadShapeFields & {
  */
 export function threadBuildPlan(options: ThreadGeometryOptions) {
   const settings = threadSettings(options);
-  const height = Math.max(0.05, options.height);
+  const height = Math.max(0.05, finite(options.height, 0.05));
   const spec = threadSizeSpec(settings.diameter, settings.pitch);
   const allowance = radialAllowance(settings);
   const baseProfile = settings.profile === "custom" ? customThreadProfile(settings.pitch, settings.depth, settings.flankAngle) : threadProfileSpec(settings.profile);
@@ -2261,8 +2264,8 @@ export function threadBuildPlan(options: ThreadGeometryOptions) {
   const profile = axialPlay
     ? { depthPerPitch: baseProfile.depthPerPitch, points: widenThreadProfile(baseProfile.points, settings.axialClearance / settings.pitch) }
     : baseProfile;
-  const major = settings.diameter / 2 + allowance;
-  const minor = Math.max(0.02, major - settings.pitch * profile.depthPerPitch);
+  const major = Math.max(0.05, settings.diameter / 2 + allowance);
+  const minor = Math.max(0.02, Math.min(major - 0.01, major - settings.pitch * profile.depthPerPitch));
   // Mit +1 steigt die Wendel, wenn der Winkel von +x nach +z waechst - um die
   // Hochachse +y ist das linksherum. Ein Rechtsgewinde laeuft also mit -1.
   const handSign = settings.hand === "left" ? 1 : -1;
@@ -2347,8 +2350,8 @@ export function threadBuildPlan(options: ThreadGeometryOptions) {
     socketDepth,
     hasSocket: driveOutline !== null,
     driveOutline,
-    scaleX: storedFrame ? 1 : Math.max(0.01, options.width) / Math.max(Number.EPSILON, natural.width),
-    scaleZ: storedFrame ? 1 : Math.max(0.01, options.depth) / Math.max(Number.EPSILON, natural.depth),
+    scaleX: storedFrame ? 1 : Math.max(0.01, finite(options.width, natural.width)) / Math.max(Number.EPSILON, natural.width),
+    scaleZ: storedFrame ? 1 : Math.max(0.01, finite(options.depth, natural.depth)) / Math.max(Number.EPSILON, natural.depth),
   };
 }
 

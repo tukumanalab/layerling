@@ -8,6 +8,7 @@ import { ICON_TAG_LAYERS, iconLayerElevations, iconLayerKeyrings, iconLayerProfi
 import { shapeBedFootprint } from "@/lib/printBed";
 import { freeKeyringAt, freeKeyringCenter, freeKeyringExtent, KEYRING_HOLE_EDGE_DISTANCE, keyringEarRadius, MAX_KEYRING_DIAMETER, MIN_KEYRING_DIAMETER } from "@/lib/textGeometry";
 import { canonicalizeShape, cloneWorkplaneShapeTreeWithFreshIds, shapeDepth, shapeWidth } from "@/lib/workplaneShapes";
+import { carryPreservedShapeMetadata } from "@/lib/shapeMetadataCarry";
 import { holdsShapeLock } from "@/lib/shapeLock";
 import { createLocalId, localIdBase } from "@/lib/localIds";
 import { importedShapeFromSvg } from "@/lib/svgImport";
@@ -74,10 +75,10 @@ export function offersTextLayers(shape: WorkplaneShape | null | undefined) {
  */
 export function textLayerStack(shape: WorkplaneShape): TextLayerStack | null {
   if (shape.kind === "text") {
-    return textLayersOf([shape]);
+    return textLayersOf([shape.hidden ? { ...shape, hidden: false } : shape]);
   }
   if (!shape.layeredText || !shape.groupedShapes?.length) return null;
-  return textLayersOf(restoreGroupedChildren(shape).map(tagLayerUnderTexture));
+  return textLayersOf(restoreGroupedChildren(shape.hidden ? { ...shape, hidden: false } : shape).map(tagLayerUnderTexture));
 }
 
 /**
@@ -103,15 +104,16 @@ function keptLooks(keep: Partial<Pick<WorkplaneShape, "finish" | "transparent" |
  * A text's layers as one shape: a bundle flagged as layered text, or, with one layer only, that
  * text itself. `keepId` and `name` carry over from the shape it replaces.
  */
-export function layeredTextShape(source: WorkplaneShape, layers: readonly TextLayer[], ids: (string | undefined)[], keepId: string, keep: Pick<WorkplaneShape, "locked" | "hidden" | "name" | "pinnedSizes" | "pinnedSelections"> & Partial<Pick<WorkplaneShape, "finish" | "transparent" | "listFolder">>, previousText?: string, keyring: NameTagKeyring | null = null, flush: TagFlush | null = null, back: TagBack | null = null): WorkplaneShape {
+export function layeredTextShape(source: WorkplaneShape, layers: readonly TextLayer[], ids: (string | undefined)[], keepId: string, keep: Pick<WorkplaneShape, "locked" | "hidden" | "name" | "pinnedSizes" | "pinnedSelections"> & Partial<Pick<WorkplaneShape, "finish" | "transparent" | "listFolder">>, previousText?: string, keyring: NameTagKeyring | null = null, flush: TagFlush | null = null, back: TagBack | null = null, keyring2: NameTagKeyring | null = null): WorkplaneShape {
   const words = (source.text ?? "TEXT").trim() || "Text";
   // The stack is named after its words unless somebody gave it a name of its own.
   const name = !keep.name || keep.name === "Bundle" || keep.name === "Text" || keep.name === previousText ? words : keep.name;
-  const parts = textLayerShapes(source, layers, ids, keyring, flush, back);
-  if (parts.length === 1) return canonicalizeShape({ ...parts[0], id: keepId, name, locked: keep.locked, hidden: keep.hidden, pinnedSizes: keep.pinnedSizes, pinnedSelections: keep.pinnedSelections, ...keptLooks(keep) });
+  const parts = textLayerShapes({ ...source, hidden: false, locked: false }, layers, ids, keyring, flush, back, keyring2);
+  const preserve = (rebuilt: WorkplaneShape) => canonicalizeShape(carryPreservedShapeMetadata(keep as WorkplaneShape, rebuilt));
+  if (parts.length === 1) return preserve({ ...parts[0], id: keepId, name, locked: keep.locked, hidden: keep.hidden, pinnedSizes: keep.pinnedSizes, pinnedSelections: keep.pinnedSelections, ...keptLooks(keep) });
   const group = groupedShape(parts);
   if (!group) throw new Error("Could not build the text layers");
-  return canonicalizeShape({ ...group, id: keepId, name, groupOperation: "bundle", layeredText: true, locked: keep.locked, hidden: keep.hidden, pinnedSizes: keep.pinnedSizes, pinnedSelections: keep.pinnedSelections, ...keptLooks(keep) });
+  return preserve({ ...group, id: keepId, name, groupOperation: "bundle", layeredText: true, locked: keep.locked, hidden: keep.hidden, pinnedSizes: keep.pinnedSizes, pinnedSelections: keep.pinnedSelections, ...keptLooks(keep) });
 }
 
 /**
@@ -140,17 +142,24 @@ export function nameTagSource(source: WorkplaneShape, change: { text?: string; f
  * The panel's name list (#215): one tag per name like the given stack, at its letter size, in
  * rows and columns from the place of the first, which takes `first`'s id and its layers' ids.
  */
-export function nameTagsFor(stack: { source: WorkplaneShape; layers: readonly TextLayer[]; keyring: NameTagKeyring | null; flush?: TagFlush | null; back?: TagBack | null }, names: readonly string[], gap: number, first: { id: string; ids: string[] }): WorkplaneShape[] {
+export function nameTagsFor(
+  stack: { source: WorkplaneShape; layers: readonly TextLayer[]; keyring: NameTagKeyring | null; keyring2?: NameTagKeyring | null; flush?: TagFlush | null; back?: TagBack | null },
+  names: readonly string[],
+  gap: number,
+  first: { id: string; ids: string[] },
+  looks: Partial<Pick<WorkplaneShape, "finish" | "transparent" | "listFolder">> = stack.source,
+): WorkplaneShape[] {
   const tags = names.map((name, index) => layeredTextShape(
     nameTagSource(stack.source, { text: name }),
     stack.layers,
     index === 0 ? first.ids : [],
     index === 0 ? first.id : createLocalId("text-tag"),
-    { locked: false, hidden: false, name },
+    { locked: false, hidden: false, name, ...keptLooks(looks) },
     stack.source.text,
     stack.keyring,
     stack.flush ?? null,
     stack.back ?? null,
+    stack.keyring2 ?? null,
   ));
   // Every tag is as wide as its name; the rows take the widest and deepest.
   const width = Math.max(...tags.map(shapeWidth));
@@ -172,9 +181,9 @@ export function offersIconLayers(shape: WorkplaneShape | null | undefined) {
 
 /** The icon and layers a shape stands for: a sketch body is one layer of itself; an icon tag is read from its parts. */
 export function iconLayerStack(shape: WorkplaneShape): IconLayerStack | null {
-  if (isIconLayerBody(shape)) return iconLayersOf([shape]);
+  if (isIconLayerBody(shape)) return iconLayersOf([shape.hidden ? { ...shape, hidden: false } : shape]);
   if (!shape.layeredIcon || !shape.groupedShapes?.length) return null;
-  return iconLayersOf(restoreGroupedChildren(shape).map(tagLayerUnderTexture));
+  return iconLayersOf(restoreGroupedChildren(shape.hidden ? { ...shape, hidden: false } : shape).map(tagLayerUnderTexture));
 }
 
 /**
@@ -244,7 +253,7 @@ export async function layeredIconShape(area: SketchProfile, layers: readonly Tex
       && old.height === height && same(middle.x, old.x) && same(middle.z, old.z) && same(elevation, old.elevation)
       && same(place.rotation, old.rotation) && same(place.rotationX, old.rotationX) && same(place.rotationZ, old.rotationZ)
       && JSON.stringify(cloneSketchProfile(profile)) === JSON.stringify(old.sketchProfile)) {
-      return canonicalizeShape({ ...old, name: layers.length > 1 ? `${name} ${index + 1}` : name, color: layer.color, hole: false });
+      return canonicalizeShape({ ...old, hidden: false, locked: false, name: layers.length > 1 ? `${name} ${index + 1}` : name, color: layer.color, hole: false });
     }
     const built = await cadShapeFromSketchProfile(profile, height);
     return canonicalizeShape({
@@ -285,10 +294,11 @@ export async function layeredIconShape(area: SketchProfile, layers: readonly Tex
       rotationZ: place.rotationZ,
     }));
   }
-  if (parts.length === 1) return canonicalizeShape({ ...parts[0], id: keepId, name, locked: keep.locked, hidden: keep.hidden, pinnedSizes: keep.pinnedSizes, pinnedSelections: keep.pinnedSelections, ...keptLooks(keep) });
+  const preserve = (rebuilt: WorkplaneShape) => canonicalizeShape(carryPreservedShapeMetadata(keep as WorkplaneShape, rebuilt));
+  if (parts.length === 1) return preserve({ ...parts[0], id: keepId, name, locked: keep.locked, hidden: keep.hidden, pinnedSizes: keep.pinnedSizes, pinnedSelections: keep.pinnedSelections, ...keptLooks(keep) });
   const group = groupedShape(parts);
   if (!group) throw new Error("Could not build the icon layers");
-  return canonicalizeShape({ ...group, id: keepId, name, groupOperation: "bundle", layeredIcon: true, locked: keep.locked, hidden: keep.hidden, pinnedSizes: keep.pinnedSizes, pinnedSelections: keep.pinnedSelections, ...keptLooks(keep) });
+  return preserve({ ...group, id: keepId, name, groupOperation: "bundle", layeredIcon: true, locked: keep.locked, hidden: keep.hidden, pinnedSizes: keep.pinnedSizes, pinnedSelections: keep.pinnedSelections, ...keptLooks(keep) });
 }
 
 /**
@@ -328,6 +338,8 @@ export function iconTagCopies(tag: WorkplaneShape, count: number, plate: { width
   const offsetZ = tag.z - (footprint.minZ + footprint.maxZ) / 2;
   return iconTagGrid(normalizeIconTagCount(count), size, plate).map((spot, index) => canonicalizeShape({
     ...(index === 0 ? tag : cloneWorkplaneShapeTreeWithFreshIds(tag, `copy${index}`)),
+    hidden: false,
+    locked: false,
     x: Math.round((middle.x + spot.x + offsetX) * 1000) / 1000,
     z: Math.round((middle.z + spot.z + offsetZ) * 1000) / 1000,
   }));

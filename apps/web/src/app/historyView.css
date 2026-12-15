@@ -286,9 +286,24 @@
   gap: 2px;
 }
 
-.history-view-list li > button:first-child {
+.history-view-list li > button.history-view-list-main {
   flex: 1;
   min-width: 0;
+}
+
+/* The tick that picks the step to delete together with others (#2750). */
+.history-view-list input.history-view-list-pick {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0 4px 0 2px;
+  accent-color: #c4660b;
+  cursor: pointer;
+}
+
+.history-view-list input.history-view-list-pick:disabled {
+  cursor: default;
+  opacity: 0.25;
 }
 
 /* What deleting the step would free: quiet, on the right, in step with the numbers above and below. */
@@ -329,6 +344,11 @@
   font-size: 12px;
 }
 
+/* The size on the left, both delete buttons together on the right. */
+.history-view-list-head > span {
+  margin-right: auto;
+}
+
 .history-view-list-head button {
   display: inline-flex;
   min-height: 28px;
@@ -352,6 +372,51 @@
 .history-view-list-head button:disabled {
   cursor: default;
   opacity: 0.55;
+}
+
+/* Above the list: which steps it shows, all or those of the picked objects (Discussion #2349). */
+.history-view-list-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 12px;
+  color: #745e48;
+}
+
+.history-view-list-filter select {
+  min-height: 28px;
+  max-width: 100%;
+  font: inherit;
+}
+
+.history-view-list-filter-hint {
+  margin: 0;
+  font-size: 12px;
+  color: #745e48;
+  opacity: 0.85;
+}
+
+/* What a step did to the picked objects: moved, changed, made, deleted. */
+.history-view-list-touch {
+  flex: none;
+  display: inline-flex;
+  gap: 4px;
+  font-size: 11px;
+  opacity: 0.85;
+}
+
+.history-view-list-touch span {
+  padding: 0 5px;
+  border-radius: 6px;
+  background: rgba(160, 138, 115, 0.2);
+}
+
+.history-view-list-empty {
+  margin: 0;
+  padding: 6px 4px;
+  font-size: 12px;
+  color: #745e48;
 }
 
 .history-view-state {

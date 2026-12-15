@@ -69,7 +69,7 @@ A bal szélen egy keskeny sáv van. Minden gombja fentről lefelé egy pillantá
 | {{icon:ToolbarNoteIcon}} | {{ui:editor.tool.note}} | Jegyzetet tesz a tervre | [[N]] |
 | {{icon:eye}} | {{ui:visibility.notes}} | Megjeleníti vagy elrejti a jegyzeteket és a referenciapontokat | [[Shift]]+[[N]] |
 
-Néhány gomb csak ott látszik, ahol használható: a két ujjas gomb érintőképernyőn, a második nézet számítógépen, a munkasík szeme és nyila pedig, amíg lapon fekszik. Bekapcsolt {{ui:workspace.measureBar}} mellett a mérőszalag, a derékszög, a szögmérő és a metszeti nézet külön sávban áll.
+Néhány gomb csak ott látszik, ahol használható: a két ujjas gomb érintőképernyőn, a második nézet számítógépen, a munkasík szeme és nyila pedig, amíg lapon fekszik. Bekapcsolt {{ui:workspace.measureBar}} mellett a mérőszalag, a derékszög és a szögmérő külön sávban áll (a metszeti nézet is csak akkor kerül át oda, ha a nézetsáv rejtve van).
 
 Részletesebben:
 
@@ -82,7 +82,7 @@ Részletesebben:
 - A {{ui:camera.hideWorkplane}} (a rács fölötti szem) elrejti a tárgyasztalt a rácsával együtt, így alulról is megnézheted egy terv alját. Csak a nézet változik: az új alakzatok továbbra is a munkasíkra kerülnek. Egy második kattintás újra megmutatja. Ha egy felületen van munkasík, a neve {{ui:camera.hideBuildPlate}}, és csak a nyomtatótálcát rejti el: a felületen lévő munkasík marad, annak saját szeme van, {{ui:camera.hideFaceWorkplane}}. A parancskeresőben is megtalálható parancsként, így egy saját billentyű átkapcsolhatja.
 - A {{ui:camera.placeWorkplane}}, a mérőszalag és a derékszögvonalzó önálló eszközök, ezekről lentebb és a [Mérés és jegyzetek](chapter:measuring-and-notes) fejezetben olvashatsz.
 
-A sáv legtetején lévő kis nyíl elrejti a sávot, ha útban van.
+A sáv legtetején lévő kis nyíl elrejti a sávot, ha útban van. Ugyanezt a gombot húzva a sávot bárhová áthelyezheted a szerkesztőben, vázlatban is; dupla kattintás visszateszi. A forgatott vázlat 3D előnézete ugyanígy a címénél fogva mozgatható.
 
 {{ui:workspace.viewBarButtons}} a beállításokban kiveszi a sávból azokat a gombokat, amelyeket sosem használsz: minden gombhoz egy pipa, a {{ui:workspace.ribbonShowAll}} pedig mindet visszahozza. A billentyűk és a parancskereső továbbra is futtatja, amit kivettél.
 
@@ -94,7 +94,7 @@ Minden tervben négy saját nézetet is megőrizhetsz. A [[Shift]]+[[7]], [[Shif
 
 ### Részletesség
 
-A nézetsáv {{ui:detail.title}} gombja csúszkát nyit, amely megadja, mennyi minden látszik a modell körül, a(z) {{ui:detail.level5}} és a(z) {{ui:detail.level1}} között. A(z) {{ui:detail.level4}} elhagyja a jegyzeteket és a tárgyasztal feliratait, a(z) {{ui:detail.level3}} a referenciapontokat és a mozgatáskori, illetve az origótól mért távolságokat is, a(z) {{ui:detail.level2}} a kijelölés méreteit, az illesztési vonalakat és a tengelynyilakat is, a(z) {{ui:detail.level1}} pedig a rácsot is.
+A nézetsáv {{ui:detail.title}} gombja csúszkát nyit, amely megadja, mennyi minden látszik a modell körül, a(z) {{ui:detail.level5}} és a(z) {{ui:detail.level1}} között. A(z) {{ui:detail.level4}} elhagyja a jegyzeteket és a tárgyasztal feliratait, a(z) {{ui:detail.level3}} a referenciapontokat, a mozgatáskori és az origótól mért távolságokat, valamint a tárgyasztal feletti magasságot is, a(z) {{ui:detail.level2}} a kijelölés méreteit, az illesztési vonalakat és a tengelynyilakat is, a(z) {{ui:detail.level1}} pedig a rácsot is. A(z) {{ui:detail.distances}} a mozgatáskori, az origótól mért távolságokat és a tárgyasztal feletti magasságot foglalja magában, míg a(z) {{ui:detail.dimensions}} a kijelölés méretmezőit (szélesség, mélység, magasság) és a szögeket.
 
 A csúszka alatt mindegyiknek saját kapcsolója van; ha egyet átállítasz, a szint neve {{ui:detail.own}}. A kijelölés négyzetei és nyilai ({{ui:detail.handles}}) minden szinten megmaradnak, amíg itt ki nem kapcsolod őket. Amit a beállításokban kikapcsolsz, minden szinten kikapcsolva marad. A [[V]] nyomva tartása rövid időre mindent megmutat, azt is, amit a [[Q]] és a [[Shift+Q]] elrejtett. Ha közben egy mezőre kattintasz, az az elengedés után is nyitva marad. Csak a nézet változik: az illesztés és a mérés tovább működik, a mérőszalag mérései mindig látszanak, és sem a terv, sem az export nem változik. A vázlatnak saját csúszkája van a jegyzetekhez, más részek éleihez, a méretekhez és a rácshoz, és ez a böngésző mindkettőt megjegyzi.
 
@@ -105,6 +105,8 @@ A {{ui:camera.secondView}} egy ablakot nyit, amely ugyanazt a tervet egy saját 
 ## Belelátni: a metszeti nézet
 
 A {{ui:camera.sectionView}}, a munkasík gombjai alatti vágás eszköz, egy sík mentén felnyitja a nézetet, hogy ellenőrizhesd a falakat, az üregeket és az egymásba illeszkedő részeket. Valójában semmi sem vágódik el: a terv, a fájljai és minden export egészben marad. Ahol a sík egy testen megy át, a metszet a test kissé sötétebb színével van kitöltve, a benne lévő kivágás pedig üres marad, így megkülönböztethető a tömör a üregestől; a kitöltött felület egy pillanattal azután jelenik meg, hogy a sík megáll. A(z) {{ui:camera.sectionCutFace}} résznél választod ki, hogyan nézzen ki a metszet: a(z) {{ui:camera.sectionCutFaceHatch}}, az alapbeállítás, rajzszerűen vonalkázza, és a másik testen belül fekvő test fordítva van vonalkázva, így a kettő elválik egymástól; a(z) {{ui:camera.sectionCutFaceFill}} egyszínűen tölti ki; a(z) {{ui:camera.sectionCutFaceOpen}} nyitva hagyja, és a test héjába látsz bele. A választás minden tervre érvényes.
+
+![A Metszeti nézet eszközablaka egy X tengely mentén felvágott test mellett: a metszet mutatja a belső furatot.](shot:section-view)
 
 - Válaszd ki, melyik tengelyre merőlegesen álljon a sík: X (szélesség), Y (mélység) vagy Z (magasság), mint a helyzetmezőkben. A sík a terved közepén indul.
 - A {{ui:camera.sectionOrientation}} adja meg, mihez igazodnak ezek a tengelyek. A {{ui:camera.sectionOrientationWorld}} a terv tengelyeit veszi. A {{ui:camera.sectionOrientationWorkplane}} a munkasíkéit: a Z ekkor vele párhuzamosan vág, az X és Y merőlegesen rá, a pozíció pedig az origójától számít. Ha a munkasík egy ferde lapon fekszik, így azzal a lappal párhuzamosan vágsz, és a metszet vele mozog, ha áthelyezed a munkasíkot. A {{ui:camera.sectionOrientationView}} a képernyő felé fordítja a síkot: elveszi, ami előtte van, és a csúszkával a nézés irányában mélyebbre tolod a tervben, például hogy elérj és kijelölj egy takart alkatrészt. Ha utána elforgatod a nézetet, a metszet vele fordul; a nagyítás és a nézet eltolása a helyén hagyja. Kapcsold ki: {{ui:camera.sectionFollowView}}, ha a metszetet egy helyben tartanád, és oldalról néznéd a metszetfelületet.
@@ -147,17 +149,17 @@ Ha egy terv több alkatrészt tartalmaz, mint amennyi egy tálcára fér, péld�
 
 - Minden tálca akkora, mint a munkasík, és a tálcák egymás mellett fekszenek az első jobb oldalán, 20 mm-re egymástól. Egy test ahhoz a tálcához tartozik, amelyen az alapterülete közepe áll, így áthúzva a másik tálcára kerül. Egy tervnek legfeljebb 12 tálcája lehet.
 - A sávban egy tálcára kattintva az megjelenik, és az új alakzatok, az importált fájlok és a beillesztett részek ezután rá kerülnek. A {{ui:plates.showAll}} mindet megmutatja. Dupla kattintás egy tálcán vagy a {{ui:plates.rename}} nevet ad neki, például „Fedél”, ami a tálcára is kiíródik.
-- A {{ui:plates.selectBodies}}, a lapok nyilai melletti gomb, kijelöli az aktív lap minden látható testét. Így kerül egy egész lap egy másik tervbe: jelöld ki, nyomd meg a [[Ctrl]]+[[C]]-t a másoláshoz vagy a [[Ctrl]]+[[X]]-et a kivételhez, nyisd meg a másik tervet, kattints arra a lapra, ahová kerülnie kell, és nyomd meg a [[Ctrl]]+[[V]]-t. Az alkatrészek azon a lapon landolnak, ugyanúgy elrendezve. A [[Delete]] ehelyett kiüríti a lapot.
+- A {{ui:plates.selectBodies}}, a {{ui:plates.remove}} utáni gomb, kijelöli az aktív lap minden látható testét. Így kerül egy egész lap egy másik tervbe: jelöld ki, nyomd meg a [[Ctrl]]+[[C]]-t a másoláshoz vagy a [[Ctrl]]+[[X]]-et a kivételhez, nyisd meg a másik tervet, kattints arra a lapra, ahová kerülnie kell, és nyomd meg a [[Ctrl]]+[[V]]-t. Az alkatrészek azon a lapon landolnak, ugyanúgy elrendezve. A [[Delete]] ehelyett kiüríti a lapot.
 - Egy új vázlat a tálcán szintén az aktív tálcán kezdődik: a vázlatterület azt a tálcát mutatja a rajta lévő testekkel, és a kész test oda kerül.
 - A {{ui:plates.moveLeft}} és a {{ui:plates.moveRight}} a sorrendet változtatja, a testek a tálcájukkal mozognak. A {{ui:plates.remove}} eltávolítja az aktív tálcát; a testei ugyanarra a helyre kerülnek az első tálcán.
 - Az {{ui:plates.arrange}} a kijelölt testeket, vagy mindet, sorról sorra a tálcákra rakja, a legnagyobbat először, 5 mm-re egymástól, és tálcákat ad hozzá, amíg kell. A tálcánál nagyobb test a helyén marad.
   A kijelölés azon a tálcán kezdődik, amelyen áll, vagy az aktív tálcán, ha több tálcán fekszik, és a következő tálcákon folytatódik, soha nem vissza a korábbiakra; ami ott nem talál helyet, a helyén marad.
-- {{ui:plates.perRow}}, a mellette lévő lista, megadja, hány tárgyasztal áll egy sorban: nyolc állhat két sorban, négyesével. A következő sor előtte fekszik, a testek a tárgyasztalukkal mozognak. A visszavonás csak a testek mozgatását vonja vissza, a sorokat nem; azokat a listában állítsd vissza.
+- {{ui:plates.perRow}}, a mellette lévő lista, megadja, hány tárgyasztal áll egy sorban: nyolc állhat két sorban, négyesével. A következő sor előtte fekszik, a testek a tárgyasztalukkal mozognak; a visszavonás a sorokat és a testeket együtt állítja vissza.
 - Az {{ui:plates.export}} egy kattintással 3MF-be írja az aktív tálcát, a tálca nevén és a kijelöléstől függetlenül. A [[Shift]] és kattintás megnyitja az exportablakot ezzel a tálcával, más formátumhoz.
 - Kiválasztott nyomtatóval minden test a saját tálcájához mérve ellenőrződik, és a nyomtatási magasság a tálca legalsó testétől számít. Az a tálca, amelyen egy test nem fér el, pirosan mutatja a számát.
 - A tulajdonságokban az X a test saját tálcájának közepétől számít.
 
-Az exportálási ablak ekkor felkínálja: {{ui:export.plates}}: minden tálca egy fájlban, egymás mellett, mint a tervben; tálcánként egy fájl, egy ZIP-be csomagolva (STL, 3MF és OBJ); vagy egyetlen tálca, az első tálca helyére téve. A szeletelő minden fájlt egy tálcaként nyit meg, így ha a tálcákat egymás után nyomtatod, a tálcánkénti fájlokat válaszd. Az OrcaSlicerben az „Elrendezés” egy minden tálcát tartalmazó 3MF-fájlban külön tálcára teszi egyenként azokat a testeket, amelyek nem férnek el együtt egy tálcán. A testek tálcák közötti áthelyezése és elrendezése visszavonható; a tálcák hozzáadása, elnevezése, sorrendje és eltávolítása a tervvel együtt mentődik, de nem vonható vissza.
+Az exportálási ablak ekkor felkínálja: {{ui:export.plates}}: minden tálca egy fájlban, egymás mellett, mint a tervben; tálcánként egy fájl, egy ZIP-be csomagolva (STL, 3MF és OBJ); vagy egyetlen tálca, az első tálca helyére téve. A szeletelő minden fájlt egy tálcaként nyit meg, így ha a tálcákat egymás után nyomtatod, a tálcánkénti fájlokat válaszd. Az OrcaSlicerben az „Elrendezés” egy minden tálcát tartalmazó 3MF-fájlban külön tálcára teszi egyenként azokat a testeket, amelyek nem férnek el együtt egy tálcán. A testek tálcák közötti áthelyezése, elrendezése, a tálcák sorrendjének módosítása és egy tálca eltávolítása visszavonható; üres tálca hozzáadása és egy tálca elnevezése visszavonási lépés nélkül mentődik a tervvel.
 
 ## Rács és illesztés
 
@@ -178,7 +180,9 @@ A felette lévő {{ui:profiles.title}} több beállításkészletet őriznek, p�
 
 ### Megjelenés: téma és nézetkocka
 
-A(z) {{ui:workspace.theme}} az egész program színsémáját választja ki: a(z) {{ui:workspace.themeSystem}} a számítógépet követi, ezenkívül van {{ui:workspace.themeLight}}, {{ui:workspace.themeDark}} és {{ui:workspace.themeGraphite}}. A szerkesztő jobb felső sarkában is átállíthatod.
+A(z) {{ui:workspace.theme}} az egész program színsémáját választja ki: a(z) {{ui:workspace.themeSystem}} a számítógépet követi, ezenkívül van {{ui:workspace.themeLight}}, {{ui:workspace.themeSilver}}, {{ui:workspace.themeDark}} és {{ui:workspace.themeGraphite}}. A szerkesztő jobb felső sarkában is átállíthatod.
+
+![A szerkesztő az Ezüst színvilágban: semleges szürke felületek és világos munkaterület.](shot:editor-silver)
 
 A(z) {{ui:workspace.shapeColors}} az alakzattár képein azt a színt mutatja, amellyel egy új alakzat indul (a fajtája színét, vagy azt, amelyet a(z) {{ui:inspector.saveDefaults}} gombbal mentettél). Ha inkább szürke képeket szeretnél, kapcsold ki; a böngésző megjegyzi a választásodat.
 
@@ -189,6 +193,8 @@ A {{ui:workspace.viewCubePosition}} a {{ui:workspace.appearance}} alatt a nézet
 Az {{ui:workspace.toolbarSize}} a {{ui:workspace.ribbon}} alatt kisebbé vagy nagyobbá teszi a felső szalag gombjait, az alakzatmenüjét, a bal oldali nézetsávot és a jobb oldali tulajdonságpanelt: {{ui:workspace.toolbarSizeSmall}}, {{ui:workspace.toolbarSizeMedium}} (ahogy mindig is volt) vagy {{ui:workspace.toolbarSizeLarge}}. A kicsi laptopon több helyet hagy a munkasíknak; a nagyot könnyebb eltalálni nagy képernyőn vagy ujjal. Nagy gombokkal a szalag csoportjai egy második sorba kerülnek, ha az ablak túl keskeny hozzájuk. A méret a beállítások {{ui:workspace.ribbon}} lapján van, ebben a böngészőben megmarad, és minden tervre érvényes.
 
 A {{ui:workspace.ribbonButtons}} kiveszi a szalagról azokat a csoportokat és gombokat, amelyeket sosem használsz. Egy csoportra kattintva megnyílik a listája: a {{ui:workspace.ribbonGroupShown}} az egész csoportot veszi ki, egy gomb melletti pipa csak azt a gombot. Az {{ui:workspace.ribbonShowAll}} mindent visszahoz. A gomb nélkül maradt csoport eltűnik, a többi előrébb lép, így a szalagból több fér el egy sorban.
+
+![A munkaterület beállításainak Szalag oldala a szalagról levehető csoportok és gombok listájával.](shot:settings-ribbon)
 
 Amit kiveszel, az csak a szalagról hiányzik: a parancskereső ([[Ctrl]]+[[K]]) továbbra is megtalálja, és a billentyűje továbbra is elindítja. A csoport melletti nyilak a listában felfelé vagy lefelé, így a szalagon is odébb viszik; a {{ui:workspace.ribbonResetOrder}} visszaállítja az eredeti sorrendet. A gomb melletti nyilak ugyanígy mozgatják a gombot a csoportján belül. A Súgó mindig megmarad. Az Alakzatok csoport a többihez hasonlóan mozgatható és kivehető; a panelje a parancskeresőből továbbra is megnyílik. A választást ez a böngésző jegyzi meg, és bekerül a {{ui:workspace.exportSettings}} fájljába is. A 3D-szerkesztőre vonatkozik; a vázlatnak saját sávja van. Ott a(z) {{ui:editor.group.clipboard}} és a(z) {{ui:editor.group.history}} elöl áll, amíg a 3D-szalagon a(z) {{ui:editor.group.shapes}} előtt állnak; a(z) {{ui:editor.group.shapes}} mögé helyezve a(z) {{ui:sketch.group.select}} mögött maradnak.
 
@@ -204,13 +210,13 @@ A(z) {{ui:workspace.fastMode}} lassabb számítógépekhez való. Kikapcsolja az
 
 A munkaterület színeit a(z) {{ui:workspace.appearance}} alatt állítod: {{ui:workspace.backgroundColor}} és {{ui:workspace.surfaceColor}} a világos témához (a sötét témák megtartják a sajátjukat), a rács színe mellett a(z) {{ui:workspace.workplane}} alatt. Minden szín egy gomb, amely mutatja. Egy kattintás kis ablakot nyit színmezővel, kész színek sorával, egy hexadecimális értéknek való mezővel és egy nyíllal, amely a színt a layerling alapértékére állítja vissza. Az [[Enter]] átveszi a begépelt hexadecimális értéket, ahogy az ablakon kívüli kattintás is.
 
-A vázlatnézetnek saját színei vannak: {{ui:workspace.sketchBackground}} a lap körüli ablakhoz, {{ui:workspace.sketchPlateColor}} a rács alatti laphoz és {{ui:workspace.sketchGridColor}}, mind a világos témához. A(z) A(z) {{ui:workspace.sketchGridMajorColor}} a vázlat sötétebb rácsvonalainak saját színt ad; enélkül a rácsszínből rajzolódnak. {{ui:workspace.sketchMatch}} egy kattintással átveszi a munkaterület színeit, a sötétebb vonalakét is. A beállítások ablaka vázlat rajzolása közben is megnyílik, ott azonnal látod az új színeket.
+A vázlatnézetnek saját színei vannak: {{ui:workspace.sketchBackground}} a lap körüli ablakhoz, {{ui:workspace.sketchPlateColor}} a rács alatti laphoz és {{ui:workspace.sketchGridColor}}, mind a világos témához. A(z) {{ui:workspace.sketchGridMajorColor}} a vázlat sötétebb rácsvonalainak saját színt ad; enélkül a rácsszínből rajzolódnak. {{ui:workspace.sketchMatch}} egy kattintással átveszi a munkaterület színeit, a sötétebb vonalakét is. A beállítások ablaka vázlat rajzolása közben is megnyílik, ott azonnal látod az új színeket.
 
 A(z) {{ui:workspace.classicLook}} úgy állítja be a munkaterületet, ahogy a Tinkercad mutatja: fehér háttér, világoskék milliméterrács minden centiméternél erősebb vonallal, fekete élvonalak, felülről jövő fény lágy árnyékokkal. Utána minden értéket külön is módosíthatsz. Mind úgy indul, ahogy a layerling mindig is kinézett, és hogy mi a jó, az a monitorodon is múlik.
 
 ![A Megjelenés alatti beállítások: háttér- és munkasíkszínek a világos témához, és az élvonalak kapcsolója minden testhez.](shot:settings-appearance)
 
-![A szerkesztő sötét színsémában. A színsémát a jobb felső sarokban állítod: Rendszer, Világos, Sötét vagy Grafit.](shot:editor-dark)
+![A szerkesztő sötét színsémában. A színsémát a jobb felső sarokban állítod: Rendszer, Világos, Ezüst, Sötét vagy Grafit.](shot:editor-dark)
 
 ### Megjelenés: tengelynyilak és élvonalak
 
@@ -230,7 +236,7 @@ A(z) {{ui:workspace.showShadows}} be- és kikapcsolja a vetett árnyékokat. Ké
 
 ### Megjelenés: méretek a munkasíkon
 
-A(z) {{ui:workspace.showMoveDimensions}} húzás közben mutatja, mennyit mozgatsz, a(z) {{ui:workspace.showOriginDimensions}} pedig a kijelölés távolságait a tárgyasztal origójától, több kijelölt testnél is. A(z) {{ui:workspace.dimensionsAlwaysVisible}} beállítással ezek a méretek folyamatosan látszanak, nem csak húzás közben. Amíg egy elforgatott test ki van jelölve, a szögei alatta, a munkasíkon látszanak; a(z) {{ui:workspace.showRotationAngles}} ezt kikapcsolja. Bővebben a [Mérés és jegyzetek](chapter:measuring-and-notes) fejezetben.
+A(z) {{ui:workspace.showMoveDimensions}} húzás közben mutatja, mennyit mozgatsz, a(z) {{ui:workspace.showOriginDimensions}} pedig a kijelölés távolságait a tárgyasztal origójától, több kijelölt testnél is. A(z) {{ui:workspace.dimensionsAlwaysVisible}} beállítással ezek a méretek – és ha egy test nem a tárgyasztalon áll, a tárgyasztal feletti magassága is – folyamatosan látszanak, nem csak húzás közben. Amíg egy elforgatott test ki van jelölve, a szögei alatta, a munkasíkon látszanak; a(z) {{ui:workspace.showRotationAngles}} ezt kikapcsolja. Bővebben a [Mérés és jegyzetek](chapter:measuring-and-notes) fejezetben.
 
 ### Kezelés: kijelölés és mozgatás
 

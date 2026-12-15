@@ -41,7 +41,7 @@ describe("round 33 leftovers (round 34, 6)", () => {
   });
 
   it("an emptied sketch whose removal is refused stays open", () => {
-    expect(editor).toMatch(/commitShapes\(shapes\.filter\(\(shape\) => shape\.id !== editedBody\.id\), \[\], t\("status\.sketchEmptiedBodyRemoved"\)\);\n\s+\/\/ Refused[^\n]*\n\s+if \(commitRefusalRef\.current !== null\) return;/);
+    expect(editor).toMatch(/commitShapes\(shapes(?:Ref\.current)?\.filter\(\(shape\) => shape\.id !== editedBody\.id\), \[\], t\("status\.sketchEmptiedBodyRemoved"\)\);\n\s+\/\/ Refused[^\n]*\n\s+if \(commitRefusalRef\.current !== null\) return;/);
   });
 
   it("parts all taken out to the top level take the group out of its folder", () => {
@@ -104,6 +104,6 @@ describe("sketch from face, drawing and selection file (round 34, 29, 31, 36)", 
   it("a selection written as a design file is the design New design from selection makes", () => {
     expect(editor).toMatch(/const partDesign = partShapes \? buildDesignFromSelection\(\{/);
     expect(editor).toContain("shapes: partDesign?.shapes ?? partShapes,");
-    expect(editor).toContain("workspace: partDesign?.workspace ?? workspaceSettingsRef.current,");
+    expect(editor).toContain("workspace: partDesign?.workspace ?? workspaceNow,");
   });
 });

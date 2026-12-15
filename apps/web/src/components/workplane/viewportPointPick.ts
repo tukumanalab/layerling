@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { fastEdgesGeometry } from "@/lib/fastEdgesGeometry";
 import { pointerReach } from "@/lib/pointerReach";
-import { findShapeObject, opaqueShapeSurfaces, worldPointHidden, type ThreeState } from "./ViewportOverlays";
+import { findShapeObject, opaqueShapeSurfaces, pointCutAway, worldPointHidden, type ThreeState } from "./ViewportOverlays";
 
 const creaseEdgesByGeometry = new WeakMap<THREE.BufferGeometry, Float32Array>();
 
@@ -37,6 +37,7 @@ export type MeshFeature = { kind: "vertex" | "edge"; shapeId: string; point: THR
  */
 export function meshFeatureNear(state: ThreeState, shapeIds: readonly string[], clientX: number, clientY: number): MeshFeature | null {
   const rect = state.renderer.domElement.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return null;
   const pointerX = clientX - rect.left;
   const pointerY = clientY - rect.top;
   const vertexReach = pointerReach(10);
@@ -84,7 +85,8 @@ export function meshFeatureNear(state: ThreeState, shapeIds: readonly string[], 
     const object = findShapeObject(state, shapeId);
     if (!object || !object.visible) return;
     object.updateWorldMatrix(true, true);
-    object.traverse((child) => {
+    const notClipped = (point: THREE.Vector3) => !pointCutAway(state, point);
+    object.traverseVisible((child) => {
       if (!(child instanceof THREE.Mesh) || !child.visible || !child.layers.isEnabled(1)) return;
       const mesh = child as THREE.Mesh<THREE.BufferGeometry>;
       if (outOfReach(mesh)) return;
@@ -95,16 +97,19 @@ export function meshFeatureNear(state: ThreeState, shapeIds: readonly string[], 
         b.set(positions[index + 3], positions[index + 4], positions[index + 5]).applyMatrix4(child.matrixWorld);
         if (!screen(a, aScreen) || !screen(b, bScreen)) continue;
         const aDistance = Math.hypot(aScreen.x - pointerX, aScreen.y - pointerY);
-        if (aDistance <= vertexReach) vertices.push({ kind: "vertex", shapeId, point: a.clone(), distance: aDistance });
+        if (aDistance <= vertexReach && notClipped(a)) vertices.push({ kind: "vertex", shapeId, point: a.clone(), distance: aDistance });
         const bDistance = Math.hypot(bScreen.x - pointerX, bScreen.y - pointerY);
-        if (bDistance <= vertexReach) vertices.push({ kind: "vertex", shapeId, point: b.clone(), distance: bDistance });
+        if (bDistance <= vertexReach && notClipped(b)) vertices.push({ kind: "vertex", shapeId, point: b.clone(), distance: bDistance });
         const dx = bScreen.x - aScreen.x;
         const dy = bScreen.y - aScreen.y;
         const lengthSq = dx * dx + dy * dy;
         if (lengthSq < 1) continue;
         const amount = Math.min(1, Math.max(0, ((pointerX - aScreen.x) * dx + (pointerY - aScreen.y) * dy) / lengthSq));
         const distance = Math.hypot(pointerX - (aScreen.x + dx * amount), pointerY - (aScreen.y + dy * amount));
-        if (distance <= edgeReach) edges.push({ kind: "edge", shapeId, point: a.clone().lerp(b, amount), distance });
+        if (distance <= edgeReach) {
+          const edgePoint = a.clone().lerp(b, amount);
+          if (notClipped(edgePoint)) edges.push({ kind: "edge", shapeId, point: edgePoint, distance });
+        }
       }
     });
   });

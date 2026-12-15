@@ -95,7 +95,7 @@ function clampNumber(value: unknown, [min, max]: readonly [number, number], fall
 export function normalizeLayerCheckOptions(given: Partial<Record<keyof LayerCheckOptions, unknown>> = {}): LayerCheckOptions {
   const pick = (key: keyof typeof LAYER_CHECK_LIMITS) => clampNumber(given[key], LAYER_CHECK_LIMITS[key], LAYER_CHECK_DEFAULTS[key]);
   const overhangHint = pick("overhangHint");
-  const volume = Array.isArray(given.buildVolume) && given.buildVolume.length === 3 && given.buildVolume.every((value) => typeof value === "number" && value > 0)
+  const volume = Array.isArray(given.buildVolume) && given.buildVolume.length === 3 && given.buildVolume.every((value) => typeof value === "number" && Number.isFinite(value) && value > 0)
     ? (given.buildVolume as [number, number, number]) : null;
   return {
     layerHeight: pick("layerHeight"),
@@ -315,6 +315,7 @@ export function checkLayersOfSolid(
     triangles: body.numTri(),
   };
   const created: { delete?: () => void }[] = [];
+  const lasting = new Set<{ delete?: () => void }>();
   const keep = <T extends { delete?: () => void }>(value: T): T => {
     created.push(value);
     return value;
@@ -353,7 +354,7 @@ export function checkLayersOfSolid(
     // A skin thinner than a micrometre left in an imported mesh is no part either (#2510).
     const pieces = up.decompose().map(keep).filter((piece) => piece.volume() > 0 && hasThickness(piece)).map((piece) => ({ piece, box: piece.boundingBox() }));
     // They are needed after the layers too: freeing what a layer made leaves them.
-    const lasting = new Set<{ delete?: () => void }>(pieces.map(({ piece }) => piece));
+    for (const { piece } of pieces) lasting.add(piece);
     // The parts that are named for a piece: those whose box meets it, a neighbour printed a gap apart left out; only when
     // none meets it closely, those within half a millimetre.
     const ownersOfBox = (box: { min: ClearanceVec3; max: ClearanceVec3 }) => {
@@ -448,8 +449,11 @@ export function checkLayersOfSolid(
           ? across <= width + 1e-6
           : (size[0] <= width + 1e-6 && size[1] <= depth + 1e-6) || (size[0] <= depth + 1e-6 && size[1] <= width + 1e-6));
         if (!fits) {
+          const share = options.round
+            ? Math.max(across / width, size[2] / height)
+            : Math.max(Math.min(Math.max(size[0] / width, size[1] / depth), Math.max(size[0] / depth, size[1] / width)), size[2] / height);
           add({
-            kind: "tooLarge", level: "problem", areaMm2: 0, value: (options.round ? Math.max(across / width, size[2] / height) : Math.max(size[0] / width, size[1] / depth, size[2] / height)) * 100, unit: "percent",
+            kind: "tooLarge", level: "problem", areaMm2: 0, value: share * 100, unit: "percent",
             point: scenePoint((a0 + a1) / 2, (b0 + b1) / 2, (c0 + c1) / 2), box: { min: [a0, c0, -b1], max: [a1, c1, -b0] },
           });
         }
@@ -469,7 +473,10 @@ export function checkLayersOfSolid(
     const flatReach = layerHeight * Math.tan((FLAT_DEGREES * Math.PI) / 180);
     const erode = (minimumWall / 2) * 0.98;
     const lowest = Math.max(0, z0);
-    const lowestLayer = Math.floor(lowest / layerHeight + 1e-9);
+    let lowestLayer = Math.floor(lowest / layerHeight + 1e-9);
+    if (lowestLayer + 1 < count && Math.min(top - 1e-4, (lowestLayer + 0.5) * layerHeight) <= lowest + 1e-9) {
+      lowestLayer += 1;
+    }
 
     let previous: CrossSection | null = null;
     let previousArea = 0;
@@ -518,9 +525,9 @@ export function checkLayersOfSolid(
     // The box of each island of this layer, read once when the first place asks which island it lies on.
     let islandBoxes: Rect[] | null = null;
     // `knownGroup`: the island the place is (a small island is one of them), so no cut is needed to find it.
-    const rawOf = (kind: FindingKind, level: FindingLevel, layer: number, section: CrossSection, area: number, value: number, unit: FindingUnit, knownGroup?: number): Raw => {
-      const polygons = flatten(section);
-      const b = section.bounds();
+    const rawOf = (kind: FindingKind, level: FindingLevel, layer: number, section: CrossSection, area: number, value: number, unit: FindingUnit, knownGroup?: number, precomputedPolygons?: Raw["polygons"], precomputedBounds?: Rect): Raw => {
+      const polygons = precomputedPolygons ?? flatten(section);
+      const b = precomputedBounds ?? section.bounds();
       let group = 0;
       if (knownGroup !== undefined) group = islandsHere.length > 1 ? knownGroup : 0;
       else if (islandsHere.length > 1) {
@@ -565,34 +572,53 @@ export function checkLayersOfSolid(
               if (placeArea < options.minArea) continue;
               // The lowest layer of a floating part: the floating finding says it already.
               if (!below && index === lowestLayer) continue;
-              const pb = place.bounds();
-              if (floating.some(({ box }) => middle >= box.min[2] - 1e-9 && middle - box.min[2] < layerHeight - 1e-9
+              const pb = floating.length ? place.bounds() : null;
+              if (pb && floating.some(({ box }) => middle >= box.min[2] - 1e-9 && middle - box.min[2] < layerHeight - 1e-9
                 && pb.min[0] >= box.min[0] - 0.01 && pb.max[0] <= box.max[0] + 0.01 && pb.min[1] >= box.min[1] - 0.01 && pb.max[1] <= box.max[1] + 0.01)) continue;
               // Its rim, and how much of that lies on what is under it: none, and it begins in the air.
               const rim = below ? keep(keep(place.offset(0.05, "Round", 2, 16)).subtract(place)) : null;
               const held = rim ? keep(rim.intersect(reach!)) : null;
               if (!below || !rim || !held || !(held.area() > 1e-5)) {
-                report(rawOf("unsupported", "problem", layer, place, placeArea, 90, "deg"));
+                report(rawOf("unsupported", "problem", layer, place, placeArea, 90, "deg", undefined, undefined, pb ?? undefined));
                 continue;
               }
               // How far it reaches out from what is under it: grown until the place is covered.
-              const b = place.bounds();
-              let hi = hintReach + Math.hypot(b.max[0] - b.min[0], b.max[1] - b.min[1]) + 1;
+              const b = pb ?? place.bounds();
+              const maxReach = hintReach + Math.hypot(b.max[0] - b.min[0], b.max[1] - b.min[1]) + 1;
               let lo = hintReach;
-              // Only what lies within the furthest growth of the place can come to cover it, so the layer below is cut
-              // to a box that far around the place (and a little more: the cut sides grow outwards, away from it)
-              // and only that is grown. A box that takes in the whole layer below cuts nothing.
-              const far = hi + 0.5;
+              let hi = maxReach;
               belowBox ??= below.bounds();
-              const within = b.min[0] - far <= belowBox.min[0] && b.min[1] - far <= belowBox.min[1] && b.max[0] + far >= belowBox.max[0] && b.max[1] + far >= belowBox.max[1];
-              const near = within ? below : keep(below.intersect(keep(runtime.CrossSection.ofPolygons([[
-                [b.min[0] - far, b.min[1] - far], [b.max[0] + far, b.min[1] - far], [b.max[0] + far, b.max[1] + far], [b.min[0] - far, b.max[1] + far],
-              ]]))));
-              for (let step = 0; step < 10; step += 1) {
+              const nearFor = (reach: number) => {
+                const far = reach + 0.5;
+                const within = b.min[0] - far <= belowBox!.min[0] && b.min[1] - far <= belowBox!.min[1] && b.max[0] + far >= belowBox!.max[0] && b.max[1] + far >= belowBox!.max[1];
+                return within ? below : keep(below.intersect(keep(runtime.CrossSection.ofPolygons([[
+                  [b.min[0] - far, b.min[1] - far], [b.max[0] + far, b.min[1] - far], [b.max[0] + far, b.max[1] + far], [b.min[0] - far, b.max[1] + far],
+                ]]))));
+              };
+              const coveredBy = (near: CrossSection, dist: number) => keep(place.subtract(keep(near.offset(dist, "Round", 2, 32)))).area() <= 1e-4;
+              // Bracket from flatReach upwards so wide parts keep sub-0.01 mm precision without cropping by the full diagonal.
+              let probe = Math.min(maxReach, Math.max(flatReach, hintReach * 2));
+              let near = nearFor(probe);
+              if (coveredBy(near, probe)) {
+                hi = probe;
+              } else {
+                lo = probe;
+                while (probe < maxReach) {
+                  probe = Math.min(maxReach, probe * 2);
+                  near = nearFor(probe);
+                  if (coveredBy(near, probe)) {
+                    hi = probe;
+                    break;
+                  }
+                  lo = probe;
+                }
+              }
+              // A thousandth of the layer height: the angle comes out within about a hundredth of a degree.
+              const tolerance = layerHeight * 1e-3;
+              for (let step = 0; step < 40 && hi - lo > tolerance; step += 1) {
                 const mid = (lo + hi) / 2;
-                const rest = keep(place.subtract(keep(near.offset(mid, "Round", 2, 32))));
-                if (rest.area() > 1e-4) lo = mid;
-                else hi = mid;
+                if (coveredBy(near, mid)) hi = mid;
+                else lo = mid;
               }
               const d = hi;
               const angle = Math.min(90, (Math.atan2(d, layerHeight) * 180) / Math.PI);
@@ -602,13 +628,13 @@ export function checkLayersOfSolid(
                 const share = held.area() / Math.max(1e-9, rim.area());
                 if (contacts >= 2 || share >= BRIDGE_RIM_SHARE) {
                   const span = 2 * d;
-                  if (span > options.bridgeSpan) report(rawOf("bridge", "hint", layer, place, placeArea, span, "mm"));
+                  if (span > options.bridgeSpan) report(rawOf("bridge", "hint", layer, place, placeArea, span, "mm", undefined, undefined, b));
                   continue;
                 }
-                report(rawOf("unsupported", "problem", layer, place, placeArea, angle, "deg"));
+                report(rawOf("unsupported", "problem", layer, place, placeArea, angle, "deg", undefined, undefined, b));
                 continue;
               }
-              report(rawOf("overhang", angle > options.overhangProblem ? "problem" : "hint", layer, place, placeArea, angle, "deg"));
+              report(rawOf("overhang", angle > options.overhangProblem ? "problem" : "hint", layer, place, placeArea, angle, "deg", undefined, undefined, b));
             }
           }
         }
@@ -617,7 +643,7 @@ export function checkLayersOfSolid(
         // Grown back a hair further, so the round steps of the offset leave no sliver along a straight side.
         // A layer thinner everywhere than the minimum wall opens to nothing: then all of it is thin, no further offset needed.
         const eroded = keep(section.offset(-erode, "Round", 2, 32));
-        const thin = eroded.isEmpty() ? section : keep(section.subtract(keep(eroded.offset(erode + 0.02, "Round", 2, 32))));
+        const thin = eroded.isEmpty() ? section : keep(section.subtract(keep(eroded.offset(erode + 0.02, "Miter", 2, 32))));
         if (thin.area() >= options.minArea) {
           for (const place of thin.decompose().map(keep)) {
             const placeArea = place.area();
@@ -627,7 +653,7 @@ export function checkLayersOfSolid(
             const thickness = (2 * placeArea) / Math.max(1e-9, perimeter);
             const length = perimeter / 2 - thickness;
             if (thickness >= minimumWall || length < THIN_WALL_ASPECT * thickness || length < 1) continue;
-            report(rawOf("thinWall", "hint", layer, place, placeArea, thickness, "mm"));
+            report(rawOf("thinWall", "hint", layer, place, placeArea, thickness, "mm", undefined, polygons));
           }
         }
 
@@ -653,8 +679,6 @@ export function checkLayersOfSolid(
       for (const value of new Set(created)) if (value !== section && value !== up && !lasting.has(value)) value.delete?.();
       created.length = 0;
       created.push(up, section);
-      // One by one: a body of hundreds of thousands of parts is past what a spread call takes as arguments.
-      for (const value of lasting) created.push(value);
     }
     closed.push(...open);
     hooks.progress?.(1);
@@ -704,7 +728,9 @@ export function checkLayersOfSolid(
     result.findings = sortFindings(findings);
     return result;
   } finally {
-    for (const value of new Set(created)) {
+    const toFree = new Set(created);
+    for (const value of lasting) toFree.add(value);
+    for (const value of toFree) {
       try {
         value.delete?.();
       } catch {
@@ -758,7 +784,7 @@ export async function checkLayers(source: readonly WorkplaneShape[], given: Part
     if (!solids.length) return { ...empty, findings: extra, unchecked };
     let whole = solids.length === 1 ? solids[0] : runtime.Manifold.union(solids);
     if (whole !== solids[0]) created.push(whole);
-    if (whole.status() !== "NoError") {
+    if (whole.status() !== "NoError" || (solids.length > 1 && whole.numTri() === 0)) {
       whole = runtime.Manifold.compose(solids);
       created.push(whole);
     }

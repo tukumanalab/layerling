@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 
+import { stretchedPrism } from "@/lib/cadStretchPrism";
 import { shellFloorSolid } from "@/lib/cadShellFloor";
 import { normalizeShellFloor } from "@/lib/shellFloor";
 import { cadHasSolidBody } from "@/lib/cadSolidBody";
@@ -319,7 +320,8 @@ function restoredExactSolid(cad: OcctKernel, stored: ShapeHandle, transform: num
   // Eine Verschiebung oder Drehung ist eine starre Bewegung; die gehoert in
   // transform. generalTransform baut analytische Flaechen in Splines um - das
   // ist teuer, ungenauer, und der Kernel nimmt es uebel.
-  let exact = applyCadTransform(cad, stored, transform);
+  // A prism stretched along its height is built again, so its top stays a plane (Discussion #2591).
+  let exact = stretchedPrism(cad, stored, transform) ?? applyCadTransform(cad, stored, transform);
   const restoredSolids = cad.getSubShapes(exact, "solid");
   if (cadShapeIsValid(cad, exact) && (cad.isSolid(exact) || restoredSolids.length > 0)) {
     return restoredSolids.length === 1 ? restoredSolids[0] : exact;
@@ -572,7 +574,9 @@ function meshSolidChars() {
 /** What identifies a mesh part: its own triangles, however they got there. Null when the part carries no mesh. */
 function meshSolidKey(part: CadModifierMeshPart) {
   if (!part.positions || !part.indices) return null;
-  const bits = new Uint32Array(new Float32Array(part.positions).buffer);
+  const bits = part.positions instanceof Float32Array
+    ? new Uint32Array(part.positions.buffer, part.positions.byteOffset, part.positions.length)
+    : new Uint32Array(new Float32Array(part.positions).buffer);
   let first = 0x811c9dc5;
   let second = 0x9747b28c;
   for (let index = 0; index < bits.length; index += 1) {
@@ -1068,8 +1072,8 @@ function releaseHandles(cad: OcctKernel, handles: ShapeHandle[]) {
   handles.forEach((handle) => {
     try {
       cad.release(handle);
-    } catch {
-      // A failed topology operation can invalidate temporary handles.
+    } catch (error) {
+      if (isFatalKernelFault(error)) throw error;
     }
   });
 }
@@ -1085,7 +1089,8 @@ function releaseHandles(cad: OcctKernel, handles: ShapeHandle[]) {
 function releaseSince(cad: OcctKernel, mark: number) {
   try {
     cad.releaseSince(mark);
-  } catch {
+  } catch (error) {
+    if (isFatalKernelFault(error)) throw error;
     // A kernel that crashed in the middle answers nothing more; it is taken down by whoever hears of the crash.
   }
 }
@@ -1475,9 +1480,14 @@ async function largestWorkingAmount(request: Extract<CadModifierWorkerRequest, {
       if (!prepared) throw new Error("Nothing to prepare again");
       const fresh = await kernel();
       halter.cad = fresh;
-      prepareSession(fresh, prepared);
-      lastPrepare = prepared;
-      if (edgeHandles.length !== edgeCount) throw new Error("The body came back with other edges");
+      try {
+        prepareSession(fresh, prepared);
+        if (edgeHandles.length !== edgeCount) throw new Error("The body came back with other edges");
+        lastPrepare = prepared;
+      } catch (error) {
+        releaseSession(fresh);
+        throw error;
+      }
     },
   );
   const low = await largestHoldingSteps(top, surviving.probe, () => !surviving.gaveUp && performance.now() < deadline);
@@ -1547,6 +1557,21 @@ function prepareSession(activeCad: OcctKernel, request: Extract<CadModifierWorke
 }
 
 async function bearbeiteAnfrage(request: CadModifierWorkerRequest, halter: { cad: OcctKernel | null }) {
+  // Closing a tool before the kernel loaded (or after a reset) must not trigger a 22 MB WASM load just to clear nothing.
+  if (request.type === "dispose" && !kernelPromise) {
+    lastPrepare = null;
+    threadShellCore = null;
+    offsetTorus = null;
+    baseShape = null;
+    baseSolids = [];
+    edgeHandles = [];
+    edgeOwners = [];
+    edgeInfos = [];
+    faceHandles = [];
+    faceOwners = [];
+    post({ type: "disposed", requestId: request.requestId });
+    return;
+  }
   const cad = await kernel();
   halter.cad = cad;
   const activeCad = cad;
@@ -1819,14 +1844,14 @@ async function bearbeiteAnfrage(request: CadModifierWorkerRequest, halter: { cad
     for (const component of componentResults) {
       try {
         activeCad.release(component);
-      } catch {
-        // Let go before.
+      } catch (error) {
+        if (isFatalKernelFault(error)) throw error;
       }
     }
     try {
       if (result !== null && componentResults.length > 1) activeCad.release(result);
-    } catch {
-      // Let go before.
+    } catch (error) {
+      if (isFatalKernelFault(error)) throw error;
     }
     releaseSince(activeCad, mark);
   }

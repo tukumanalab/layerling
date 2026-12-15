@@ -69,7 +69,7 @@ Am linken Rand liegt eine schmale Leiste. Alle ihre Knöpfe von oben nach unten 
 | {{icon:ToolbarNoteIcon}} | {{ui:editor.tool.note}} | Setzt eine Notiz an den Entwurf | [[N]] |
 | {{icon:eye}} | {{ui:visibility.notes}} | Zeigt oder verbirgt die Notizen und Bezugspunkte | [[Umschalt]]+[[N]] |
 
-Manche Knöpfe stehen nur da, wo sie gehen: die beiden für Finger auf einem Touchscreen, die zweite Ansicht am Computer, und das Auge und der Pfeil der Arbeitsebene, solange sie auf einer Fläche liegt. Ist {{ui:workspace.measureBar}} an, stehen Maßband, Anschlagwinkel, Winkelmesser und Schnittansicht stattdessen in einer eigenen Leiste.
+Manche Knöpfe stehen nur da, wo sie gehen: die beiden für Finger auf einem Touchscreen, die zweite Ansicht am Computer, und das Auge und der Pfeil der Arbeitsebene, solange sie auf einer Fläche liegt. Ist {{ui:workspace.measureBar}} an, stehen Maßband, Anschlagwinkel und Winkelmesser stattdessen in einer eigenen Leiste (die Schnittansicht wechselt erst dorthin, wenn die Ansichtsleiste ausgeblendet ist).
 
 Genauer:
 
@@ -94,7 +94,7 @@ Du kannst in jedem Entwurf außerdem vier eigene Ansichten festhalten. [[Umschal
 
 ### Detailgrad
 
-{{ui:detail.title}} in der Ansichtsleiste öffnet einen Regler dafür, wie viel rund um dein Modell gezeichnet wird, von {{ui:detail.level5}} bis {{ui:detail.level1}}. {{ui:detail.level4}} lässt die Notizen und die Beschriftung der Platte weg, {{ui:detail.level3}} auch die Bezugspunkte und die Abstände beim Verschieben und zum Ursprung, {{ui:detail.level2}} auch die Maße an der Auswahl, die Fanglinien und die Achsenpfeile und {{ui:detail.level1}} auch das Gitter.
+{{ui:detail.title}} in der Ansichtsleiste öffnet einen Regler dafür, wie viel rund um dein Modell gezeichnet wird, von {{ui:detail.level5}} bis {{ui:detail.level1}}. {{ui:detail.level4}} lässt die Notizen und die Beschriftung der Platte weg, {{ui:detail.level3}} auch die Bezugspunkte, die Abstände beim Verschieben und zum Ursprung sowie die Höhe über der Platte, {{ui:detail.level2}} auch die Maße an der Auswahl, die Fanglinien und die Achsenpfeile und {{ui:detail.level1}} auch das Gitter. {{ui:detail.distances}} umfasst die Abstände beim Verschieben, zum Ursprung und die Höhe über der Platte, während {{ui:detail.dimensions}} die Maßfelder der Auswahl (Breite, Tiefe, Höhe) und die Winkel umfasst.
 
 Unter dem Regler hat jedes davon einen eigenen Schalter; änderst du einen, heißt die Stufe {{ui:detail.own}}. {{ui:detail.handles}}, die Quadrate und Pfeile an der Auswahl, bleiben auf jeder Stufe, bis du sie hier ausschaltest. Was du in den Einstellungen ausschaltest, bleibt auf jeder Stufe aus. Gehaltenes [[V]] zeigt kurz alles, auch was [[Q]] und [[Umschalt+Q]] ausgeblendet haben. Ein Feld, das du dabei anklickst, bleibt nach dem Loslassen offen. Es ändert sich nur die Ansicht: Fangen und Messen gehen weiter, Messungen des Maßbands bleiben immer stehen, und weder der Entwurf noch ein Export ändert sich. Die Skizze hat ihren eigenen Regler, für Notizen, Kanten anderer Teile, Maße und Gitter, und dieser Browser merkt sich beide.
 
@@ -105,6 +105,8 @@ Unter dem Regler hat jedes davon einen eigenen Schalter; änderst du einen, hei�
 ## Ins Innere schauen: die Schnittansicht
 
 {{ui:camera.sectionView}}, das Schnittwerkzeug unter den Knöpfen der Arbeitsebene, schneidet die Ansicht entlang einer Ebene auf. So prüfst du Wände, Hohlräume und Teile, die ineinandergreifen. Geschnitten wird nur die Ansicht: Entwurf, Dateien und jeder Export bleiben vollständig. Wo die Ebene durch einen Körper geht, ist der Schnitt in der etwas dunkleren Farbe des Körpers gefüllt, und eine Aussparung darin bleibt leer, so erkennst du Massives und Hohles; die gefüllte Fläche erscheint einen Moment, nachdem die Ebene stillsteht. Unter {{ui:camera.sectionCutFace}} wählst du, wie der Schnitt aussieht: {{ui:camera.sectionCutFaceHatch}}, die Vorgabe, schraffiert ihn wie eine Zeichnung, und ein Körper, der in einem anderen liegt, ist andersherum schraffiert, so heben sich die beiden ab; {{ui:camera.sectionCutFaceFill}} füllt ihn einfarbig; {{ui:camera.sectionCutFaceOpen}} lässt ihn offen, und du siehst in die Hülle des Körpers hinein. Die Wahl gilt für jeden Entwurf.
+
+![Das Fenster der Schnittansicht neben einem Körper, der entlang der X-Achse aufgeschnitten ist: der Schnitt zeigt das Loch im Inneren.](shot:section-view)
 
 - Wähle die Achse, quer zu der die Ebene steht: X (Breite), Y (Tiefe) oder Z (Höhe), wie bei den Positionsfeldern. Sie beginnt in der Mitte deines Entwurfs.
 - {{ui:camera.sectionOrientation}} legt fest, wonach sich diese Achsen richten. {{ui:camera.sectionOrientationWorld}} nimmt die Achsen des Entwurfs. {{ui:camera.sectionOrientationWorkplane}} nimmt die der Arbeitsebene: Z schneidet dann parallel zu ihr, X und Y quer dazu, und die Lage zählt ab ihrem Ursprung. Liegt die Arbeitsebene auf einer schrägen Fläche, schneidest du so parallel zu dieser Fläche, und der Schnitt wandert mit, wenn du die Arbeitsebene umsetzt. {{ui:camera.sectionOrientationView}} stellt die Ebene zum Bildschirm: Sie nimmt weg, was vor ihr liegt, und mit dem Regler schiebst du sie in Blickrichtung tiefer in den Entwurf, etwa um an ein verdecktes Teil zu kommen und es anzuklicken. Drehst du danach die Ansicht, dreht sich der Schnitt mit; Zoomen und Verschieben der Ansicht lassen ihn, wo er ist. Schalte {{ui:camera.sectionFollowView}} aus, um den Schnitt festzuhalten und die Schnittfläche von der Seite anzusehen.
@@ -147,17 +149,17 @@ Passt ein Entwurf nicht auf eine Platte, etwa eine Dose mit Deckel und Einsätze
 
 - Jede Platte ist so groß wie die Arbeitsfläche, die Platten liegen rechts neben der ersten, 20 mm auseinander. Ein Körper gehört zu der Platte, auf der die Mitte seiner Grundfläche steht; zieht man ihn hinüber, steht er auf der anderen Platte. Ein Entwurf hat bis zu 12 Platten.
 - Ein Klick auf eine Platte in der Leiste zeigt sie, und neue Formen, importierte Dateien und eingefügte Teile landen dann auf ihr. {{ui:plates.showAll}} zeigt alle. Ein Doppelklick auf eine Platte oder {{ui:plates.rename}} gibt ihr einen Namen wie „Deckel“, der auf der Platte steht.
-- {{ui:plates.selectBodies}}, der Knopf neben den Pfeilen der Platten, wählt jeden sichtbaren Körper auf der aktiven Platte aus. So kommt eine ganze Platte in einen anderen Entwurf: auswählen, mit [[Strg]]+[[C]] kopieren oder mit [[Strg]]+[[X]] herausnehmen, den anderen Entwurf öffnen, die Platte anklicken, auf die sie soll, und [[Strg]]+[[V]] drücken. Die Teile landen auf dieser Platte, so angeordnet wie vorher. Mit [[Entf]] leerst du die Platte stattdessen.
+- {{ui:plates.selectBodies}}, der Knopf hinter {{ui:plates.remove}}, wählt jeden sichtbaren Körper auf der aktiven Platte aus. So kommt eine ganze Platte in einen anderen Entwurf: auswählen, mit [[Strg]]+[[C]] kopieren oder mit [[Strg]]+[[X]] herausnehmen, den anderen Entwurf öffnen, die Platte anklicken, auf die sie soll, und [[Strg]]+[[V]] drücken. Die Teile landen auf dieser Platte, so angeordnet wie vorher. Mit [[Entf]] leerst du die Platte stattdessen.
 - Auch eine neue Skizze auf der Platte beginnt auf der aktiven Platte: Die Skizzenfläche zeigt diese Platte mit den Körpern darauf, und der fertige Körper steht dort.
 - {{ui:plates.moveLeft}} und {{ui:plates.moveRight}} ändern die Reihenfolge, die Körper wandern mit ihrer Platte. {{ui:plates.remove}} nimmt die aktive Platte weg; ihre Körper kommen an derselben Stelle auf die erste Platte.
 - {{ui:plates.arrange}} legt die ausgewählten Körper, oder alle, Reihe für Reihe auf die Platten, die größten zuerst, 5 mm auseinander, und fügt Platten hinzu, solange sie gebraucht werden. Ein Körper, der größer als eine Platte ist, bleibt stehen.
   Eine Auswahl beginnt auf der Platte, auf der sie steht, oder auf der aktiven Platte, wenn sie über mehrere verteilt ist, und geht auf den folgenden Platten weiter, nie zurück auf frühere; was dort keinen Platz findet, bleibt stehen.
-- {{ui:plates.perRow}}, die Liste daneben, legt fest, wie viele Platten in einer Reihe stehen: Acht Platten können in zwei Reihen zu vier stehen. Die nächste Reihe liegt davor, und die Körper wandern mit ihrer Platte. Rückgängig nimmt nur das Verschieben der Körper zurück, nicht die Reihen; stelle die Reihen deshalb in der Liste zurück.
+- {{ui:plates.perRow}}, die Liste daneben, legt fest, wie viele Platten in einer Reihe stehen: Acht Platten können in zwei Reihen zu vier stehen. Die nächste Reihe liegt davor, und die Körper wandern mit ihrer Platte; Rückgängig stellt Reihen und Körper gemeinsam wieder her.
 - {{ui:plates.export}} schreibt die aktive Platte mit einem Klick als 3MF, unter dem Namen der Platte und egal, was ausgewählt ist. [[Umschalt]] und ein Klick öffnet das Exportfenster mit dieser Platte, für ein anderes Format.
 - Mit gewähltem Drucker wird jeder Körper gegen seine eigene Platte geprüft, und die Bauhöhe zählt ab dem tiefsten Körper dieser Platte. Eine Platte mit einem Körper, der nicht passt, zeigt ihre Zahl rot.
 - In den Eigenschaften zählt X ab der Mitte der eigenen Platte des Körpers.
 
-Das Exportfenster bietet dann {{ui:export.plates}}: alle Platten in einer Datei, nebeneinander wie im Entwurf; je Platte eine Datei, zusammen in einer ZIP (STL, 3MF und OBJ); oder eine einzelne Platte, an die Stelle der ersten gesetzt. Ein Slicer öffnet jede Datei als eine Platte; wer die Platten nacheinander druckt, nimmt also die Dateien je Platte. In OrcaSlicer legt „Anordnen“ in einer 3MF-Datei mit allen Platten Körper, die nicht zusammen auf eine Platte passen, auf je eine eigene Platte. Körper zwischen Platten verschieben und verteilen lässt sich rückgängig machen; Platten hinzufügen, benennen, umsortieren und entfernen wird mit dem Entwurf gespeichert, aber nicht rückgängig gemacht.
+Das Exportfenster bietet dann {{ui:export.plates}}: alle Platten in einer Datei, nebeneinander wie im Entwurf; je Platte eine Datei, zusammen in einer ZIP (STL, 3MF und OBJ); oder eine einzelne Platte, an die Stelle der ersten gesetzt. Ein Slicer öffnet jede Datei als eine Platte; wer die Platten nacheinander druckt, nimmt also die Dateien je Platte. In OrcaSlicer legt „Anordnen“ in einer 3MF-Datei mit allen Platten Körper, die nicht zusammen auf eine Platte passen, auf je eine eigene Platte. Körper zwischen Platten verschieben und verteilen sowie Platten umsortieren und entfernen lässt sich rückgängig machen; eine leere Platte hinzufügen und Platten benennen wird mit dem Entwurf gespeichert, ohne eigenen Rückgängig-Schritt.
 
 ## Gitter und Raster
 
@@ -178,7 +180,9 @@ Das Zahnrad in der Titelzeile ({{ui:editor.workspaceSettings}}) öffnet die Eins
 
 ### Darstellung: Thema und Ansichtswürfel
 
-{{ui:workspace.theme}} legt das Farbschema des ganzen Programms fest: {{ui:workspace.themeSystem}} folgt deinem Rechner, dazu kommen {{ui:workspace.themeLight}}, {{ui:workspace.themeDark}} und {{ui:workspace.themeGraphite}}. Du kannst es auch oben rechts im Editor ändern.
+{{ui:workspace.theme}} legt das Farbschema des ganzen Programms fest: {{ui:workspace.themeSystem}} folgt deinem Rechner, dazu kommen {{ui:workspace.themeLight}}, {{ui:workspace.themeSilver}}, {{ui:workspace.themeDark}} und {{ui:workspace.themeGraphite}}. Du kannst es auch oben rechts im Editor ändern.
+
+![Der Editor im Farbschema Silber: neutral graue Flächen und ein heller Arbeitsbereich.](shot:editor-silver)
 
 {{ui:workspace.shapeColors}} zeigt auf den Bildern der Formenbibliothek die Farbe, in der eine neue Form beginnt (die Farbe ihrer Art oder die, die du mit {{ui:inspector.saveDefaults}} gespeichert hast). Schalte es aus, wenn dir graue Bilder lieber sind; dein Browser merkt sich die Wahl.
 
@@ -189,6 +193,8 @@ Das Zahnrad in der Titelzeile ({{ui:editor.workspaceSettings}}) öffnet die Eins
 {{ui:workspace.toolbarSize}} macht die Knöpfe des Menübands, sein Formenmenü, die Ansichtsleiste links und die Eigenschaften rechts kleiner oder größer: {{ui:workspace.toolbarSizeSmall}}, {{ui:workspace.toolbarSizeMedium}} (wie bisher) oder {{ui:workspace.toolbarSizeLarge}}. Klein lässt auf einem Laptop mehr Platz für die Arbeitsebene, groß trifft sich leichter auf einem großen Bildschirm oder mit dem Finger. Mit großen Knöpfen gehen die Gruppen des Menübands in eine zweite Zeile, wenn das Fenster für sie zu schmal ist. Die Größe steht im Reiter {{ui:workspace.ribbon}} der Einstellungen; sie merkt sich dieser Browser, und sie gilt für jedes Design.
 
 {{ui:workspace.ribbonButtons}} nimmt Gruppen und Knöpfe, die du nie brauchst, aus dem Menüband. Ein Klick auf eine Gruppe öffnet ihre Liste: {{ui:workspace.ribbonGroupShown}} nimmt die ganze Gruppe heraus, das Häkchen neben einem Knopf nur diesen Knopf. {{ui:workspace.ribbonShowAll}} holt alles zurück. Eine Gruppe ohne Knopf verschwindet, und die anderen rücken auf, so passt mehr vom Menüband in eine Zeile.
+
+![Die Seite Menüband in den Arbeitsbereich-Einstellungen mit der Liste der Gruppen und Knöpfe, die sich aus dem Menüband nehmen lassen.](shot:settings-ribbon)
 
 Was du herausnimmst, fehlt nur im Menüband: Die Befehlssuche ([[Strg]]+[[K]]) findet es weiter, und seine Taste führt es weiter aus. Die Pfeile neben einer Gruppe schieben sie in der Liste nach oben oder unten und damit im Menüband nach links oder rechts; {{ui:workspace.ribbonResetOrder}} stellt die Reihenfolge von Anfang an wieder her. Die Pfeile neben einem Knopf verschieben ihn ebenso innerhalb seiner Gruppe. Die Hilfe bleibt immer. Die Gruppe Formen lässt sich wie jede andere verschieben und herausnehmen; ihr Fenster öffnet sich dann weiter über die Befehlssuche. Die Wahl merkt sich dieser Browser, und sie geht mit in die Datei von {{ui:workspace.exportSettings}}. Sie gilt für den 3D-Editor; die Skizze hat eine eigene Leiste. Dort stehen {{ui:editor.group.clipboard}} und {{ui:editor.group.history}} vorne, solange sie in der 3D-Leiste vor {{ui:editor.group.shapes}} stehen; hinter {{ui:editor.group.shapes}} verschoben, bleiben sie hinter {{ui:sketch.group.select}}.
 
@@ -210,7 +216,7 @@ Die Skizzenansicht hat eigene Farben: {{ui:workspace.sketchBackground}} für das
 
 ![Die Einstellungen unter Darstellung: Hintergrund- und Arbeitsebenenfarbe für das helle Thema und der Schalter für Kantenlinien an allen Körpern.](shot:settings-appearance)
 
-![Der Editor im dunklen Farbschema. Das Farbschema stellst du oben rechts ein: System, Hell, Dunkel oder Graphit.](shot:editor-dark)
+![Der Editor im dunklen Farbschema. Das Farbschema stellst du oben rechts ein: System, Hell, Silber, Dunkel oder Graphit.](shot:editor-dark)
 
 ### Darstellung: Achsenpfeile und Kantenlinien
 
@@ -230,7 +236,7 @@ Die Skizzenansicht hat eigene Farben: {{ui:workspace.sketchBackground}} für das
 
 ### Darstellung: Maße auf der Arbeitsebene
 
-{{ui:workspace.showMoveDimensions}} zeigt beim Verschieben mit der Maus oder den Pfeiltasten, um wie viel du dich bewegst, {{ui:workspace.showOriginDimensions}} die Abstände der Auswahl zum Nullpunkt der Platte, auch bei mehreren markierten Körpern. Mit {{ui:workspace.dimensionsAlwaysVisible}} bleiben diese Maße dauerhaft sichtbar und nicht nur, solange du ziehst. Ist ein gedrehter Körper ausgewählt, stehen seine Winkel unter ihm auf der Arbeitsebene; {{ui:workspace.showRotationAngles}} schaltet das aus. Mehr unter [Messen und Notizen](chapter:messen-und-notizen).
+{{ui:workspace.showMoveDimensions}} zeigt beim Verschieben mit der Maus oder den Pfeiltasten, um wie viel du dich bewegst, {{ui:workspace.showOriginDimensions}} die Abstände der Auswahl zum Nullpunkt der Platte, auch bei mehreren markierten Körpern. Mit {{ui:workspace.dimensionsAlwaysVisible}} bleiben diese Maße – ebenso die Höhe über der Platte, wenn ein Körper nicht darauf steht – dauerhaft sichtbar und nicht nur, solange du ziehst. Ist ein gedrehter Körper ausgewählt, stehen seine Winkel unter ihm auf der Arbeitsebene; {{ui:workspace.showRotationAngles}} schaltet das aus. Mehr unter [Messen und Notizen](chapter:messen-und-notizen).
 
 ### Bedienung: Auswählen und Verschieben
 

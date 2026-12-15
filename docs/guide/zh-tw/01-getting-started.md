@@ -13,7 +13,7 @@ layerling 是一款直接在瀏覽器中執行的 3D 列印設計程式。你用
 
 如果你已經有想接著做的檔案，請用 {{ui:dashboard.importGeometry}}。它支援 layerling 設計（`.lyl`），也支援 STL、OBJ、3MF、STEP 或 SVG 檔案。
 
-你所有的設計之後都會出現在起始頁，並附有預覽圖。這些設計存放在瀏覽器的儲存空間，每次變更後自動儲存，所以沒有儲存按鈕。**layerling 不對存放在瀏覽器裡的設計負責。** 瀏覽器可能故障，瀏覽器更新也可能帶來問題，所以請不時用起始頁的 {{ui:dashboard.backupAll}} 備份設計，或把它們存成檔案。備份可以用 {{ui:dashboard.restoreBackup}} 還原。如何把設計打包成檔案並轉交他人，見[檔案與儲存](chapter:files-and-saving)。 如果想要一個提醒，請在設定（功能區中的齒輪）中開啟{{ui:workspace.confirmTabClose}}：之後在關閉或重新整理有開啟設計的分頁之前，瀏覽器會先詢問。這項設定對此瀏覽器中的每個設計都有效。
+你所有的設計之後都會出現在起始頁，並附有預覽圖。這些設計存放在瀏覽器的儲存空間，每次變更後自動儲存，所以沒有儲存按鈕。**layerling 不對存放在瀏覽器裡的設計負責。** 瀏覽器可能故障，瀏覽器更新也可能帶來問題，所以請不時用起始頁的 {{ui:dashboard.backupAll}} 備份設計，或把它們存成檔案。備份可以用 {{ui:dashboard.restoreBackup}} 還原。如何把設計打包成檔案並轉交他人，見[檔案與儲存](chapter:files-and-saving)。 如果想要一個提醒，請在設定（標題列中的齒輪）中開啟{{ui:workspace.confirmTabClose}}：之後在關閉或重新整理有開啟設計的分頁之前，瀏覽器會先詢問。這項設定對此瀏覽器中的每個設計都有效。
 
 ## 編輯器一覽
 
@@ -25,7 +25,7 @@ layerling 是一款直接在瀏覽器中執行的 3D 列印設計程式。你用
 - **左側**是檢視列，上方是視圖立方體。它們帶你在場景中移動，詳見[視圖與工作平面](chapter:view-and-workplane)。
 - **檢視列旁邊**會開啟**物件清單**（[[Ctrl]]+[[Shift]]+[[O]]），列出設計中的所有形狀。詳見[選取與排列](chapter:select-and-arrange)。
 - **視圖左上角**會出現**狀態訊息**，在 layerling 有話要告訴你時顯示，例如某個工具正等著你做什麼。沒有要說的，它就不出現。 在合併等步驟之後，它會簡要說明剛才做了什麼，並提供{{ui:shortcuts.undo}}；在設定中關閉{{ui:workspace.showStepNotices}}即可不再顯示這些提示。
-- 啟動 {{ui:editor.tool.fillet}}、{{ui:editor.tool.array}} 或 {{ui:editor.tool.hollow}} 等工具時，**工具視窗**會在工作平面上方開啟。擋住內容時，拖曳標題列把它移開。
+- **工具視窗**會在你啟動圓角、陣列或挖空等工具時，於工作平面上方開啟。擋住內容時，拖曳標題列把它移開。
 - **最上方**可以切換 {{ui:editor.modeGeometry}} 與 {{ui:editor.modeSketch}}、重新命名設計，並選擇語言與配色方案。
 
 ## 工作區周圍的按鈕
@@ -50,7 +50,7 @@ layerling 是一款直接在瀏覽器中執行的 3D 列印設計程式。你用
 
 ### 主題
 
-最上方的 {{ui:common.theme}} 決定 layerling 的外觀：跟隨系統、淺色、深色或石墨色。
+最上方的 {{ui:common.theme}} 決定 layerling 的外觀：跟隨系統、淺色、銀灰、深色或石墨色。
 
 ### 重新命名設計
 

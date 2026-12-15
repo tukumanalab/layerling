@@ -69,7 +69,7 @@ Vasemmassa reunassa on kapea palkki. Kaikki painikkeet ylhäältä alkaen yhdell
 | {{icon:ToolbarNoteIcon}} | {{ui:editor.tool.note}} | Lisää muistiinpanon suunnitelmaan | [[N]] |
 | {{icon:eye}} | {{ui:visibility.notes}} | Näyttää tai piilottaa muistiinpanot ja vertailupisteet | [[Shift]]+[[N]] |
 
-Osa painikkeista näkyy vain siellä, missä niitä voi käyttää: kaksi sormiohjausta kosketusnäytöllä, toinen näkymä tietokoneella sekä työtason silmä ja nuoli silloin, kun työtaso on pinnalla. Kun asetus {{ui:workspace.measureBar}} on päällä, mittanauha, suorakulma, kulmamitta ja leikkauskuva ovat sen sijaan omassa palkissaan.
+Osa painikkeista näkyy vain siellä, missä niitä voi käyttää: kaksi sormiohjausta kosketusnäytöllä, toinen näkymä tietokoneella sekä työtason silmä ja nuoli silloin, kun työtaso on pinnalla. Kun asetus {{ui:workspace.measureBar}} on päällä, mittanauha, suorakulma ja kulmamitta ovat sen sijaan omassa palkissaan (leikkauskuva siirtyy sinne vain silloin, kun näkymäpalkki on piilotettuna).
 
 Tarkemmin:
 
@@ -94,7 +94,7 @@ Voit myös tallentaa kuhunkin suunnitelmaan neljä omaa näkymää. [[Shift]]+[[
 
 ### Yksityiskohtaisuus
 
-Näkymäpalkin painike {{ui:detail.title}} avaa liukusäätimen sille, kuinka paljon mallisi ympärille piirretään tasolta {{ui:detail.level5}} tasolle {{ui:detail.level1}}. Taso {{ui:detail.level4}} jättää pois muistiinpanot ja alustan tekstit, taso {{ui:detail.level3}} lisäksi vertailupisteet sekä siirron aikaiset ja origon etäisyydet, taso {{ui:detail.level2}} lisäksi valinnan mitat, kohdistuksen apuviivat ja akselinuolet, ja taso {{ui:detail.level1}} vielä ruudukonkin.
+Näkymäpalkin painike {{ui:detail.title}} avaa liukusäätimen sille, kuinka paljon mallisi ympärille piirretään tasolta {{ui:detail.level5}} tasolle {{ui:detail.level1}}. Taso {{ui:detail.level4}} jättää pois muistiinpanot ja alustan tekstit, taso {{ui:detail.level3}} lisäksi vertailupisteet, siirron aikaiset ja origon etäisyydet sekä korkeuden alustasta, taso {{ui:detail.level2}} lisäksi valinnan mitat, kohdistuksen apuviivat ja akselinuolet, ja taso {{ui:detail.level1}} vielä ruudukonkin. {{ui:detail.distances}} kattaa siirron aikaiset etäisyydet, etäisyydet origoon ja korkeuden alustasta, kun taas {{ui:detail.dimensions}} kattaa valinnan mittakentät (leveys, syvyys, korkeus) ja kulmat.
 
 Liukusäätimen alla jokaisella näistä on oma kytkimensä; jos muutat yhtä niistä, tason nimeksi tulee {{ui:detail.own}}. Valinnan neliöt ja nuolet eli {{ui:detail.handles}} pysyvät kaikilla tasoilla, kunnes kytket ne tästä pois. Asetuksista pois kytketyt asiat pysyvät poissa kaikilla tasoilla. [[V]]-näppäimen pitäminen pohjassa näyttää kaiken hetkeksi, myös sen minkä [[Q]] ja [[Shift+Q]] ovat piilottaneet. Sillä välin napsauttamasi kenttä jää auki, kun päästät näppäimestä irti. Vain näkymä muuttuu: kohdistus ja mittaus toimivat edelleen, mittanauhan mittaus säilyy aina, eikä suunnitelma tai vienti muutu. Luonnoksella on oma liukusäätimensä muistiinpanoille, muiden osien särmille, mitoille ja ruudukolle, ja tämä selain muistaa molemmat.
 
@@ -105,6 +105,8 @@ Liukusäätimen alla jokaisella näistä on oma kytkimensä; jos muutat yhtä ni
 ## Sisälle katsominen: leikkauskuva
 
 Työtasopainikkeiden alla oleva leikkaustyökalu {{ui:camera.sectionView}} leikkaa näkymän auki tason mukaisesti, jotta voit tarkistaa seinämät, ontelot ja toisiinsa sopivat osat. Mitään ei leikata oikeasti: suunnitelma, sen tiedostot ja kaikki viennit pysyvät kokonaisina. Kohdissa, joissa taso kulkee kiinteän kappaleen läpi, leikkaus täytetään hieman tummemmalla kappaleen värillä, ja sen sisällä oleva reikä jää tyhjäksi, jotta erotat kiinteän ontosta; täytetty pinta ilmestyy hetki sen jälkeen, kun taso pysähtyy. Kohdassa {{ui:camera.sectionCutFace}} valitset, miltä leikkaus näyttää: alkuasetus {{ui:camera.sectionCutFaceHatch}} viivoittaa sen piirustuksen tapaan, ja toisen sisällä oleva kappale viivoitetaan päinvastaiseen suuntaan, jotta osat erottuvat toisistaan; {{ui:camera.sectionCutFaceFill}} täyttää sen tasaisella värillä; {{ui:camera.sectionCutFaceOpen}} jättää sen avoimeksi, jolloin näet kappaleen kuoren sisään. Valinta koskee kaikkia suunnitelmia.
+
+![Leikkausnäkymän työkaluikkuna sellaisen kappaleen vieressä, joka on leikattu auki X-akselia pitkin: leikkaus näyttää sisällä olevan reiän.](shot:section-view)
 
 - Valitse akseli, jonka poikki taso kulkee: X (leveys), Y (syvyys) tai Z (korkeus), kuten sijaintikentissä. Taso alkaa suunnitelmasi keskeltä.
 - {{ui:camera.sectionOrientation}} määrittää, mitä nämä akselit seuraavat. {{ui:camera.sectionOrientationWorld}} käyttää suunnitelman akseleita. {{ui:camera.sectionOrientationWorkplane}} käyttää työtason akseleita: tällöin Z leikkaa sen suuntaisesti, X ja Y kohtisuorassa sitä vasten, ja sijainti lasketaan sen origosta. Kun työtaso on kaltevalla pinnalla, leikkaat kyseisen pinnan suuntaisesti, ja leikkaus liikkuu mukana siirtäessäsi työtasoa. {{ui:camera.sectionOrientationView}} kääntää tason kohti näyttöä: se poistaa edessä olevan osan, ja liukusäädin työntää tasoa syvemmälle suunnitelmaan katsesuuntaasi pitkin, esimerkiksi jotta pääset napsauttamaan sisään kätkettyä osaa. Kun käännät näkymää, leikkaus kääntyy sen mukana; zoomaus ja näkymän siirtäminen jättävät sen paikalleen. Kytke {{ui:camera.sectionFollowView}} pois päältä pitääksesi leikkauksen paikallaan ja katsoaksesi leikkauspintaa sivusta.
@@ -147,17 +149,17 @@ Kun suunnitelmassa on enemmän kuin yhdelle alustalle mahtuu tulostumaan – esi
 
 - Jokainen alusta on yhtä suuri kuin työtaso, ja alustat sijaitsevat rinnakkain ensimmäisen oikealla puolella 20 mm:n välein. Kappale kuuluu alustalle, jonka päällä sen pohjan keskikohta on, joten vetämällä sen rajan yli se siirtyy toiselle alustalle. Suunnitelmassa voi olla enintään 12 alustaa.
 - Alustan napsautus palkissa kääntää näkymän siihen, ja uudet muodot, tuodut tiedostot ja liitetyt osat laskeutuvat tällöin sille. {{ui:plates.showAll}} näyttää ne kaikki. Kaksoisnapsautus alustaan tai {{ui:plates.rename}} antaa sille nimen, kuten ”Kansi”, joka kirjoitetaan alustaan.
-- Alustan nuolien vieressä oleva painike {{ui:plates.selectBodies}} valitsee kaikki näkyvät kappaleet aktiiviselta alustalta. Näin koko alustan voi viedä toiseen suunnitelmaan: valitse se, kopioi painamalla [[Ctrl]]+[[C]] tai leikkaa painamalla [[Ctrl]]+[[X]], avaa toinen suunnitelma, napsauta alustaa, jolle osat halutaan, ja paina [[Ctrl]]+[[V]]. Osat laskeutuvat sille samassa järjestyksessä kuin ne olivat. [[Delete]] puolestaan tyhjentää alustan.
+- Painikkeen {{ui:plates.remove}} jäljessä oleva painike {{ui:plates.selectBodies}} valitsee kaikki näkyvät kappaleet aktiiviselta alustalta. Näin koko alustan voi viedä toiseen suunnitelmaan: valitse se, kopioi painamalla [[Ctrl]]+[[C]] tai leikkaa painamalla [[Ctrl]]+[[X]], avaa toinen suunnitelma, napsauta alustaa, jolle osat halutaan, ja paina [[Ctrl]]+[[V]]. Osat laskeutuvat sille samassa järjestyksessä kuin ne olivat. [[Delete]] puolestaan tyhjentää alustan.
 - Uusi luonnos alustalla alkaa myös aktiivisella alustalla: luonnosalue näyttää kyseisen alustan kappaleineen, ja valmis kappale jää siihen.
 - {{ui:plates.moveLeft}} ja {{ui:plates.moveRight}} muuttavat järjestystä, ja kappaleet siirtyvät alustansa mukana. {{ui:plates.remove}} poistaa aktiivisen alustan; sen kappaleet siirtyvät ensimmäiselle alustalle samaan kohtaan.
 - {{ui:plates.arrange}} asettelee valitut kappaleet – tai kaikki kappaleet – rivi riviltä alustoille suurimmasta alkaen 5 mm:n välein ja lisää alustoja tarpeen mukaan. Alustaa suurempi kappale jää paikalleen.
   Valinta alkaa alustalta, jolla se on, tai aktiiviselta alustalta, jos se on usealla, ja jatkuu seuraaville alustoille, ei koskaan takaisin aiemmille; mille ei löydy tilaa, jää paikalleen.
-- Sen vieressä oleva lista {{ui:plates.perRow}} määrittää, kuinka monta alustaa on yhdessä rivissä: kahdeksan alustaa voi olla kahdessa neljän alustan rivissä. Seuraava rivi tulee etupuolelle, ja kappaleet liikkuvat alustojensa mukana. Kumoa peruu vain kappaleiden siirron, ei rivejä, joten muuta rivien määrä takaisin listasta.
+- Sen vieressä oleva lista {{ui:plates.perRow}} määrittää, kuinka monta alustaa on yhdessä rivissä: kahdeksan alustaa voi olla kahdessa neljän alustan rivissä. Seuraava rivi tulee etupuolelle, ja kappaleet liikkuvat alustojensa mukana; Kumoa palauttaa rivit ja kappaleet yhdessä.
 - {{ui:plates.export}} tallentaa aktiivisen alustan 3MF-tiedostona yhdellä napsautuksella alustan nimellä valinnasta riippumatta. [[Shift]] ja napsautus avaa vienti-ikkunan kyseinen alusta valittuna toista tiedostomuotoa varten.
 - Kun tulostin on valittuna, jokainen kappale tarkistetaan omaa alustaansa vasten, ja tulostuskorkeus lasketaan kyseisen alustan alimmasta kappaleesta. Alusta, jolla on mahtumaton kappale, näyttää numeronsa punaisena.
 - Ominaisuuksissa X lasketaan kappaleen oman alustan keskeltä.
 
-Vienti-ikkuna tarjoaa tällöin valinnan {{ui:export.plates}}: kaikki alustat samassa tiedostossa rinnakkain kuten suunnitelmassa; yksi tiedosto alustaa kohden ZIP-pakettina (STL, 3MF ja OBJ); tai yksi alusta ensimmäisen alustan paikalle asetettuna. Viipalointiohjelma avaa kunkin tiedoston yhtenä alustana, joten jos haluat tulostaa alustat peräkkäin, valitse tiedostot alustoittain. OrcaSlicerissa ”Arrange” sijoittaa kaikkien alustojen 3MF-tiedostossa kappaleet, jotka eivät mahdu yhdessä samalle alustalle, kunkin omalle alustalleen. Kappaleiden siirtämisen alustalta toiselle ja asettelun voi kumota; alustojen lisääminen, nimeäminen, järjestäminen ja poistaminen tallentuvat suunnitelman mukana, mutta niitä ei voi kumota.
+Vienti-ikkuna tarjoaa tällöin valinnan {{ui:export.plates}}: kaikki alustat samassa tiedostossa rinnakkain kuten suunnitelmassa; yksi tiedosto alustaa kohden ZIP-pakettina (STL, 3MF ja OBJ); tai yksi alusta ensimmäisen alustan paikalle asetettuna. Viipalointiohjelma avaa kunkin tiedoston yhtenä alustana, joten jos haluat tulostaa alustat peräkkäin, valitse tiedostot alustoittain. OrcaSlicerissa ”Arrange” sijoittaa kaikkien alustojen 3MF-tiedostossa kappaleet, jotka eivät mahdu yhdessä samalle alustalle, kunkin omalle alustalleen. Kappaleiden siirtämisen alustalta toiselle, niiden asettelun, alustojen järjestämisen ja alustan poistamisen voi kumota; tyhjän alustan lisääminen ja alustan nimeäminen tallentuvat suunnitelman mukana ilman kumoamisaskelta.
 
 ## Ruudukko ja kohdistus
 
@@ -178,7 +180,9 @@ Alueiden yläpuolella oleva {{ui:workspace.search}} löytää asetuksen ilman, e
 
 ### Ulkoasu: teema ja näkymäkuutio
 
-{{ui:workspace.theme}} asettaa koko ohjelman värityksen: {{ui:workspace.themeSystem}} noudattaa tietokoneesi asetusta, ja muut vaihtoehdot ovat {{ui:workspace.themeLight}}, {{ui:workspace.themeDark}} ja {{ui:workspace.themeGraphite}}. Voit vaihtaa sen myös muokkaimen oikeassa yläkulmassa.
+{{ui:workspace.theme}} asettaa koko ohjelman värityksen: {{ui:workspace.themeSystem}} noudattaa tietokoneesi asetusta, ja muut vaihtoehdot ovat {{ui:workspace.themeLight}}, {{ui:workspace.themeSilver}}, {{ui:workspace.themeDark}} ja {{ui:workspace.themeGraphite}}. Voit vaihtaa sen myös muokkaimen oikeassa yläkulmassa.
+
+![Editori Hopea-värimaailmassa: neutraalit harmaat pinnat ja vaalea työalue.](shot:editor-silver)
 
 {{ui:workspace.shapeColors}} näyttää muotokirjaston kuvissa värin, jolla uusi muoto alkaa (sen oman tyypin värin tai sen, jonka tallensit painikkeella {{ui:inspector.saveDefaults}}). Kytke se pois päältä, jos haluat mieluummin harmaat kuvat; selaimesi muistaa valinnan.
 
@@ -189,6 +193,8 @@ Alueiden yläpuolella oleva {{ui:workspace.search}} löytää asetuksen ilman, e
 {{ui:workspace.toolbarSize}} muuttaa ylhäällä olevan valintanauhan painikkeet, sen muotovalikon, vasemmalla olevan näkymäpalkin ja oikealla olevan ominaisuuspaneelin pienemmiksi tai suuremmiksi: {{ui:workspace.toolbarSizeSmall}}, {{ui:workspace.toolbarSizeMedium}} (kuten aina ennenkin) tai {{ui:workspace.toolbarSizeLarge}}. Pieni jättää kannettavalla tietokoneella enemmän tilaa työtasolle; suureen on helpompi osua isolla näytöllä tai sormella. Suurilla painikkeilla valintanauhan ryhmät siirtyvät toiselle riville, kun ikkuna on niille liian kapea. Koko löytyy asetusten välilehdeltä {{ui:workspace.ribbon}}, säilyy tässä selaimessa ja koskee jokaista suunnitelmaa.
 
 {{ui:workspace.ribbonButtons}} poistaa valintanauhasta ryhmät ja painikkeet, joita et koskaan käytä. Avaa ryhmän lista napsauttamalla sitä: {{ui:workspace.ribbonGroupShown}} poistaa koko ryhmän, painikkeen vieressä oleva valintaruutu vain kyseisen painikkeen. {{ui:workspace.ribbonShowAll}} tuo kaiken takaisin. Ryhmä, johon ei jää yhtään painiketta, katoaa ja muut siirtyvät tiiviimmäksi, joten valintanauhaan mahtuu enemmän samalle riville.
+
+![Työtilan asetusten Valintanauha-sivu, jossa on luettelo ryhmistä ja painikkeista, jotka voi ottaa pois valintanauhasta.](shot:settings-ribbon)
 
 Poistamasi asiat häviävät vain valintanauhasta: komentohaku ([[Ctrl]]+[[K]]) löytää ne yhä, ja niiden pikanäppäin suorittaa ne edelleen. Ryhmän vieressä olevat nuolet siirtävät sitä listassa ylös- tai alaspäin ja samalla valintanauhassa; {{ui:workspace.ribbonResetOrder}} palauttaa alkuperäisen järjestyksen. Painikkeen vieressä olevat nuolet siirtävät sitä samoin ryhmänsä sisällä. Ohje pysyy aina paikallaan. Muodot-ryhmä liikkuu ja on poistettavissa siinä missä muutkin; sen paneeli avautuu yhä komentohausta. Valinta tallentuu tähän selaimeen ja kulkee tiedostossa, jonka {{ui:workspace.exportSettings}} luo. Tämä koskee 3D-muokkainta; luonnoksella on oma palkkinsa. Siellä {{ui:editor.group.clipboard}} ja {{ui:editor.group.history}} ovat alussa niin kauan kuin ne ovat 3D-valintanauhassa ennen ryhmää {{ui:editor.group.shapes}}; jos ne siirretään ryhmän {{ui:editor.group.shapes}} taakse, ne pysyvät ryhmän {{ui:sketch.group.select}} takana.
 
@@ -210,7 +216,7 @@ Asetus {{ui:workspace.classicLook}} määrittää työalueen samankaltaiseksi ku
 
 ![Asetukset kohdassa Ulkoasu: taustan ja työtason värit vaalealle teemalle sekä kytkin kaikkien kappaleiden särmäviivoille.](shot:settings-appearance)
 
-![Muokkain tummassa väriteemassa. Väriteema valitaan oikeasta yläkulmasta: Järjestelmä, Vaalea, Tumma tai Grafiitti.](shot:editor-dark)
+![Muokkain tummassa väriteemassa. Väriteema valitaan oikeasta yläkulmasta: Järjestelmä, Vaalea, Hopea, Tumma tai Grafiitti.](shot:editor-dark)
 
 ### Ulkoasu: akselinuolet ja särmäviivat
 
@@ -230,7 +236,7 @@ Sen alla oleva {{ui:workspace.holeOpacity}} määrittää, kuinka peittävinä r
 
 ### Ulkoasu: mitat työtasolla
 
-{{ui:workspace.showMoveDimensions}} näyttää vetäessäsi tai nuolinäppäimillä liikuttaessasi, kuinka paljon siirryt, ja {{ui:workspace.showOriginDimensions}} näyttää valinnan etäisyydet alustan origoon, myös silloin kun useampi kappale on valittuna. Asetuksella {{ui:workspace.dimensionsAlwaysVisible}} nämä mitat pysyvät näkyvissä pysyvästi eivätkä vain vetämisen aikana. Kun käännetty kappale on valittuna, sen kulmat näkyvät alla työtasolla; {{ui:workspace.showRotationAngles}} kytkee sen pois. Lisää luvussa [Mittaus ja muistiinpanot](chapter:measuring-and-notes).
+{{ui:workspace.showMoveDimensions}} näyttää vetäessäsi tai nuolinäppäimillä liikuttaessasi, kuinka paljon siirryt, ja {{ui:workspace.showOriginDimensions}} näyttää valinnan etäisyydet alustan origoon, myös silloin kun useampi kappale on valittuna. Asetuksella {{ui:workspace.dimensionsAlwaysVisible}} nämä mitat – ja alustan yläpuolella olevan kappaleen korkeus alustasta – pysyvät näkyvissä pysyvästi eivätkä vain vetämisen aikana. Kun käännetty kappale on valittuna, sen kulmat näkyvät alla työtasolla; {{ui:workspace.showRotationAngles}} kytkee sen pois. Lisää luvussa [Mittaus ja muistiinpanot](chapter:measuring-and-notes).
 
 ### Ohjaus: valinta ja siirtäminen
 

@@ -1,6 +1,7 @@
 "use client";
 
-import { markEscapeHandled } from "@/lib/escapeHandled";
+import { modalHoldsKeys } from "@/lib/editorKeyTargets";
+import { escapeWasHandled, markEscapeHandled } from "@/lib/escapeHandled";
 import { comboLabel } from "@/lib/keyNames";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 
@@ -71,12 +72,11 @@ export function ShapeContextMenu({ x, y, label, items, onClose }: {
       if (!menuRef.current?.contains(event.target as Node)) onClose();
     };
     const closeOnKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        // The editor, which listens later, would otherwise drop the tool or the selection with the same key (round 24).
-        markEscapeHandled(event);
-        onClose();
-      }
+      if (event.key !== "Escape" || event.isComposing || escapeWasHandled(event) || modalHoldsKeys()) return;
+      event.preventDefault();
+      // The editor, which listens later, would otherwise drop the tool or the selection with the same key (round 24).
+      markEscapeHandled(event);
+      onClose();
     };
     window.addEventListener("pointerdown", closeOutside, true);
     window.addEventListener("keydown", closeOnKey, true);
@@ -93,9 +93,13 @@ export function ShapeContextMenu({ x, y, label, items, onClose }: {
   }, [onClose]);
 
   const moveFocus = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-    event.preventDefault();
     const buttons = [...(menuRef.current?.querySelectorAll<HTMLButtonElement>("button") ?? [])];
+    if (buttons.length === 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.nativeEvent.stopPropagation();
     const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
     const next = event.key === "ArrowDown" ? (index + 1) % buttons.length : (index - 1 + buttons.length) % buttons.length;
     buttons[next]?.focus();

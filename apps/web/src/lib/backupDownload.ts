@@ -4,6 +4,7 @@ import { packCustomShapesBackup, type CustomShapeBackupItem } from "@/lib/myShap
 import type { createBackupWriter } from "@/lib/projectBackup";
 import { backupEntryPaths, backupFolderPaths, backupThumbnailPath, type BackupEntry } from "@/lib/projectBackupNames";
 import { SHARED_PROJECTS_ENDPOINT } from "@/lib/sharedProjectsEndpoint";
+import { sharedProjectThumbnailUrl } from "@/lib/sharedProjectTarget";
 import type { WorkplaneShape } from "@/types/layerling";
 
 /*
@@ -198,7 +199,7 @@ export function backupDoneKey(count: number, shapes: number) {
 
 type BackupWriter = ReturnType<typeof createBackupWriter>;
 
-type StoreDesign = { fileName: string; name: string; path?: string; thumbnailUrl?: string };
+type StoreDesign = { fileName: string; name: string; path?: string; revision?: string; thumbnailUrl?: string };
 
 /**
  * Every design of the server, in its folders, with its card picture, and the folders with nothing
@@ -208,7 +209,7 @@ type StoreDesign = { fileName: string; name: string; path?: string; thumbnailUrl
  */
 export async function writeServerBackup(writer: BackupWriter, fallbackName: string, onProgress: (index: number, total: number, name: string) => void) {
   const response = await fetch(`${SHARED_PROJECTS_ENDPOINT}?all=1`, { cache: "no-store" });
-  const payload = await response.json() as { projects?: StoreDesign[]; emptyFolders?: string[]; error?: string };
+  const payload = await response.json() as { projects?: StoreDesign[]; emptyFolders?: string[]; truncated?: boolean; error?: string };
   if (!response.ok) throw new Error(payload.error ?? `HTTP ${response.status}`);
   // An older server answers `all=1` with the top folder only: a backup of that would quietly leave out the folders.
   if (!Array.isArray(payload.emptyFolders)) throw new Error("This server cannot list all of its designs yet");
@@ -226,11 +227,18 @@ export async function writeServerBackup(writer: BackupWriter, fallbackName: stri
       continue;
     }
     writer.add(names[index], new Uint8Array(await file.arrayBuffer()));
-    const thumbnail = await projectThumbnailPngBytes(designs[index].thumbnailUrl).catch(() => null);
+    // Ask for the picture at the revision just fetched: a save between `?all=1` and here makes the listed
+    // thumbnailUrl a 404, which would quietly drop the picture from the backup.
+    const revision = file.headers.get("etag")?.replace(/^W\//, "").replace(/^"|"$/g, "");
+    const listedUrl = designs[index].thumbnailUrl;
+    const thumbnailUrl = revision && (listedUrl || (designs[index].revision && revision !== designs[index].revision))
+      ? sharedProjectThumbnailUrl(SHARED_PROJECTS_ENDPOINT, { fileName: designs[index].fileName, path: designs[index].path, revision })
+      : listedUrl;
+    const thumbnail = await projectThumbnailPngBytes(thumbnailUrl).catch(() => null);
     if (thumbnail) writer.add(backupThumbnailPath(names[index]), thumbnail);
   }
   backupFolderPaths((payload.emptyFolders ?? []).map(folderNames)).forEach((name) => writer.add(name, new Uint8Array()));
-  return { count: designs.length - skipped.length, skipped };
+  return { count: designs.length - skipped.length, skipped, truncated: Boolean(payload.truncated) };
 }
 
 /**

@@ -30,8 +30,13 @@ describe("#36 only the selected objects never go over the design's server file",
 
 describe("#40.3/#40.4 MCP answers no change the commit refused", () => {
   it("commitShapes notes why it refused", () => {
+    // The two refusals (History view open, a shape lock held) are checked in checkShapeCommitAllowed (audit gp2-06).
+    const check = slice(editor, "const checkShapeCommitAllowed = useCallback(", "const commitShapes = useCallback(");
+    expect(check).toContain("commitRefusalRef.current = reason;");
+    expect(check).toContain('fail(t("status.historyViewBlocksEdits"))');
+    expect(check).toContain('fail(t("status.shapeLockHeld"');
     const commit = slice(editor, "const commitShapes = useCallback(", "const commitPlateShapes = useCallback(");
-    expect(commit.match(/commitRefusalRef\.current = /g)?.length).toBe(2);
+    expect(commit).toContain("checkShapeCommitAllowed(next)");
   });
 
   it("the bridge turns a refused commit into an error", () => {
@@ -47,7 +52,7 @@ describe("#40.3/#40.4 MCP answers no change the commit refused", () => {
 
 describe("#40.1 get_scene and list_objects read the History view's state", () => {
   it("the scene snapshot takes the viewed shapes, no live selection and the viewed plates", () => {
-    const snapshot = slice(editor, "const mcpSceneSnapshot = useCallback(", "}, [initialSnap]);");
+    const snapshot = slice(editor, "const mcpSceneSnapshot = useCallback(", "}, []);");
     expect(snapshot).toContain("const currentShapes = view ? view.shapes : shapesRef.current;");
     expect(snapshot).toContain("selectedIds: view ? [] : selectedIdsRef.current");
     expect(snapshot).toContain("workspaceAcrossHistory(");

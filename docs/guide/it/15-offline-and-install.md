@@ -30,7 +30,7 @@ Se layerling è aperto in più schede, queste si controllano a vicenda: quando u
 
 ## Lingua e aspetto
 
-Scegli la lingua nell’elenco in alto a destra. Accanto trovi il tema: {{ui:theme.short.system}} segue le impostazioni del sistema operativo, {{ui:theme.short.light}} e {{ui:theme.short.dark}} selezionano il tema chiaro o scuro, mentre {{ui:theme.short.graphite}} applica un grigio scuro neutro.
+Scegli la lingua nell’elenco in alto a destra. Accanto trovi il tema: {{ui:theme.short.system}} segue le impostazioni del sistema operativo, {{ui:theme.short.light}}, {{ui:theme.short.silver}} e {{ui:theme.short.dark}} selezionano il tema chiaro o scuro, mentre {{ui:theme.short.graphite}} applica un grigio scuro neutro.
 
 Se te ne servono solo alcune, {{ui:common.languageChoose}} in fondo all'elenco tiene solo quelle che spunti; {{ui:common.languageShowAll}} le riporta tutte.
 
@@ -53,6 +53,7 @@ layerling non richiede né account né registrazione, quindi una classe può ini
 - **Archiviazione centrale sulla rete o sul server della scuola:** sui computer condivisi dei laboratori, dove la memoria del browser viene azzerata o gli studenti cambiano postazione, avvia layerling con `LAYERLING_SHARED_PROJECTS_DIR` e `LAYERLING_NEW_DESIGNS_ON_SERVER=always` (vedi [`docs/docker`](https://github.com/henmedia/layerling/blob/main/docs/docker/README.md)), così {{ui:dashboard.newOnServer}} resta bloccato attivo e ogni progetto viene salvato come file `.lyl` sul server.
 - **Cartelle separate per studente e revisione dell’insegnante:** su una rete locale scolastica fidata, le sottocartelle per classe o per studente nella cartella condivisa del server permettono all’insegnante di aprire qualsiasi progetto direttamente dalla pagina iniziale quando qualcuno ha bisogno di aiuto. Se gli studenti devono accedere e vedere solo i propri file, metti un reverse proxy con autenticazione (HTTP Basic Auth o SSO scolastico come Authelia, oauth2-proxy o Cloudflare Access) davanti a layerling e imposta `LAYERLING_USER_HEADER`: ogni studente ottiene una cartella isolata `.users/<user>/`, mentre l’insegnante può controllare, copiare file o aprire qualsiasi file `.users/<user>/*.lyl` dalla cartella del server.
 - **Accesso per i docenti:** Imposta in `LAYERLING_TEACHERS` i nomi di accesso dei docenti, separati da virgole (per esempio `LAYERLING_TEACHERS=prof@scuola.it`). La loro scheda del server mostra allora una cartella {{ui:shared.studentsFolder}} con le cartelle di tutti gli studenti, in sola lettura: aprire il progetto di uno studente ne crea una copia nella cartella del docente, e il file dello studente resta com'è.
+- **Uno strumento per le classi già pronto:** [classling](https://github.com/ProggroP/classling) è un progetto indipendente (AGPL-3.0), non fa parte di layerling e non l'abbiamo testato. Gli insegnanti creano classi con un codice, gli studenti accedono con il codice della classe e un soprannome, senza e-mail, e gli insegnanti distribuiscono progetti di partenza e vedono il lavoro di tutti. Funziona su un normale hosting PHP davanti all'esportazione di layerling non modificata e usa `LAYERLING_USER_HEADER` e `LAYERLING_TEACHERS`.
 
 ## Aiuto e commenti
 

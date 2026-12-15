@@ -208,7 +208,7 @@ Mai mult: [Copii de siguranță și transmitere](chapter:files-and-saving#backin
 
 ### Proiectul meu este prea mare ca să se salveze. Ce fac?
 
-Istoricul și plasele lui ocupă împreună prea mult loc. layerling a încercat deja cu mai puțini pași de istoric înainte să spună asta. Șterge istoricul în vederea istoricului, simplifică cele mai grele plase importate sau salvează un .lyl doar cu starea curentă. Nota roșie despre asta din editor are butonul {{ui:historyView.delete}}, deci nu e nevoie să deschizi vederea istoricului pentru asta. Dacă mesajul spune că un obiect este prea mare, o singură plasă sau un fișier importat depășește ce poate conține un fișier de proiect: atunci istoricul nu este de vină, iar singurul ajutor este simplificarea acelei plase sau scoaterea obiectului.
+Istoricul și plasele lui ocupă împreună prea mult loc. Limita este de 64 MB pentru datele proiectului ca text simplu, înainte de a fi împachetate; nu este dimensiunea fișierului de pe disc, care poate avea până la 512 MB împachetat. Textul trebuie citit în fila browserului dintr-o singură bucată și transformat în obiecte, ceea ce ocupă de câteva ori dimensiunea lui în memorie, iar o filă primește doar câțiva GB, indiferent câtă memorie RAM are calculatorul. layerling a încercat deja cu mai puțini pași de istoric înainte să spună asta. Șterge istoricul în vederea istoricului, simplifică cele mai grele plase importate sau salvează un .lyl doar cu starea curentă. Nota roșie despre asta din editor are butonul {{ui:historyView.delete}}, deci nu e nevoie să deschizi vederea istoricului pentru asta. Dacă mesajul spune că un obiect este prea mare, o singură plasă sau un fișier importat depășește ce poate conține un fișier de proiect: atunci istoricul nu este de vină, iar singurul ajutor este simplificarea acelei plase sau scoaterea obiectului.
 
 Mai mult: [Copii de siguranță și transmitere](chapter:files-and-saving#backing-up-and-passing-on) și [Simplificarea unei plase importate](chapter:files-and-saving#simplifying-an-imported-mesh)
 
@@ -404,7 +404,7 @@ Mai mult: [Modele repetate: rând și cerc](chapter:select-and-arrange#modele-re
 
 ### Cum aleg ce jumătate a unei divizări primește știfturile?
 
-La {{ui:split.connectors.plugs}}, {{ui:split.connectors.lip}} și {{ui:split.connectors.dovetail}}, știfturile, bordura sau pana stau întotdeauna pe jumătatea din spatele săgeții planului de tăiere (jumătatea minus), iar găurile, locașul sau canalul intră în jumătatea spre care arată săgeata (jumătatea plus). Apasă {{ui:split.swapSides}} în fereastra {{ui:split.title}} pentru a întoarce planul cu 180° pe loc — cele două jumătăți își schimbă rolurile fără a muta tăietura.
+La {{ui:split.connectors.plugs}}, {{ui:split.connectors.lip}} și {{ui:split.connectors.dovetail}}, știfturile, bordura sau pana stau întotdeauna pe jumătatea din spatele săgeții planului de tăiere (jumătatea minus), iar găurile, locașul sau canalul intră în jumătatea spre care arată săgeata (jumătatea plus). Apasă {{ui:split.swapSides}} în fereastra {{ui:split.title}} pentru a întoarce planul cu 180° pe loc — cele două jumătăți își schimbă rolurile fără a muta tăietura. O coadă de rândunică le schimbă singură la o tăietură în care jumătatea cu minus are loc pentru mai multe șanțuri decât jumătatea cu plus, ca la o piesă îngroșată doar pe o parte a tăieturii; așa fiecare tăietură își păstrează limbile.
 
 Mai mult: [Divizare](chapter:solids-and-holes#divizare)
 

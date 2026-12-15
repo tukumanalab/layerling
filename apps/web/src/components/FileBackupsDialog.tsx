@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useModalDialog } from "@/lib/useModalDialog";
+import { markEscapeHandled } from "@/lib/escapeHandled";
 import { isSaveShortcut } from "@/lib/keyPressed";
 import { Download, FolderOpen, History, Trash2, X } from "lucide-react";
 import { GuideHelpLink } from "@/components/GuideHelpLink";
@@ -58,10 +59,23 @@ export function FileBackupsDialog({ scope, onOpen, onClose }: {
   const [problem, setProblem] = useState("");
   const scopeRef = useRef(scope);
   scopeRef.current = scope;
+  const mountedRef = useRef(true);
+  const loadSeqRef = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      loadSeqRef.current += 1;
+    };
+  }, []);
 
   const load = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
     const current = scopeRef.current;
-    setBackups(current ? await fileBackupsOfDesign(current.projectId, current.fileHandle) : await listFileBackups());
+    const list = current ? await fileBackupsOfDesign(current.projectId, current.fileHandle) : await listFileBackups();
+    if (!mountedRef.current || loadSeqRef.current !== seq) return;
+    setBackups(list);
   }, []);
 
   useEffect(() => {
@@ -69,7 +83,7 @@ export function FileBackupsDialog({ scope, onOpen, onClose }: {
     const reload = () => void load();
     window.addEventListener(FILE_BACKUPS_CHANGED_EVENT, reload);
     return () => window.removeEventListener(FILE_BACKUPS_CHANGED_EVENT, reload);
-  }, [load]);
+  }, [load, scope?.projectId, scope?.fileHandle]);
 
   useEffect(() => {
     cardRef.current?.focus();
@@ -82,12 +96,13 @@ export function FileBackupsDialog({ scope, onOpen, onClose }: {
     setProblem("");
     try {
       const bytes = await readFileBackupBytes(backup.id);
+      if (!mountedRef.current) return;
       if (!bytes) throw new Error(t("backups.missing"));
       await work(bytes);
     } catch (error) {
-      setProblem(error instanceof Error ? error.message : String(error));
+      if (mountedRef.current) setProblem(error instanceof Error ? error.message : String(error));
     } finally {
-      setBusy(null);
+      if (mountedRef.current) setBusy(null);
     }
   };
 
@@ -97,9 +112,10 @@ export function FileBackupsDialog({ scope, onOpen, onClose }: {
     // Closed only once the backup opened: a backup that cannot be opened says why here, where the editor would
     // otherwise show nothing at all (Antigravity round 30).
     const result = await onOpen(file, name);
+    if (!mountedRef.current) return;
     if (result && typeof result === "object" && (result as { ok?: unknown }).ok === false) {
       const message = (result as { message?: unknown }).message;
-      throw new Error(typeof message === "string" && message ? message : "Could not open layerling project");
+      throw new Error(typeof message === "string" && message ? message : t("error.openProject"));
     }
     onClose();
   });
@@ -108,7 +124,15 @@ export function FileBackupsDialog({ scope, onOpen, onClose }: {
 
   const remove = async (backup: FileBackupMeta) => {
     if (!window.confirm(t("backups.deleteConfirm", { name: fileBackupName(backup), when: when(backup.createdAt) }))) return;
-    await deleteFileBackups([backup.id]).catch((error) => setProblem(String(error)));
+    setBusy(backup.id);
+    setProblem("");
+    try {
+      await deleteFileBackups([backup.id]);
+    } catch (error) {
+      if (mountedRef.current) setProblem(error instanceof Error ? error.message : String(error));
+    } finally {
+      if (mountedRef.current) setBusy(null);
+    }
   };
 
   const total = (backups ?? []).reduce((sum, backup) => sum + backup.size, 0);
@@ -124,8 +148,9 @@ export function FileBackupsDialog({ scope, onOpen, onClose }: {
         // Saving stays with the editor; stopped here, the browser would offer to save the web page.
         if (isSaveShortcut(event)) return;
         event.stopPropagation();
-        if (event.key === "Escape") {
+        if (event.key === "Escape" && !event.nativeEvent.isComposing) {
           event.preventDefault();
+          markEscapeHandled(event.nativeEvent);
           onClose();
         }
       }}

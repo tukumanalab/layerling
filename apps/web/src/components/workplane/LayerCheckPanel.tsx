@@ -101,7 +101,7 @@ function LayerSlider({
   }, [result.layers, maxArea, count]);
   const pick = (event: PointerEvent<HTMLElement>) => {
     const rect = trackRef.current?.getBoundingClientRect();
-    if (!rect) return;
+    if (!rect || rect.height <= 0) return;
     onLayer(fromY(((event.clientY - rect.top) / rect.height) * height));
   };
   const current = result.layers[layer - 1];
@@ -159,6 +159,7 @@ function LayerSlider({
         aria-label={t("layerCheck.view.chart")}
         onPointerDown={(event) => {
           const rect = event.currentTarget.getBoundingClientRect();
+          if (rect.height <= 0) return;
           onLayer(fromY(((event.clientY - rect.top) / rect.height) * height));
         }}
       >
@@ -228,9 +229,16 @@ export function LayerCheckPanel({
   const key = (event: KeyboardEvent<HTMLElement>) => {
     // With Ctrl, Cmd or Alt the keys are the browser's (Ctrl+N, Ctrl+Page Up), not the layers'.
     if (!count || event.ctrlKey || event.metaKey || event.altKey) return;
+    // Native controls inside the layer view keep their own arrows, Home/End and Space
+    // (speed select, range-from slider, ghost checkbox); buttons keep Space to activate themselves.
+    if (event.target instanceof HTMLElement) {
+      if (event.target.matches("input, select, textarea") || event.target.isContentEditable) return;
+      if (event.key === " " && event.target.closest("button, a[href]")) return;
+    }
     const go = (layer: number) => {
       event.preventDefault();
       event.stopPropagation();
+      event.nativeEvent.stopPropagation();
       onView({ layer: Math.min(count, Math.max(1, layer)), playing: false });
     };
     if (event.key === "ArrowUp" || event.key === "ArrowRight") go(view.layer + 1);
@@ -242,10 +250,12 @@ export function LayerCheckPanel({
     else if (event.key === " ") {
       event.preventDefault();
       event.stopPropagation();
+      event.nativeEvent.stopPropagation();
       onView({ playing: !view.playing, ...(view.layer >= count ? { layer: 1 } : {}) });
     } else if (pressedKey(event) === "n") {
       event.preventDefault();
       event.stopPropagation();
+      event.nativeEvent.stopPropagation();
       onStep(event.shiftKey ? -1 : 1);
     }
   };

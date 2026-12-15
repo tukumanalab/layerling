@@ -4,6 +4,7 @@ import { EdgeTable } from "@/lib/edgeTable";
 import { weldFlatOnGrid } from "@/lib/gridWeld";
 import { createLocalId } from "@/lib/localIds";
 import { loadedManifoldRuntime, manifoldLoaderKnown, onManifoldReady, requestManifoldRuntime } from "@/lib/manifoldHandle";
+import { openingSvgTag, openingSvgTagAt } from "@/lib/svgScale";
 import type { ManifoldToplevel } from "manifold-3d";
 import type { WorkplaneShape } from "@/types/layerling";
 
@@ -176,9 +177,10 @@ export function validateSvgSourcePreflight(source: string) {
  * none and inline colours were lost (Antigravity round 39). Browsers draw such a file as SVG all the same.
  */
 export function withSvgNamespace(source: string) {
-  const tag = /<svg(?=[\s/>])[^>]*>/i.exec(source);
-  if (!tag || /\sxmlns\s*=/i.test(tag[0])) return source;
-  return source.slice(0, tag.index) + '<svg xmlns="http://www.w3.org/2000/svg"' + source.slice(tag.index + 4);
+  // The root itself, not an <svg> named in a comment before it (as openingSvgTag reads the page).
+  const opening = openingSvgTagAt(source);
+  if (!opening || /\sxmlns\s*=/i.test(opening.tag)) return source;
+  return source.slice(0, opening.index) + '<svg xmlns="http://www.w3.org/2000/svg"' + source.slice(opening.index + 4);
 }
 
 export function normalizeSvgUseReferences(source: string) {
@@ -190,7 +192,9 @@ export function normalizeSvgUseReferences(source: string) {
   });
 
   if (/\bxlink:href\s*=/i.test(normalized) && !/\bxmlns:xlink\s*=/i.test(normalized)) {
-    normalized = normalized.replace(/<svg\b/i, '<svg xmlns:xlink="http://www.w3.org/1999/xlink"');
+    // On the root: written into an <svg> named in a comment before it, the prefix stayed unbound and the file unreadable.
+    const opening = openingSvgTagAt(normalized);
+    if (opening) normalized = `${normalized.slice(0, opening.index)}<svg xmlns:xlink="http://www.w3.org/1999/xlink"${normalized.slice(opening.index + 4)}`;
   }
   return normalized;
 }
@@ -563,11 +567,13 @@ const SVG_PATH_PARAMETERS: Record<string, number> = { m: 2, l: 2, h: 1, v: 1, c:
 export function svgPathArcsAsCurves(d: string): string | null {
   let at = 0;
   const skip = () => { while (at < d.length && /[\s,]/.test(d[at])) at += 1; };
+  const numberPattern = /[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/y;
   const numberAt = () => {
     skip();
-    const match = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/.exec(d.slice(at));
+    numberPattern.lastIndex = at;
+    const match = numberPattern.exec(d);
     if (!match) return null;
-    at += match[0].length;
+    at = numberPattern.lastIndex;
     return Number(match[0]);
   };
   const flagAt = () => {
@@ -694,10 +700,11 @@ function fillAlpha(fill: string | undefined) {
   const longHexAlpha = normalized.match(/^#[0-9a-f]{6}([0-9a-f]{2})$/i)?.[1];
   if (longHexAlpha) return Number.parseInt(longHexAlpha, 16) / 255;
 
-  const functional = normalized.match(/^(?:rgba|hsla)\([^,]+,[^,]+,[^,]+,\s*([^)]+)\)$/i)?.[1];
+  const functional = normalized.match(/^(?:rgba|hsla)\([^,]+,[^,]+,[^,]+,\s*([^)]+)\)$/i)?.[1]
+    ?? normalized.match(/^(?:rgba?|hsla?)\([^/]+\/\s*([^)]+)\)$/i)?.[1];
   if (!functional) return 1;
-  if (functional.trim().endsWith("%")) return Number.parseFloat(functional) / 100;
-  return Number.parseFloat(functional);
+  const parsed = functional.trim().endsWith("%") ? Number.parseFloat(functional) / 100 : Number.parseFloat(functional);
+  return Number.isFinite(parsed) ? parsed : 0;
 }
 
 function strokeAlpha(stroke: string | undefined) {
@@ -1820,19 +1827,22 @@ export type SvgPage = { x: number; y: number; width: number; height: number };
  * page, and their place on it is what keeps them lined up (#258).
  */
 export function svgPageOfDrawing(source: string): SvgPage | null {
-  const tag = /<svg\b[^>]*>/i.exec(source)?.[0];
+  const tag = openingSvgTag(source);
   if (!tag) return null;
   // The attribute itself, after a space: \b also matched behind the hyphen of stroke-width, and a drawing with
   // stroke-width="1.5" and no viewBox took a page 1.5 wide (Antigravity, round 34).
   const attribute = (name: string) => new RegExp(`\\s${name}\\s*=\\s*["']([^"']*)["']`, "i").exec(tag)?.[1];
   const viewBox = attribute("viewBox");
   if (viewBox) {
-    const [x, y, width, height] = viewBox.trim().split(/[\s,]+/).map(Number);
-    if ([x, y, width, height].every(Number.isFinite) && width > 0 && height > 0) return { x, y, width, height };
+    const parts = viewBox.trim().split(/[\s,]+/).map(Number);
+    if (parts.length === 4 && parts.every(Number.isFinite) && parts[2] > 0 && parts[3] > 0) {
+      return { x: parts[0], y: parts[1], width: parts[2], height: parts[3] };
+    }
   }
   const pixels = (value: string | undefined) => {
-    const match = value === undefined ? null : /^\s*(\d+(?:\.\d+)?)\s*(?:px)?\s*$/i.exec(value);
-    return match ? Number(match[1]) : null;
+    const match = value === undefined ? null : /^\s*([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)\s*(?:px)?\s*$/i.exec(value);
+    const parsed = match ? Number(match[1]) : Number.NaN;
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
   };
   const width = pixels(attribute("width"));
   const height = pixels(attribute("height"));
@@ -1870,10 +1880,33 @@ export function importedShapeFromSvgWithReport(
 /** More colours than this and a drawing is not split by colour (#818): a traced or shaded picture has a colour for every shade. */
 export const MAX_SVG_COLOUR_PARTS = 12;
 
+/** Converts CSS Color 4 alpha forms (#rgba, #rrggbbaa, rgb/hsl with `/ alpha`) that THREE.Color rejects to #rrggbb. */
+function cssAlphaColorToHex(value: string | undefined): string | null {
+  const trimmed = value?.trim();
+  if (!trimmed) return null;
+  const shortHex = /^#([0-9a-f])([0-9a-f])([0-9a-f])[0-9a-f]$/i.exec(trimmed);
+  if (shortHex) return `#${shortHex[1]}${shortHex[1]}${shortHex[2]}${shortHex[2]}${shortHex[3]}${shortHex[3]}`.toLowerCase();
+  const longHex = /^#([0-9a-f]{6})[0-9a-f]{2}$/i.exec(trimmed);
+  if (longHex) return `#${longHex[1]}`.toLowerCase();
+  const slash = /^(rgba?|hsla?)\(\s*([^/,]+)\s+([^/,]+)\s+([^/,]+?)\s*\/\s*[^)]+\)$/i.exec(trimmed);
+  if (slash) {
+    const fn = slash[1].toLowerCase().startsWith("rgb") ? "rgb" : "hsl";
+    try {
+      return `#${new THREE.Color(`${fn}(${slash[2]}, ${slash[3]}, ${slash[4]})`).getHexString()}`;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 /** The colour a profile path is drawn in: its fill, or for an outline its stroke. */
 function profilePathColour(path: THREE.ShapePath) {
-  if (pathHasVisibleFill(path)) return `#${path.color.getHexString()}`;
-  const stroke = (path as THREE.ShapePath & { userData?: { style?: SvgPathStyle } }).userData?.style?.stroke;
+  const style = (path as THREE.ShapePath & { userData?: { style?: SvgPathStyle } }).userData?.style;
+  if (pathHasVisibleFill(path)) return cssAlphaColorToHex(style?.fill) ?? `#${path.color.getHexString()}`;
+  const stroke = style?.stroke;
+  const parsed = cssAlphaColorToHex(stroke);
+  if (parsed) return parsed;
   try {
     return `#${new THREE.Color(stroke ?? "#000000").getHexString()}`;
   } catch {

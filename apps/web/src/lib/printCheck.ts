@@ -80,7 +80,8 @@ export function printCheckMinimumWall(nozzle: number) {
 
 export function normalizePrintCheckOptions(given: Partial<PrintCheckOptions> = {}): PrintCheckOptions {
   const [min, max] = PRINT_CHECK_NOZZLE_LIMITS;
-  const nozzle = typeof given.nozzle === "number" ? given.nozzle : Number(given.nozzle);
+  const rawNozzle: unknown = given.nozzle;
+  const nozzle = typeof rawNozzle === "number" ? rawNozzle : typeof rawNozzle === "string" && rawNozzle.trim() !== "" ? Number(rawNozzle) : Number.NaN;
   return {
     nozzle: Number.isFinite(nozzle) ? Math.min(max, Math.max(min, nozzle)) : PRINT_CHECK_DEFAULT_NOZZLE_MM,
     overhangAngle: normalizeOverhangAngle(given.overhangAngle, DEFAULT_OVERHANG_ANGLE),
@@ -163,7 +164,7 @@ export function measureThinWalls(
     const vx = cx - ax, vy = cy - ay, vz = cz - az;
     const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
     const length = Math.hypot(nx, ny, nz);
-    if (length < 1e-12) continue;
+    if (!Number.isFinite(length) || length < 1e-12) continue;
     normals[tri * 3] = nx / length;
     normals[tri * 3 + 1] = ny / length;
     normals[tri * 3 + 2] = nz / length;
@@ -207,8 +208,10 @@ export function measureThinWalls(
   for (let tri = 0; tri < triangles; tri += 1) offsets[tri + 1] = offsets[tri] + splits[tri] * splits[tri];
 
   const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(positions), 3));
-  geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(indices), 1));
+  const posArray = positions instanceof Float32Array ? positions : new Float32Array(positions);
+  const idxArray = indices instanceof Uint32Array ? indices : new Uint32Array(indices);
+  geometry.setAttribute("position", new THREE.BufferAttribute(posArray, 3));
+  geometry.setIndex(new THREE.BufferAttribute(idxArray, 1));
   // indirect: the tree keeps the triangles in their order. Without it the tree sorts them, a hit's faceIndex is a
   // place in the sorted list, and "the ray hit its own triangle" below compared two different numberings: a thin
   // wall went unseen whenever the far face happened to sit at this triangle's number.
@@ -218,22 +221,48 @@ export function measureThinWalls(
   const thinCount = new Uint32Array(triangles);
   try {
     const ray = new THREE.Ray();
+    const castPiece = (tri: number, baseOffset: number, pieceIndex: number, nx: number, ny: number, nz: number, a0: number, a1: number, a2: number, b0: number, b1: number, b2: number, c0: number, c1: number, c2: number) => {
+      ray.origin.set((a0 + b0 + c0) / 3 - nx * RAY_OFFSET, (a1 + b1 + c1) / 3 - ny * RAY_OFFSET, (a2 + b2 + c2) / 3 - nz * RAY_OFFSET);
+      const hit = bvh.raycastFirst(ray, THREE.DoubleSide, RAY_OFFSET, minimumWall);
+      if (!hit?.face || hit.faceIndex === tri) return;
+      // The far face leaves the material (it faces along the ray) and runs nearly parallel to this one.
+      if (hit.face.normal.dot(ray.direction) < WALL_PARALLEL_COS) return;
+      const across = hit.distance + RAY_OFFSET;
+      if (across >= minimumWall) return;
+      thickness[baseOffset + pieceIndex] = across;
+      thinCount[tri] += 1;
+    };
     for (let tri = 0; tri < triangles; tri += 1) {
       const n = splits[tri];
       if (!n) continue;
       const nx = normals[tri * 3], ny = normals[tri * 3 + 1], nz = normals[tri * 3 + 2];
       ray.direction.set(-nx, -ny, -nz);
-      forEachPiece(corners.subarray(tri * 9, tri * 9 + 9), n, (index, a, b, c) => {
-        ray.origin.set((a[0] + b[0] + c[0]) / 3 - nx * RAY_OFFSET, (a[1] + b[1] + c[1]) / 3 - ny * RAY_OFFSET, (a[2] + b[2] + c[2]) / 3 - nz * RAY_OFFSET);
-        const hit = bvh.raycastFirst(ray, THREE.DoubleSide, RAY_OFFSET, minimumWall);
-        if (!hit?.face || hit.faceIndex === tri) return;
-        // The far face leaves the material (it faces along the ray) and runs nearly parallel to this one.
-        if (hit.face.normal.dot(ray.direction) < WALL_PARALLEL_COS) return;
-        const across = hit.distance + RAY_OFFSET;
-        if (across >= minimumWall) return;
-        thickness[offsets[tri] + index] = across;
-        thinCount[tri] += 1;
-      });
+      const base = tri * 9;
+      const ax = corners[base], ay = corners[base + 1], az = corners[base + 2];
+      const abx = corners[base + 3] - ax, aby = corners[base + 4] - ay, abz = corners[base + 5] - az;
+      const acx = corners[base + 6] - ax, acy = corners[base + 7] - ay, acz = corners[base + 8] - az;
+      const baseOffset = offsets[tri];
+      let index = 0;
+      for (let i = 0; i < n; i += 1) {
+        for (let j = 0; j < n - i; j += 1) {
+          const p0x = ax + (abx * i + acx * j) / n;
+          const p0y = ay + (aby * i + acy * j) / n;
+          const p0z = az + (abz * i + acz * j) / n;
+          const p1x = ax + (abx * (i + 1) + acx * j) / n;
+          const p1y = ay + (aby * (i + 1) + acy * j) / n;
+          const p1z = az + (abz * (i + 1) + acz * j) / n;
+          const p2x = ax + (abx * i + acx * (j + 1)) / n;
+          const p2y = ay + (aby * i + acy * (j + 1)) / n;
+          const p2z = az + (abz * i + acz * (j + 1)) / n;
+          castPiece(tri, baseOffset, index++, nx, ny, nz, p0x, p0y, p0z, p1x, p1y, p1z, p2x, p2y, p2z);
+          if (j < n - i - 1) {
+            const p3x = ax + (abx * (i + 1) + acx * (j + 1)) / n;
+            const p3y = ay + (aby * (i + 1) + acy * (j + 1)) / n;
+            const p3z = az + (abz * (i + 1) + acz * (j + 1)) / n;
+            castPiece(tri, baseOffset, index++, nx, ny, nz, p1x, p1y, p1z, p3x, p3y, p3z, p2x, p2y, p2z);
+          }
+        }
+      }
     }
   } finally {
     geometry.boundsTree = undefined;
@@ -282,22 +311,48 @@ export function measureThinWalls(
     found.triangles.push(tri);
     const n = splits[tri];
     const share = areas[tri] / (n * n);
-    forEachPiece(corners.subarray(tri * 9, tri * 9 + 9), n, (index, a, b, c) => {
-      const across = thickness[offsets[tri] + index];
+    const gatherPiece = (pieceIndex: number, a0: number, a1: number, a2: number, b0: number, b1: number, b2: number, c0: number, c1: number, c2: number) => {
+      const across = thickness[offsets[tri] + pieceIndex];
       if (!across) return;
       found.areaMm2 += share;
-      for (const corner of [a, b, c]) {
-        for (let axis = 0; axis < 3; axis += 1) {
-          found.box.min[axis] = Math.min(found.box.min[axis], corner[axis]);
-          found.box.max[axis] = Math.max(found.box.max[axis], corner[axis]);
-        }
-      }
+      const bMin = found.box.min, bMax = found.box.max;
+      bMin[0] = Math.min(bMin[0], a0, b0, c0);
+      bMin[1] = Math.min(bMin[1], a1, b1, c1);
+      bMin[2] = Math.min(bMin[2], a2, b2, c2);
+      bMax[0] = Math.max(bMax[0], a0, b0, c0);
+      bMax[1] = Math.max(bMax[1], a1, b1, c1);
+      bMax[2] = Math.max(bMax[2], a2, b2, c2);
       if (across < found.thinnestMm) {
         found.thinnestMm = across;
-        found.point = [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3];
+        found.point = [(a0 + b0 + c0) / 3, (a1 + b1 + c1) / 3, (a2 + b2 + c2) / 3];
         found.owner = options.owners ? Number(options.owners[tri]) : -1;
       }
-    });
+    };
+    const base = tri * 9;
+    const ax = corners[base], ay = corners[base + 1], az = corners[base + 2];
+    const abx = corners[base + 3] - ax, aby = corners[base + 4] - ay, abz = corners[base + 5] - az;
+    const acx = corners[base + 6] - ax, acy = corners[base + 7] - ay, acz = corners[base + 8] - az;
+    let index = 0;
+    for (let i = 0; i < n; i += 1) {
+      for (let j = 0; j < n - i; j += 1) {
+        const p0x = ax + (abx * i + acx * j) / n;
+        const p0y = ay + (aby * i + acy * j) / n;
+        const p0z = az + (abz * i + acz * j) / n;
+        const p1x = ax + (abx * (i + 1) + acx * j) / n;
+        const p1y = ay + (aby * (i + 1) + acy * j) / n;
+        const p1z = az + (abz * (i + 1) + acz * j) / n;
+        const p2x = ax + (abx * i + acx * (j + 1)) / n;
+        const p2y = ay + (aby * i + acy * (j + 1)) / n;
+        const p2z = az + (abz * i + acz * (j + 1)) / n;
+        gatherPiece(index++, p0x, p0y, p0z, p1x, p1y, p1z, p2x, p2y, p2z);
+        if (j < n - i - 1) {
+          const p3x = ax + (abx * (i + 1) + acx * (j + 1)) / n;
+          const p3y = ay + (aby * (i + 1) + acy * (j + 1)) / n;
+          const p3z = az + (abz * (i + 1) + acz * (j + 1)) / n;
+          gatherPiece(index++, p1x, p1y, p1z, p3x, p3y, p3z, p2x, p2y, p2z);
+        }
+      }
+    }
   }
 
   const kept = [...gathered.values()].filter((place) => place.areaMm2 >= minArea).sort((p, q) => p.thinnestMm - q.thinnestMm);
@@ -532,10 +587,15 @@ export async function checkPrint(source: readonly WorkplaneShape[], given: Parti
     } else {
       const mesh = whole.getMesh();
       try {
-        const positions = new Float32Array((mesh.vertProperties.length / mesh.numProp) * 3);
-        for (let vertex = 0; vertex < positions.length / 3; vertex += 1) {
-          for (let axis = 0; axis < 3; axis += 1) positions[vertex * 3 + axis] = mesh.vertProperties[vertex * mesh.numProp + axis];
-        }
+        const positions = mesh.numProp === 3
+          ? new Float32Array(mesh.vertProperties)
+          : (() => {
+            const out = new Float32Array((mesh.vertProperties.length / mesh.numProp) * 3);
+            for (let vertex = 0; vertex < out.length / 3; vertex += 1) {
+              for (let axis = 0; axis < 3; axis += 1) out[vertex * 3 + axis] = mesh.vertProperties[vertex * mesh.numProp + axis];
+            }
+            return out;
+          })();
         // A support rib is two lines thick and its bridges one line wide, on purpose (Discussion #1385).
         const ribs = new Set(owners.flatMap((shape, index) => (isSupportRib(shape) ? [index] : [])));
         // A breakaway base's socket floor is one layer thick, on purpose (#1633).
@@ -561,9 +621,14 @@ export async function checkPrint(source: readonly WorkplaneShape[], given: Parti
       try {
         // A piece taken apart from the others keeps their runs, empty: only runs with triangles name an owner.
         const owned = new Set<number>();
-        triangleOwners(mesh, ownerOf).forEach((owner) => {
+        const runs = mesh.runOriginalID ?? new Uint32Array();
+        const starts = mesh.runIndex ?? new Uint32Array();
+        for (let run = 0; run < runs.length; run += 1) {
+          const end = run + 1 < starts.length ? starts[run + 1] : mesh.triVerts.length;
+          if (starts[run] >= end) continue;
+          const owner = ownerOf.get(runs[run]) ?? -1;
           if (owner >= 0) owned.add(owner);
-        });
+        }
         return [...owned].sort((p, q) => p - q);
       } finally {
         disposeManifold(mesh);
@@ -586,7 +651,9 @@ export async function checkPrint(source: readonly WorkplaneShape[], given: Parti
       const box = boxOf(piece);
       const onPlate = box.min[1] <= PRINT_CHECK_TOUCH_MM;
       const heightMm = Math.max(0, box.max[1] - Math.max(0, box.min[1]));
-      const footprintMm2 = onPlate ? sectionArea(piece, PRINT_CHECK_FOOTPRINT_HEIGHT_MM, created) : null;
+      // A piece lower than the first layer's middle is cut through its own middle: cut above it, it showed no footprint at all.
+      const footprintAt = box.max[1] > Math.max(0, box.min[1]) ? Math.min(PRINT_CHECK_FOOTPRINT_HEIGHT_MM, (Math.max(0, box.min[1]) + box.max[1]) / 2) : PRINT_CHECK_FOOTPRINT_HEIGHT_MM;
+      const footprintMm2 = onPlate ? sectionArea(piece, footprintAt, created) : null;
       return {
         key: `piece-${index + 1}`,
         ids: list.map((owner) => owners[owner].id),
@@ -623,7 +690,8 @@ export async function checkPrint(source: readonly WorkplaneShape[], given: Parti
         const hitA = { point: new THREE.Vector3(), distance: 0, faceIndex: 0 };
         const hitB = { point: new THREE.Vector3(), distance: 0, faceIndex: 0 };
         const bvh = geometryOfPiece(i).boundsTree as MeshBVH;
-        if (bvh.closestPointToGeometry(geometryOfPiece(j), identity, hitA, hitB, 0, PRINT_CHECK_TOUCH_MM)) root[find(i)] = find(j);
+        const hit = bvh.closestPointToGeometry(geometryOfPiece(j), identity, hitA, hitB, PRINT_CHECK_TOUCH_MM, PRINT_CHECK_TOUCH_MM);
+        if (hit && hitA.distance <= PRINT_CHECK_TOUCH_MM) root[find(i)] = find(j);
       }
     }
     const standing = new Set(pieces.flatMap((piece, index) => (piece.onPlate ? [find(index)] : [])));

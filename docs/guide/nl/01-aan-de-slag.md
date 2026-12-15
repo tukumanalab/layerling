@@ -13,7 +13,7 @@ Open [layerling.com](https://layerling.com/). Klik op de startpagina op {{ui:das
 
 Heb je al een bestand waarmee je verder wilt, gebruik dan {{ui:dashboard.importGeometry}}. Dat werkt voor layerling-ontwerpen (`.lyl`) en ook voor STL-, OBJ-, 3MF-, STEP- en SVG-bestanden.
 
-Al je ontwerpen verschijnen later op de startpagina met een voorbeeldafbeelding. Ze worden bewaard in de opslag van je browser en na elke wijziging automatisch opgeslagen, dus er is geen knop om op te slaan. **layerling neemt geen verantwoordelijkheid voor ontwerpen die in de browser bewaard worden.** Een browser kan haperen, of een browserupdate kan problemen geven, dus maak af en toe een back-up van je ontwerpen met {{ui:dashboard.backupAll}} op de startpagina, of sla ze op als bestanden. Een back-up komt terug met {{ui:dashboard.restoreBackup}}. Hoe je ontwerpen in een bestand verpakt en doorgeeft, lees je in [Bestanden en opslaan](chapter:bestanden-en-opslaan). Wil je een herinnering, zet dan {{ui:workspace.confirmTabClose}} aan in de instellingen (het tandwiel in het lint): de browser vraagt dan om bevestiging voordat een tabblad met een open ontwerp wordt gesloten of herladen. Deze instelling geldt voor elk ontwerp in deze browser.
+Al je ontwerpen verschijnen later op de startpagina met een voorbeeldafbeelding. Ze worden bewaard in de opslag van je browser en na elke wijziging automatisch opgeslagen, dus er is geen knop om op te slaan. **layerling neemt geen verantwoordelijkheid voor ontwerpen die in de browser bewaard worden.** Een browser kan haperen, of een browserupdate kan problemen geven, dus maak af en toe een back-up van je ontwerpen met {{ui:dashboard.backupAll}} op de startpagina, of sla ze op als bestanden. Een back-up komt terug met {{ui:dashboard.restoreBackup}}. Hoe je ontwerpen in een bestand verpakt en doorgeeft, lees je in [Bestanden en opslaan](chapter:bestanden-en-opslaan). Wil je een herinnering, zet dan {{ui:workspace.confirmTabClose}} aan in de instellingen (het tandwiel in de titelregel): de browser vraagt dan om bevestiging voordat een tabblad met een open ontwerp wordt gesloten of herladen. Deze instelling geldt voor elk ontwerp in deze browser.
 
 ## De editor in één oogopslag
 
@@ -25,7 +25,7 @@ Al je ontwerpen verschijnen later op de startpagina met een voorbeeldafbeelding.
 - **Links** staat de weergavebalk, met de weergavekubus erboven. Daarmee beweeg je door de scène, meer daarover in [Weergave en werkvlak](chapter:weergave-en-werkvlak).
 - **Naast de weergavebalk** gaat de **objectenlijst** open ([[Ctrl]]+[[Shift]]+[[O]]), met alle vormen van het ontwerp. Meer in [Selecteren en schikken](chapter:selecteren-en-schikken).
 - **Linksboven in de weergave** verschijnt de **statusmelding** als layerling je iets te zeggen heeft, bijvoorbeeld wat een gereedschap van je verwacht. Is er niets te zeggen, dan is ze er niet. Na een stap zoals samenvoegen zegt ze kort wat er gebeurd is en biedt {{ui:shortcuts.undo}} aan; {{ui:workspace.showStepNotices}} in de instellingen zet deze meldingen uit.
-- **Gereedschapsvensters** gaan open boven het werkvlak als je een gereedschap start, zoals {{ui:editor.tool.fillet}}, {{ui:editor.tool.array}} of {{ui:editor.tool.hollow}}. Schuif ze aan hun titelbalk opzij als ze iets bedekken.
+- **Gereedschapsvensters** gaan open boven het werkvlak als je een gereedschap start, zoals afronden, patroon of uithollen. Schuif ze aan hun titelbalk opzij als ze iets bedekken.
 - **Helemaal bovenaan** wissel je tussen {{ui:editor.modeGeometry}} en {{ui:editor.modeSketch}}, geef je het ontwerp een andere naam en kies je taal en kleurenschema.
 
 ## De knoppen rond het werkvlak
@@ -50,7 +50,7 @@ Houd de muis boven een knop om de naam te zien. Weet je niet zeker wat een knop 
 
 ### Thema
 
-{{ui:common.theme}} helemaal bovenaan bepaalt hoe layerling eruitziet: zoals je systeem, licht, donker of grafiet.
+{{ui:common.theme}} helemaal bovenaan bepaalt hoe layerling eruitziet: zoals je systeem, licht, zilver, donker of grafiet.
 
 ### Ontwerp hernoemen
 

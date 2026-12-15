@@ -13,7 +13,7 @@ Otevřete [layerling.com](https://layerling.com/) a na úvodní stránce klikně
 
 Máte-li soubor, ve kterém chcete pokračovat, zvolte {{ui:dashboard.importGeometry}}. Otevřít lze projekty Layerlingu (`.lyl`) i soubory STL, OBJ, 3MF, STEP a SVG.
 
-Všechny projekty se později zobrazují na úvodní stránce s náhledem. Uchovávají se v úložišti prohlížeče a ukládají automaticky po každé změně, proto zde není tlačítko pro ukládání. **Layerling nenese odpovědnost za projekty uložené v prohlížeči.** Prohlížeč může selhat nebo jeho aktualizace může způsobit potíže, proto si projekty čas od času zálohujte tlačítkem {{ui:dashboard.backupAll}} na úvodní stránce, nebo je uložte jako soubory. Záloha se vrátí tlačítkem {{ui:dashboard.restoreBackup}}. Jak projekty zabalit do souboru a předat dál, vysvětluje kapitola [Soubory a ukládání](chapter:files-and-saving). Pokud chceš připomínku, zapni v nastavení (ozubené kolo na pásu) {{ui:workspace.confirmTabClose}}: prohlížeč se pak zeptá, než se karta s otevřeným návrhem zavře nebo obnoví. Toto nastavení platí pro každý návrh v tomto prohlížeči.
+Všechny projekty se později zobrazují na úvodní stránce s náhledem. Uchovávají se v úložišti prohlížeče a ukládají automaticky po každé změně, proto zde není tlačítko pro ukládání. **Layerling nenese odpovědnost za projekty uložené v prohlížeči.** Prohlížeč může selhat nebo jeho aktualizace může způsobit potíže, proto si projekty čas od času zálohujte tlačítkem {{ui:dashboard.backupAll}} na úvodní stránce, nebo je uložte jako soubory. Záloha se vrátí tlačítkem {{ui:dashboard.restoreBackup}}. Jak projekty zabalit do souboru a předat dál, vysvětluje kapitola [Soubory a ukládání](chapter:files-and-saving). Pokud chceš připomínku, zapni v nastavení (ozubené kolo v titulním řádku) {{ui:workspace.confirmTabClose}}: prohlížeč se pak zeptá, než se karta s otevřeným návrhem zavře nebo obnoví. Toto nastavení platí pro každý návrh v tomto prohlížeči.
 
 ## Přehled editoru
 
@@ -25,7 +25,7 @@ Všechny projekty se později zobrazují na úvodní stránce s náhledem. Uchov
 - **Vlevo** najdete **lištu pohledu** a nad ní **orientační krychli**. Jejich použití popisuje kapitola [Pohled a pracovní rovina](chapter:view-and-workplane).
 - **Vedle lišty pohledu** se otevírá **seznam objektů** ([[Ctrl]]+[[Shift]]+[[O]]) se všemi tvary návrhu. Víc v kapitole [Výběr a uspořádání](chapter:select-and-arrange).
 - **Vlevo nahoře v pohledu** se objeví **stavová zpráva**, když vám layerling chce něco sdělit, třeba co nástroj právě očekává. Když není co říct, není vidět. Po kroku, jako je sjednocení, krátce řekne, co se stalo, a nabídne {{ui:shortcuts.undo}}; volba {{ui:workspace.showStepNotices}} v nastavení tyto zprávy vypne.
-- **Okna nástrojů** se otevírají nad pracovní rovinou, když spustíte nástroj jako {{ui:editor.tool.fillet}}, {{ui:editor.tool.array}} nebo {{ui:editor.tool.hollow}}. Za záhlaví je odsunete stranou, když něco zakrývají.
+- **Okna nástrojů** se otevírají nad pracovní rovinou, když spustíte nástroj jako zaoblení, pole nebo vydlabání. Za záhlaví je odsunete stranou, když něco zakrývají.
 - **Úplně nahoře** přepínáte mezi {{ui:editor.modeGeometry}} a {{ui:editor.modeSketch}}, přejmenováváte projekt a volíte jazyk a barevný motiv.
 
 ## Tlačítka kolem pracovní plochy
@@ -50,7 +50,7 @@ Najeďte myší na tlačítko a uvidíte jeho název. Pokud si nejste jistí, co
 
 ### Barevný motiv
 
-{{ui:common.theme}} úplně nahoře určuje vzhled layerlingu: podle systému, světlý, tmavý nebo grafitový.
+{{ui:common.theme}} úplně nahoře určuje vzhled layerlingu: podle systému, světlý, stříbrný, tmavý nebo grafitový.
 
 ### Přejmenovat projekt
 

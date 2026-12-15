@@ -69,11 +69,16 @@ export function InstallAppHint({ variant = "dashboard" }: { variant?: "dashboard
     sync();
     // On the start page it stands there at once; in the editor it comes after someone has worked a while,
     // and floats above the work area until it is answered.
-    const timer = variant === "editor" ? window.setTimeout(() => {
+    let timer: number | null = variant === "editor" ? window.setTimeout(() => {
+      timer = null;
       if (!runsAsInstalledApp()) setVisible(true);
     }, EDITOR_DELAY_MS) : null;
     if (variant !== "editor") setVisible(true);
     const installed = () => {
+      if (timer !== null) {
+        window.clearTimeout(timer);
+        timer = null;
+      }
       setVisible(false);
       try {
         window.localStorage.setItem(INSTALLED_KEY, "1");
@@ -118,11 +123,16 @@ export function InstallAppHint({ variant = "dashboard" }: { variant?: "dashboard
   };
 
   const install = async () => {
-    if (!prompt) return;
-    await prompt.prompt();
-    const choice = await prompt.userChoice.catch(() => null);
+    const current = prompt;
+    if (!current) return;
     window.__layerlingInstallPrompt = null;
     setPrompt(null);
+    try {
+      await current.prompt();
+    } catch {
+      return;
+    }
+    const choice = await current.userChoice.catch(() => null);
     if (choice?.outcome === "accepted") setVisible(false);
   };
 

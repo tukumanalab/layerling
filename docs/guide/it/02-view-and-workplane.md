@@ -69,19 +69,20 @@ Sul bordo sinistro c’è una barra stretta. Tutti i suoi pulsanti, dall’alto 
 | {{icon:ToolbarNoteIcon}} | {{ui:editor.tool.note}} | Mette una nota sul progetto | [[N]] |
 | {{icon:eye}} | {{ui:visibility.notes}} | Mostra o nasconde le note e i punti di riferimento | [[Shift]]+[[N]] |
 
-Alcuni pulsanti compaiono solo dove servono: i due per le dita su uno schermo touch, la seconda vista su un computer, e l’occhio e la freccia del piano di lavoro mentre è su una faccia. Con {{ui:workspace.measureBar}} attivo, metro, squadra, goniometro e vista in sezione stanno in una barra propria.
+Alcuni pulsanti compaiono solo dove servono: i due per le dita su uno schermo touch, la seconda vista su un computer, e l’occhio e la freccia del piano di lavoro mentre è su una faccia. Con {{ui:workspace.measureBar}} attivo, metro, squadra e goniometro stanno in una barra propria (la vista in sezione ci si sposta anche lei solo quando la barra della vista è nascosta).
 
 Più nel dettaglio:
 
 - {{ui:camera.home}} mostra di nuovo l’intera scena. Il tasto corrispondente è [[Home]]; anche [[F]] lo fa quando non è selezionato nulla.
-- {{ui:camera.focusSelection}} ingrandisce la selezione ([[F]] o [[Shift]]+[[F]]).
+- {{ui:camera.focusSelection}} ingrandisce la selezione ([[F]] o [[Shift]]+[[F]]); quando non è selezionato nulla mostra di nuovo l’intera scena, come fa [[F]].
 - {{ui:camera.zoomIn}} e {{ui:camera.zoomOut}} ingrandiscono o rimpiccioliscono a scatti, come i tasti [[+]] e [[−]].
 - {{ui:camera.orthographic}} attiva una vista piatta, in cui gli spigoli paralleli restano paralleli. Per misurare e allineare gli spigoli è spesso più comoda della prospettiva. Premi [[O]] per alternare le due viste; un secondo clic torna alla vista precedente.
+- {{ui:camera.secondView}} apre una seconda vista del progetto in una finestra separata, descritta di seguito. Un secondo clic la chiude.
 - {{ui:camera.showScrollbars}} mostra una barra di scorrimento in basso nella vista e una lungo il bordo destro. Trascina una barra per spostare la vista in modo fluido, fai clic su una freccia all’estremità per spostarla di poco (tienila premuta per continuare), oppure fai clic accanto alla barra per avanzare di quasi tutta la vista. Non ruota nulla e, a differenza dei tasti freccia, le barre funzionano anche con una parte selezionata: comodo da vicino sui piccoli dettagli. Un secondo clic le nasconde; {{ui:workspace.startWithScrollbars}} nelle impostazioni decide se un progetto si apre con le barre. Questo browser ricorda inoltre la scelta.
 - {{ui:camera.hideWorkplane}} (l’occhio sopra una griglia) nasconde il piano con la griglia, così puoi guardare da sotto il lato inferiore del progetto. Cambia solo la vista: le nuove forme continuano a essere posizionate sul piano di lavoro. Fai di nuovo clic per mostrarlo. Con un piano di lavoro su una faccia si chiama {{ui:camera.hideBuildPlate}} e nasconde solo il piatto di stampa: il piano di lavoro sulla faccia resta, ha il suo occhio, {{ui:camera.hideFaceWorkplane}}. È anche un comando della ricerca comandi, quindi un tasto a tua scelta può attivarlo e disattivarlo.
 - {{ui:camera.placeWorkplane}}, il metro a nastro e la squadra sono strumenti separati, descritti qui sotto e in [Misurazioni e annotazioni](chapter:measuring-and-notes).
 
-La piccola freccia in cima alla barra la nasconde se è d’ingombro.
+La piccola freccia in cima alla barra la nasconde se è d’ingombro. Trascinando lo stesso pulsante puoi spostare la barra ovunque nell’editor, anche in uno schizzo; un doppio clic la rimette al suo posto. L’anteprima 3D di uno schizzo ruotato si sposta allo stesso modo dalla sua barra del titolo.
 
 {{ui:workspace.viewBarButtons}} nelle impostazioni toglie dalla barra i pulsanti che non usi mai: una spunta per ogni pulsante, e {{ui:workspace.ribbonShowAll}} li riporta tutti. I tasti e la ricerca comandi eseguono comunque ciò che hai tolto.
 
@@ -93,7 +94,7 @@ Puoi salvare anche quattro viste personalizzate in ogni progetto. [[Shift]]+[[7]
 
 ### Livello di dettaglio
 
-{{ui:detail.title}}, nella barra della vista, apre un cursore che regola quanto viene disegnato attorno al modello, da {{ui:detail.level5}} a {{ui:detail.level1}}. {{ui:detail.level4}} toglie le note e le etichette del piano, {{ui:detail.level3}} anche i punti di riferimento e le distanze durante lo spostamento e dall'origine, {{ui:detail.level2}} anche le misure della selezione, le linee di aggancio e le frecce degli assi, e {{ui:detail.level1}} anche la griglia.
+{{ui:detail.title}}, nella barra della vista, apre un cursore che regola quanto viene disegnato attorno al modello, da {{ui:detail.level5}} a {{ui:detail.level1}}. {{ui:detail.level4}} toglie le note e le etichette del piano, {{ui:detail.level3}} anche i punti di riferimento, le distanze durante lo spostamento e dall'origine e l'altezza sopra la piastra, {{ui:detail.level2}} anche le misure della selezione, le linee di aggancio e le frecce degli assi, e {{ui:detail.level1}} anche la griglia. {{ui:detail.distances}} comprende le distanze durante lo spostamento, dall'origine e l'altezza sopra la piastra, mentre {{ui:detail.dimensions}} comprende i riquadri delle dimensioni della selezione (larghezza, profondità, altezza) e gli angoli.
 
 Sotto il cursore ognuno di questi elementi ha il suo interruttore; se ne cambi uno, il livello si chiama {{ui:detail.own}}. {{ui:detail.handles}}, i quadratini e le frecce della selezione, restano a ogni livello finché non le disattivi qui. Ciò che disattivi nelle impostazioni resta disattivato a ogni livello. Tenendo premuto [[V]] si vede tutto per un momento, anche ciò che [[Q]] e [[Shift+Q]] hanno nascosto. Un campo su cui fai clic nel frattempo resta aperto quando lasci il tasto. Cambia solo la vista: l'aggancio e la misura continuano a funzionare, le misure del metro restano sempre visibili, e né il progetto né un'esportazione cambiano. Lo schizzo ha il suo cursore, per note, bordi delle altre parti, misure e griglia, e questo browser ricorda entrambi.
 
@@ -104,6 +105,8 @@ Sotto il cursore ognuno di questi elementi ha il suo interruttore; se ne cambi u
 ## Guardare all’interno: vista in sezione
 
 {{ui:camera.sectionView}}, lo strumento di taglio sotto i pulsanti del piano di lavoro, apre una sezione lungo un piano, così puoi controllare pareti, cavità e parti che devono combaciare. Non viene tagliato nulla in modo permanente: il progetto, i suoi file e tutte le esportazioni rimangono integri. Dove il piano attraversa un solido, la superficie di taglio viene riempita con un colore leggermente più scuro di quello del corpo; un foro al suo interno resta vuoto, così puoi distinguere il pieno dal vuoto. La superficie riempita appare per un istante dopo che il piano ha smesso di muoversi. In {{ui:camera.sectionCutFace}} scegli come appare il taglio: {{ui:camera.sectionCutFaceHatch}}, l'impostazione iniziale, lo tratteggia come un disegno, e un corpo che sta dentro un altro è tratteggiato nell'altro verso, così i due si distinguono; {{ui:camera.sectionCutFaceFill}} lo riempie di un solo colore; {{ui:camera.sectionCutFaceOpen}} lo lascia aperto e vedi dentro il guscio del corpo. La scelta vale per ogni progetto.
+
+![La finestra dello strumento Vista in sezione accanto a un corpo tagliato lungo l'asse X: il taglio mostra il foro all'interno.](shot:section-view)
 
 - Scegli l’asse attraversato dal piano: X (larghezza), Y (profondità) o Z (altezza), come nei campi di posizione. Inizialmente il piano si trova al centro del progetto.
 - {{ui:camera.sectionOrientation}} stabilisce a quali assi fare riferimento. {{ui:camera.sectionOrientationWorld}} usa gli assi del progetto; {{ui:camera.sectionOrientationWorkplane}} usa quelli del piano di lavoro: Z taglia parallelamente al piano, X e Y perpendicolarmente, e la posizione viene calcolata a partire dalla sua origine. Se il piano di lavoro è appoggiato a una faccia inclinata, il taglio è parallelo a quella faccia e si sposta insieme al piano di lavoro. {{ui:camera.sectionOrientationView}} orienta il piano verso lo schermo: il taglio rimuove ciò che si trova davanti e il cursore lo fa avanzare nel progetto lungo la linea di vista, per esempio per raggiungere e selezionare una parte nascosta. Quando ruoti la vista, il taglio ruota con essa; lo zoom e lo spostamento della vista lo lasciano dov'è. Disattiva {{ui:camera.sectionFollowView}} per tenere fermo il taglio e guardare la faccia del taglio di lato.
@@ -146,17 +149,17 @@ Quando un progetto contiene più di quanto un piatto possa stampare, per esempio
 
 - Ogni piatto è grande quanto il piano di lavoro, e i piatti stanno uno accanto all'altro a destra del primo, a 20 mm di distanza. Un corpo appartiene al piatto su cui si trova il centro della sua base, quindi trascinandolo dall'altra parte passa sull'altro piatto. Un progetto ha fino a 12 piatti.
 - Un clic su un piatto nella barra lo mostra, e le nuove forme, i file importati e le parti incollate finiscono poi su di esso. {{ui:plates.showAll}} li mostra tutti. Un doppio clic su un piatto, o {{ui:plates.rename}}, gli dà un nome come «Coperchio», scritto sul piatto.
-- {{ui:plates.selectBodies}}, il pulsante accanto alle frecce dei piatti, seleziona tutti i corpi visibili sul piatto attivo. Così un piatto intero passa in un altro progetto: selezionalo, premi [[Ctrl]]+[[C]] per copiarlo o [[Ctrl]]+[[X]] per toglierlo, apri l'altro progetto, fai clic sul piatto dove deve andare e premi [[Ctrl]]+[[V]]. I pezzi arrivano su quel piatto disposti come prima. [[Delete]] invece svuota il piatto.
+- {{ui:plates.selectBodies}}, il pulsante dopo {{ui:plates.remove}}, seleziona tutti i corpi visibili sul piatto attivo. Così un piatto intero passa in un altro progetto: selezionalo, premi [[Ctrl]]+[[C]] per copiarlo o [[Ctrl]]+[[X]] per toglierlo, apri l'altro progetto, fai clic sul piatto dove deve andare e premi [[Ctrl]]+[[V]]. I pezzi arrivano su quel piatto disposti come prima. [[Delete]] invece svuota il piatto.
 - Anche un nuovo schizzo sul piatto inizia sul piatto attivo: l'area dello schizzo mostra quel piatto con i suoi corpi, e il corpo finito si trova lì.
 - {{ui:plates.moveLeft}} e {{ui:plates.moveRight}} cambiano l'ordine, e i corpi seguono il loro piatto. {{ui:plates.remove}} toglie il piatto attivo; i suoi corpi passano sul primo piatto nello stesso punto.
 - {{ui:plates.arrange}} dispone i corpi selezionati, o tutti, fila per fila sui piatti, i più grandi per primi, a 5 mm di distanza, e aggiunge piatti finché servono. Un corpo più grande di un piatto resta dov'è.
   Una selezione parte dal piatto su cui si trova, o dal piatto attivo se occupa più piatti, e continua sui piatti successivi, mai tornando su quelli precedenti; ciò che non trova spazio resta dov'è.
-- {{ui:plates.perRow}}, l'elenco accanto, stabilisce quanti piatti stanno in una fila: otto piatti possono stare in due file da quattro. La fila successiva sta davanti e i corpi si spostano con il loro piatto. Annulla ripristina solo lo spostamento dei corpi, non le file; per quelle usa l'elenco.
+- {{ui:plates.perRow}}, l'elenco accanto, stabilisce quanti piatti stanno in una fila: otto piatti possono stare in due file da quattro. La fila successiva sta davanti e i corpi si spostano con il loro piatto; Annulla ripristina insieme le file e i corpi.
 - {{ui:plates.export}} scrive il piatto attivo come 3MF con un clic, con il nome del piatto e qualunque sia la selezione. [[Shift]] e un clic apre la finestra di esportazione con quel piatto scelto, per un altro formato.
 - Con una stampante scelta, ogni corpo viene controllato rispetto al proprio piatto, e l'altezza di stampa conta dal corpo più basso di quel piatto. Un piatto con un corpo che non ci sta mostra il suo numero in rosso.
 - Nelle proprietà, X conta dal centro del piatto del corpo stesso.
 
-La finestra di esportazione offre allora {{ui:export.plates}}: tutti i piatti in un file, uno accanto all'altro come nel progetto; un file per piatto, raccolti in uno ZIP (STL, 3MF e OBJ); oppure un solo piatto, messo al posto del primo. Uno slicer apre ogni file come un solo piatto, quindi per stampare i piatti uno dopo l'altro conviene usare i file per piatto. In OrcaSlicer, «Disponi» su un 3MF di tutti i piatti mette uno per piatto i corpi che non stanno insieme su un piatto. Spostare corpi tra i piatti e distribuirli si può annullare; aggiungere, nominare, ordinare e togliere piatti viene salvato con il progetto, ma non annullato.
+La finestra di esportazione offre allora {{ui:export.plates}}: tutti i piatti in un file, uno accanto all'altro come nel progetto; un file per piatto, raccolti in uno ZIP (STL, 3MF e OBJ); oppure un solo piatto, messo al posto del primo. Uno slicer apre ogni file come un solo piatto, quindi per stampare i piatti uno dopo l'altro conviene usare i file per piatto. In OrcaSlicer, «Disponi» su un 3MF di tutti i piatti mette uno per piatto i corpi che non stanno insieme su un piatto. Spostare corpi tra i piatti, distribuirli, riordinare i piatti e togliere un piatto si può annullare; aggiungere un piatto vuoto e nominare un piatto vengono salvati con il progetto senza un passo di annullamento.
 
 ## Griglia e aggancio
 
@@ -177,7 +180,9 @@ L’ingranaggio nella riga del titolo ({{ui:editor.workspaceSettings}}) apre le 
 
 ### Aspetto: tema e cubo di visualizzazione
 
-{{ui:workspace.theme}} imposta la combinazione di colori dell’intero programma: {{ui:workspace.themeSystem}} segue le impostazioni del computer; le altre opzioni sono {{ui:workspace.themeLight}}, {{ui:workspace.themeDark}} e {{ui:workspace.themeGraphite}}. Puoi cambiare tema anche in alto a destra nell’editor.
+{{ui:workspace.theme}} imposta la combinazione di colori dell’intero programma: {{ui:workspace.themeSystem}} segue le impostazioni del computer; le altre opzioni sono {{ui:workspace.themeLight}}, {{ui:workspace.themeSilver}}, {{ui:workspace.themeDark}} e {{ui:workspace.themeGraphite}}. Puoi cambiare tema anche in alto a destra nell’editor.
+
+![L'editor con lo schema colori Argento: superfici di un grigio neutro e area di lavoro chiara.](shot:editor-silver)
 
 {{ui:workspace.shapeColors}} mostra nelle anteprime della libreria delle forme il colore iniziale di ogni nuova forma (quello predefinito per il suo tipo oppure quello salvato con {{ui:inspector.saveDefaults}}). Disattivalo se preferisci anteprime grigie; il browser ricorda la scelta.
 
@@ -188,6 +193,8 @@ L’ingranaggio nella riga del titolo ({{ui:editor.workspaceSettings}}) apre le 
 {{ui:workspace.toolbarSize}} ridimensiona i pulsanti della barra multifunzione in alto, il relativo menu delle forme, la barra della vista a sinistra e il pannello delle proprietà a destra: {{ui:workspace.toolbarSizeSmall}}, {{ui:workspace.toolbarSizeMedium}} (la dimensione abituale) o {{ui:workspace.toolbarSizeLarge}}. La dimensione piccola lascia più spazio al piano di lavoro sul portatile; quella grande è più facile da premere su uno schermo ampio o con un dito. Se la finestra è troppo stretta per i pulsanti grandi, i gruppi della barra multifunzione passano a una seconda riga. La dimensione si trova nella scheda {{ui:workspace.ribbon}} delle impostazioni, viene memorizzata in questo browser ed è la stessa per tutti i progetti.
 
 {{ui:workspace.ribbonButtons}} toglie dalla barra multifunzione i gruppi e i pulsanti che non usi mai. Fai clic su un gruppo per aprire il suo elenco: {{ui:workspace.ribbonGroupShown}} toglie tutto il gruppo, la spunta accanto a un pulsante solo quel pulsante. {{ui:workspace.ribbonShowAll}} rimette tutto. Un gruppo senza pulsanti scompare e gli altri avanzano, così una riga contiene più barra.
+
+![La pagina Barra multifunzione delle impostazioni dell'area di lavoro, con l'elenco di gruppi e pulsanti che si possono togliere dalla barra.](shot:settings-ribbon)
 
 Ciò che togli manca solo dalla barra: la ricerca comandi ([[Ctrl]]+[[K]]) lo trova ancora e il suo tasto lo esegue ancora. Le frecce accanto a un gruppo lo spostano su o giù nell'elenco e quindi lungo la barra; {{ui:workspace.ribbonResetOrder}} riporta l'ordine originale. Le frecce accanto a un pulsante lo spostano allo stesso modo nel suo gruppo. La Guida resta sempre. Il gruppo Forme si sposta e si toglie come gli altri; il suo pannello si apre ancora dalla ricerca comandi. Questo browser ricorda la scelta, che finisce anche nel file di {{ui:workspace.exportSettings}}. Vale per l'editor 3D; lo schizzo ha una barra sua. Lì {{ui:editor.group.clipboard}} e {{ui:editor.group.history}} stanno all'inizio, finché nella barra 3D stanno prima di {{ui:editor.group.shapes}}; spostati dopo {{ui:editor.group.shapes}}, restano dopo {{ui:sketch.group.select}}.
 
@@ -209,7 +216,7 @@ La vista dello schizzo ha colori propri: {{ui:workspace.sketchBackground}} per l
 
 ![Le impostazioni di Aspetto: colori dello sfondo e del piano di lavoro nel tema chiaro, e interruttore per i contorni su tutti i corpi.](shot:settings-appearance)
 
-![L’editor con una combinazione di colori scura. Puoi scegliere il tema in alto a destra: Sistema, Chiaro, Scuro o Grafite.](shot:editor-dark)
+![L’editor con una combinazione di colori scura. Puoi scegliere il tema in alto a destra: Sistema, Chiaro, Argento, Scuro o Grafite.](shot:editor-dark)
 
 ### Aspetto: frecce degli assi e contorni
 
@@ -229,7 +236,7 @@ La vista dello schizzo ha colori propri: {{ui:workspace.sketchBackground}} per l
 
 ### Aspetto: misure sul piano di lavoro
 
-{{ui:workspace.showMoveDimensions}} mostra di quanto ti sposti mentre trascini; {{ui:workspace.showOriginDimensions}} mostra la distanza della selezione dall’origine della piastra, anche quando selezioni più corpi. Con {{ui:workspace.dimensionsAlwaysVisible}} queste misure restano sempre visibili, non soltanto durante il trascinamento. Quando selezioni un corpo ruotato, gli angoli vengono mostrati sotto di esso sul piano di lavoro; {{ui:workspace.showRotationAngles}} disattiva questa visualizzazione. Altre informazioni in [Misurazioni e annotazioni](chapter:measuring-and-notes).
+{{ui:workspace.showMoveDimensions}} mostra di quanto ti sposti mentre trascini; {{ui:workspace.showOriginDimensions}} mostra la distanza della selezione dall’origine della piastra, anche quando selezioni più corpi. Con {{ui:workspace.dimensionsAlwaysVisible}} queste misure — e l'altezza sopra la piastra quando un corpo non poggia su di essa — restano sempre visibili, non soltanto durante il trascinamento. Quando selezioni un corpo ruotato, gli angoli vengono mostrati sotto di esso sul piano di lavoro; {{ui:workspace.showRotationAngles}} disattiva questa visualizzazione. Altre informazioni in [Misurazioni e annotazioni](chapter:measuring-and-notes).
 
 ### Comandi: selezione e spostamento
 

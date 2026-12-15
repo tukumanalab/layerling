@@ -69,7 +69,7 @@ Langs venstre kant sitter en smal linje. Her er alle knappene ovenfra og ned på
 | {{icon:ToolbarNoteIcon}} | {{ui:editor.tool.note}} | Plasserer et notat på designet | [[N]] |
 | {{icon:eye}} | {{ui:visibility.notes}} | Viser eller skjuler notater og referansepunkter | [[Shift]]+[[N]] |
 
-Enkelte knapper vises bare der de kan brukes: de to for fingre på berøringsskjerm, den ekstra visningen på datamaskin, og øyet og pilen for arbeidsplanet mens det ligger på en flate. Med {{ui:workspace.measureBar}} på står målebåndet, vinkelhaken, vinkelmåleren og snittvisningen i en egen linje i stedet.
+Enkelte knapper vises bare der de kan brukes: de to for fingre på berøringsskjerm, den ekstra visningen på datamaskin, og øyet og pilen for arbeidsplanet mens det ligger på en flate. Med {{ui:workspace.measureBar}} på står målebåndet, vinkelhaken og vinkelmåleren i en egen linje i stedet (snittvisningen flytter dit også bare når visningslinjen er skjult).
 
 Nærmere forklart:
 
@@ -94,7 +94,7 @@ Du kan også ta vare på fire egne visninger i hvert design. [[Shift]]+[[7]], [[
 
 ### Detaljnivå
 
-{{ui:detail.title}} i visningslinjen åpner en glidebryter for hvor mye som tegnes rundt modellen, fra {{ui:detail.level5}} til {{ui:detail.level1}}. {{ui:detail.level4}} utelater notatene og teksten på utskriftsplaten, {{ui:detail.level3}} utelater i tillegg referansepunkter samt avstander under flytting og til origo, {{ui:detail.level2}} utelater også målene ved utvalget, festehjelpelinjene og aksepilene, og {{ui:detail.level1}} utelater også rutenettet.
+{{ui:detail.title}} i visningslinjen åpner en glidebryter for hvor mye som tegnes rundt modellen, fra {{ui:detail.level5}} til {{ui:detail.level1}}. {{ui:detail.level4}} utelater notatene og teksten på utskriftsplaten, {{ui:detail.level3}} utelater i tillegg referansepunkter, avstander under flytting og til origo samt høyden over platen, {{ui:detail.level2}} utelater også målene ved utvalget, festehjelpelinjene og aksepilene, og {{ui:detail.level1}} utelater også rutenettet. {{ui:detail.distances}} dekker avstandene under flytting, til origo og høyden over platen, mens {{ui:detail.dimensions}} dekker størrelsesfeltene på utvalget (bredde, dybde, høyde) og vinklene.
 
 Under glidebryteren har hver av disse sin egen bryter; endrer du én, kalles nivået {{ui:detail.own}}. {{ui:detail.handles}}, firkantene og pilene på utvalget, blir værende på hvert nivå til du slår dem av her. Det du slår av i innstillingene, forblir av på alle nivåer. Holder du inne [[V]], vises alt et øyeblikk, også det [[Q]] og [[Shift+Q]] har skjult. Et felt du klikker i mens du holder tasten, blir værende åpent etter at du slipper. Bare visningen endres: festing og måling fungerer videre, et mål fra målebåndet blir alltid liggende, og verken designet eller en eksport endres. Skissen har sin egen glidebryter for notater, kantene på andre deler, mål og rutenett, og denne nettleseren husker begge.
 
@@ -105,6 +105,8 @@ Under glidebryteren har hver av disse sin egen bryter; endrer du én, kalles niv
 ## Se innvendig: snittvisning
 
 {{ui:camera.sectionView}}, kutteverktøyet under arbeidsplanknappene, skjærer visningen åpen langs et plan slik at du kan kontrollere vegger, hulrom og deler som passer inn i hverandre. Ingenting kuttes på ordentlig: designet, filene og enhver eksport forblir hele. Der planet går gjennom et massivt legeme, fylles snittet med en litt mørkere nyanse av legemets farge, og et hull inni det forblir tomt, slik at du ser forskjell på massivt og hult; den fylte flaten vises et øyeblikk etter at planet har sluttet å flytte seg. Under {{ui:camera.sectionCutFace}} velger du hvordan snittet ser ut: {{ui:camera.sectionCutFaceHatch}}, som er standard, skraverer det som på en tegning, og et legeme som ligger inni et annet blir skravert den andre veien slik at de to skiller seg fra hverandre; {{ui:camera.sectionCutFaceFill}} fyller det jevnt; {{ui:camera.sectionCutFaceOpen}} lar det være åpent, så du ser inn i skallet på legemet. Valget gjelder for alle design.
+
+![Verktøyvinduet Snittvisning ved siden av et legeme som er skåret opp langs X-aksen: snittet viser hullet inni.](shot:section-view)
 
 - Velg aksen planet står på tvers av: X (bredde), Y (dybde) eller Z (høyde), som i posisjonsfeltene. Planet starter midt i designet ditt.
 - {{ui:camera.sectionOrientation}} bestemmer hva disse aksene følger. {{ui:camera.sectionOrientationWorld}} bruker designets akser. {{ui:camera.sectionOrientationWorkplane}} bruker arbeidsplanets akser: Z skjærer da parallelt med det, X og Y vinkelrett på det, og posisjonen regnes fra arbeidsplanets origo. Med arbeidsplanet på en skrå flate skjærer du parallelt med den flaten, og snittet følger med når du flytter arbeidsplanet. {{ui:camera.sectionOrientationView}} vender planet mot skjermen: det fjerner det som ligger foran, og glidebryteren skyver det dypere inn i designet langs synslinjen din, for eksempel for å nå en skjult del og klikke på den. Når du dreier visningen, dreier snittet med; zooming og forskyving av visningen lar det bli der det er. Slå av {{ui:camera.sectionFollowView}} for å holde snittet stille og se på snittflaten fra siden.
@@ -147,17 +149,17 @@ Når et design inneholder mer enn én plate kan skrive ut, for eksempel en boks 
 
 - Hver plate er like stor som arbeidsplanet, og platene ligger side om side til høyre for den første, med 20 mm mellomrom. Et legeme tilhører platen der midten av grunnflaten står, så å dra det over til siden flytter det til den andre platen. Et design kan ha opptil 12 plater.
 - Et klikk på en plate i linjen ser på den, og nye former, importerte filer og innlimte deler lander da på den. {{ui:plates.showAll}} viser alle sammen. Et dobbeltklikk på en plate, eller {{ui:plates.rename}}, gir den et navn som «Lokk», som skrives på platen.
-- {{ui:plates.selectBodies}}, knappen ved siden av pilene til platene, velger alle synlige legemer på den aktive platen. Slik flytter du en hel plate over til et annet design: velg den, trykk [[Ctrl]]+[[C]] for å kopiere eller [[Ctrl]]+[[X]] for å klippe ut, åpne det andre designet, klikk på platen de skal ligge på, og trykk [[Ctrl]]+[[V]]. Delene lander på den platen lagt ut slik de sto. [[Delete]] tømmer platen i stedet.
+- {{ui:plates.selectBodies}}, knappen etter {{ui:plates.remove}}, velger alle synlige legemer på den aktive platen. Slik flytter du en hel plate over til et annet design: velg den, trykk [[Ctrl]]+[[C]] for å kopiere eller [[Ctrl]]+[[X]] for å klippe ut, åpne det andre designet, klikk på platen de skal ligge på, og trykk [[Ctrl]]+[[V]]. Delene lander på den platen lagt ut slik de sto. [[Delete]] tømmer platen i stedet.
 - En ny skisse på platen starter også på den aktive platen: skisseområdet viser den platen med legemene på den, og det ferdige legemet blir stående der.
 - {{ui:plates.moveLeft}} og {{ui:plates.moveRight}} endrer rekkefølgen, og legemene følger med platen sin. {{ui:plates.remove}} tar bort den aktive platen; legemene på den flyttes til den første platen på samme sted.
 - {{ui:plates.arrange}} legger ut de valgte legemene, eller alle legemene, rad for rad på platene, med det største først og 5 mm mellomrom, og legger til plater så lenge det trengs. Et legeme som er større enn en plate, blir liggende der det er.
   Et utvalg starter på platen det står på, eller på den aktive platen når det ligger på flere, og fortsetter på de neste platene, aldri tilbake til tidligere; det som ikke får plass, blir liggende der det er.
-- {{ui:plates.perRow}}, listen ved siden av, bestemmer hvor mange plater som står på én rad: åtte plater kan stå som to rader à fire. Neste rad ligger foran, og legemene følger med platene sine. Angre tar bare tilbake flyttingen av legemene, ikke radene, så endre antall per rad tilbake i listen i stedet.
+- {{ui:plates.perRow}}, listen ved siden av, bestemmer hvor mange plater som står på én rad: åtte plater kan stå som to rader à fire. Neste rad ligger foran, og legemene følger med platene sine; Angre gjenoppretter radene og legemene sammen.
 - {{ui:plates.export}} lagrer den aktive platen som en 3MF med ett klikk, under platens navn og uansett hva som er valgt. [[Shift]] og et klikk åpner eksportvinduet med den platen valgt, for et annet format.
 - Når en skriver er valgt, kontrolleres hvert legeme mot sin egen plate, og byggehøyden regnes fra det laveste legemet på den platen. En plate med et legeme som ikke får plass, viser tallet sitt i rødt.
 - I egenskapene regnes X fra midten av legemets egen plate.
 
-Eksportvinduet tilbyr da {{ui:export.plates}}: alle plater i én fil, side om side som i designet; én fil per plate, pakket i en ZIP-fil (STL, 3MF og OBJ); eller én enkelt plate, plassert der den første platen er. En slicer åpner hver fil som én plate, så for å skrive ut platene etter tur velger du én fil per plate. I OrcaSlicer legger «Arrange» i en 3MF med alle plater legemer som ikke får plass sammen på én plate, på hver sin plate. Å flytte legemer mellom plater og ordne dem kan angres; å legge til, gi navn til, endre rekkefølge på og fjerne plater lagres med designet, men kan ikke angres.
+Eksportvinduet tilbyr da {{ui:export.plates}}: alle plater i én fil, side om side som i designet; én fil per plate, pakket i en ZIP-fil (STL, 3MF og OBJ); eller én enkelt plate, plassert der den første platen er. En slicer åpner hver fil som én plate, så for å skrive ut platene etter tur velger du én fil per plate. I OrcaSlicer legger «Arrange» i en 3MF med alle plater legemer som ikke får plass sammen på én plate, på hver sin plate. Å flytte legemer mellom plater, ordne dem, endre rekkefølge på plater og fjerne en plate kan angres; å legge til en tom plate og gi navn til en plate lagres med designet uten et angretrinn.
 
 ## Rutenett og festing
 
@@ -178,7 +180,9 @@ Tannhjulet i tittellinjen ({{ui:editor.workspaceSettings}}) åpner innstillingen
 
 ### Utseende: tema og visningskube
 
-{{ui:workspace.theme}} setter fargetemaet for hele programmet: {{ui:workspace.themeSystem}} følger datamaskinen din, de andre er {{ui:workspace.themeLight}}, {{ui:workspace.themeDark}} og {{ui:workspace.themeGraphite}}. Du kan også endre det øverst til høyre i redigeringsvisningen.
+{{ui:workspace.theme}} setter fargetemaet for hele programmet: {{ui:workspace.themeSystem}} følger datamaskinen din, de andre er {{ui:workspace.themeLight}}, {{ui:workspace.themeSilver}}, {{ui:workspace.themeDark}} og {{ui:workspace.themeGraphite}}. Du kan også endre det øverst til høyre i redigeringsvisningen.
+
+![Editoren i fargeskjemaet Sølv: nøytrale grå flater og et lyst arbeidsområde.](shot:editor-silver)
 
 {{ui:workspace.shapeColors}} legger fargen en ny form starter med på bildene i formbiblioteket (fargen til typen, eller den du lagret med {{ui:inspector.saveDefaults}}). Slå den av hvis du foretrekker grå bilder; nettleseren husker valget.
 
@@ -189,6 +193,8 @@ Tannhjulet i tittellinjen ({{ui:editor.workspaceSettings}}) åpner innstillingen
 {{ui:workspace.toolbarSize}} gjør knappene i verktøybåndet øverst, formmenyen i det, visningslinjen til venstre og egenskapspanelet til høyre mindre eller større: {{ui:workspace.toolbarSizeSmall}}, {{ui:workspace.toolbarSizeMedium}} (slik det alltid var) eller {{ui:workspace.toolbarSizeLarge}}. Liten gir mer plass til arbeidsplanet på en bærbar PC; stor er lettere å treffe på en stor skjerm eller med en finger. Med store knapper går gruppene i verktøybåndet over på en andre rad når vinduet er for smalt for dem. Størrelsen ligger i fanen {{ui:workspace.ribbon}} i innstillingene, lagres i denne nettleseren og gjelder for alle design.
 
 {{ui:workspace.ribbonButtons}} tar gruppene og knappene du aldri bruker ut av verktøybåndet. Klikk på en gruppe for å åpne listen over den: {{ui:workspace.ribbonGroupShown}} tar ut hele gruppen, mens avkrysningen ved siden av en knapp bare tar ut den knappen. {{ui:workspace.ribbonShowAll}} henter alt tilbake. En gruppe uten knapper igjen forsvinner og de andre rykker frem, slik at mer av verktøybåndet får plass på én rad.
+
+![Siden Bånd i innstillingene for arbeidsområdet, med listen over grupper og knapper som kan tas bort fra båndet.](shot:settings-ribbon)
 
 Det du tar ut forlater bare verktøybåndet: kommandosøket ([[Ctrl]]+[[K]]) finner det fortsatt, og tasten kjører det fortsatt. Pilene ved siden av en gruppe flytter den opp eller ned i listen, og dermed langs verktøybåndet; {{ui:workspace.ribbonResetOrder}} henter tilbake rekkefølgen det kom med. Pilene ved siden av en knapp flytter den på samme måte inni gruppen sin. Hjelp blir alltid værende. Gruppen Former flytter seg og kan tas ut som alle andre; panelet dens åpnes fortsatt fra kommandosøket. Valget lagres i denne nettleseren og går inn i filen fra {{ui:workspace.exportSettings}}. Det gjelder 3D-redigeringsvisningen; skissen har sin egen linje. Der står {{ui:editor.group.clipboard}} og {{ui:editor.group.history}} først, så lenge de står foran {{ui:editor.group.shapes}} i 3D-verktøybåndet; flyttet bak {{ui:editor.group.shapes}} blir de liggende bak {{ui:sketch.group.select}}.
 
@@ -210,7 +216,7 @@ Skissevisningen har sine egne farger: {{ui:workspace.sketchBackground}} for vind
 
 ![Innstillingene under Utseende: farger på bakgrunn og arbeidsplan for det lyse temaet, og bryteren for kantlinjer på alle legemer.](shot:settings-appearance)
 
-![Redigeringsvisningen i det mørke fargetemaet. Du velger fargetema øverst til høyre: System, Lyst, Mørkt eller Grafitt.](shot:editor-dark)
+![Redigeringsvisningen i det mørke fargetemaet. Du velger fargetema øverst til høyre: System, Lyst, Sølv, Mørkt eller Grafitt.](shot:editor-dark)
 
 ### Utseende: aksepiler og kantlinjer
 
@@ -230,7 +236,7 @@ Skissevisningen har sine egne farger: {{ui:workspace.sketchBackground}} for vind
 
 ### Utseende: mål på arbeidsplanet
 
-{{ui:workspace.showMoveDimensions}} viser hvor mye du flytter mens du drar eller bruker piltastene, og {{ui:workspace.showOriginDimensions}} viser avstandene fra utvalget til origo på platen, også når flere legemer er valgt. Med {{ui:workspace.dimensionsAlwaysVisible}} forblir disse målene synlige hele tiden, og ikke bare mens du drar. Mens et rotert legeme er valgt, vises vinklene under det på arbeidsplanet; {{ui:workspace.showRotationAngles}} slår dette av. Mer i [Måling og notater](chapter:measuring-and-notes).
+{{ui:workspace.showMoveDimensions}} viser hvor mye du flytter mens du drar eller bruker piltastene, og {{ui:workspace.showOriginDimensions}} viser avstandene fra utvalget til origo på platen, også når flere legemer er valgt. Med {{ui:workspace.dimensionsAlwaysVisible}} forblir disse målene – og høyden over platen når et legeme ikke står på den – synlige hele tiden, og ikke bare mens du drar. Mens et rotert legeme er valgt, vises vinklene under det på arbeidsplanet; {{ui:workspace.showRotationAngles}} slår dette av. Mer i [Måling og notater](chapter:measuring-and-notes).
 
 ### Kontroller: valg og flytting
 

@@ -1,10 +1,10 @@
 import { unzipSync } from "fflate";
-import { t } from "@/lib/i18n";
+import { t, tPlural } from "@/lib/i18n";
 import { localizedError } from "@/lib/userErrors";
 import { importExtensionSupported } from "@/lib/importExtensions";
 import { attachProjectAsset, projectAssetFromBytes, sourceFormatForFileName } from "@/lib/projectAssets";
 import { readImportColor, readKeepMeshPosition, readKeepSvgPage } from "@/lib/importPreferences";
-import { scaleSvgText } from "@/lib/svgScale";
+import { physicalSvgFactor, scaleSvgText } from "@/lib/svgScale";
 import { decodeSvgBytes, importedColourShapesFromSvg, importedShapeFromSvgWithReport, prepareSvgImport } from "@/lib/svgImport";
 import { importedShapesFrom3mf, type HeightColourPlan } from "@/lib/threemfImport";
 import { sketchProfileFromSvg, sketchProfileFromSvgPaths } from "@/lib/svgSketch";
@@ -12,6 +12,7 @@ import { DXF_SKETCH_HEIGHT, DxfImportError, sketchProfileFromDxf } from "@/lib/d
 import { importedPictureSvg, isPictureFile, svgEmbeddedPicture } from "@/lib/pictureIcon";
 import { createLocalId } from "@/lib/localIds";
 import { canonicalizeShape } from "@/lib/workplaneShapes";
+import { shapePivotFromWorld } from "@/lib/rotationPivot";
 import type { ProjectAsset, SketchProfile, WorkplaneShape } from "@/types/layerling";
 
 /**
@@ -44,13 +45,13 @@ async function prepareImportFiles(files: readonly File[]) {
       let claimed = 0;
       const entries = unzipSync(new Uint8Array(await file.arrayBuffer()), {
         filter: (entry) => {
-          if (entry.name.endsWith("/") || !/\.(obj|mtl|stl|3mf|svg|step|stp|dxf)$/i.test(entry.name) || /(^|\/)__MACOSX\//.test(entry.name)) return false;
+          if (/[\\/]$/.test(entry.name) || !/\.(obj|mtl|stl|3mf|svg|step|stp|dxf)$/i.test(entry.name) || /(^|[\\/])__MACOSX[\\/]/.test(entry.name)) return false;
           claimed += entry.originalSize;
           if (claimed > IMPORT_ZIP_UNPACKED_BYTES) throw new Error("ZIP unpacks to more than 1 GB");
           return true;
         },
       });
-      const inside = Object.entries(entries).map(([name, bytes]) => new File([bytes as BlobPart], name.split("/").pop() || name));
+      const inside = Object.entries(entries).map(([name, bytes]) => new File([bytes as BlobPart], name.split(/[\\/]/).pop() || name));
       if (!inside.some((entry) => !/\.mtl$/i.test(entry.name))) {
         failures.push({ fileName: file.name, reason: t("status.importZipEmpty") });
         continue;
@@ -213,6 +214,8 @@ export async function importModelFiles(
     }
 
     options.onProgress?.(index, files.length, file, isStep);
+    // The bodies this file brings, from here on in the list: kept where the file puts them, they turn about its origin.
+    const firstOfFile = result.shapes.length;
     try {
       let bytes = new Uint8Array(await file.arrayBuffer());
       // The project keeps a traced picture as the SVG of its outline.
@@ -294,11 +297,23 @@ export async function importModelFiles(
         // A traced picture has no page of its own to keep.
         await prepareSvgImport();
         const keepPagePosition = !traced && (options.svgKeepPagePosition ?? readKeepSvgPage());
+        const wishedWidth = options.svgWidth;
+        const wishedHeight = options.svgHeight;
+        const typedSize = Boolean(wishedWidth && wishedWidth > 0) || Boolean(wishedHeight && wishedHeight > 0);
+        // Nothing typed: the size the file states in mm, cm, in or pt (#2694), not one unit as one millimetre. Scaled
+        // before the first read, so the drawing is built once, and the stored file is the scaled one.
+        const physical = !traced && !typedSize ? physicalSvgFactor(text) : null;
+        if (physical) {
+          const scaled = scaleSvgText(text, physical, true);
+          if (scaled !== text) {
+            text = scaled;
+            bytes = new TextEncoder().encode(text);
+            assetType = "image/svg+xml";
+          }
+        }
         let svg = importedShapeFromSvgWithReport(file.name, text, { keepPagePosition });
         // A width typed in the import window scales the drawing before the sketch of its outlines is read,
         // so the body and its sketch agree; the file stored with the design is the scaled one too.
-        const wishedWidth = options.svgWidth;
-        const wishedHeight = options.svgHeight;
         // The drawing lies on the plate: its height on the page is the body's depth.
         const factor = wishedWidth && wishedWidth > 0 && svg.shape.width > 1e-6 ? wishedWidth / svg.shape.width
           : wishedHeight && wishedHeight > 0 && svg.shape.depth > 1e-6 ? wishedHeight / svg.shape.depth
@@ -315,7 +330,7 @@ export async function importModelFiles(
         shape = { ...svg.shape, mirrorZ: true, color: importColor };
         if (svg.pageKept === false) result.notes.push(t("status.importSvgNoPage", { name: file.name }));
         // A shape that does not build into a solid is left out; say so instead of leaving a gap unexplained (#258).
-        if (svg.skippedShapes > 0) result.notes.push(t("status.importSvgSkipped", { name: file.name, count: svg.skippedShapes }));
+        if (svg.skippedShapes > 0) result.notes.push(tPlural(svg.skippedShapes, "status.importSvgSkippedOne", "status.importSvgSkipped", { name: file.name }));
         // A drawing of several colours comes in as one body per colour, each in its colour and in its place (#818). A body
         // carries its outline as a sketch, or else its mesh: the file holds every colour and would build them all again.
         const colours = traced ? null : importedColourShapesFromSvg(file.name, text, svg);
@@ -357,9 +372,26 @@ export async function importModelFiles(
         fileName: file.name,
         reason: error instanceof Error ? error.message : t("status.importUnreadable"),
       });
+    } finally {
+      // An STL, OBJ or 3MF kept where its file puts it turns about the file's origin, not its own middle (Discussion
+      // #2698): its pivot is set there, so a part that is not even about its middle keeps the point it was drawn round.
+      if (placement.keepPosition && !isStep && !isSvg) {
+        for (let at = firstOfFile; at < result.shapes.length; at += 1) result.shapes[at] = withFileOriginPivot(result.shapes[at]);
+      }
     }
   }
   return options.cancelled?.() ? null : result;
+}
+
+/**
+ * A body kept where its file puts it, with its pivot on the file's origin (Discussion #2698). The origin lies in the
+ * middle of the plate at the plate's height, as `keepPosition` places the body. Only a plain mesh gets one, and only a
+ * pivot that can be stored.
+ */
+export function withFileOriginPivot(shape: WorkplaneShape): WorkplaneShape {
+  if (shape.kind !== "mesh" || !shape.importedMesh || shape.rotationPivot) return shape;
+  const pivot = shapePivotFromWorld(shape, { x: 0, y: 0, z: 0 });
+  return pivot.every(Number.isFinite) ? { ...shape, rotationPivot: pivot } : shape;
 }
 
 /** Die Fehlerzeile unter einer Importmeldung, oder nichts. */

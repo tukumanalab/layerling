@@ -26,12 +26,25 @@ export function overhangArea(
   visibleShare?: (corners: readonly [Vec3, Vec3, Vec3], outward: Vec3, face: number) => number,
 ) {
   const limit = overhangDownwardLimit(angle);
-  const { flip } = closedMeshFaceOrientation(vertices, faces);
+  let hasNonFinite = false;
+  for (let i = 0; i < vertices.length; i += 1) {
+    const v = vertices[i];
+    if (!Number.isFinite(v[0]) || !Number.isFinite(v[1]) || !Number.isFinite(v[2])) {
+      hasNonFinite = true;
+      break;
+    }
+  }
+  const finiteVertices = hasNonFinite
+    ? vertices.map((v): readonly [number, number, number] => (Number.isFinite(v[0]) && Number.isFinite(v[1]) && Number.isFinite(v[2]) ? v : [0, 0, 0]))
+    : vertices;
+  const { flip } = closedMeshFaceOrientation(finiteVertices, faces);
   let footY = -Infinity;
   if (footMm > 0) {
     let bottom = Infinity;
-    for (const vertex of vertices) bottom = Math.min(bottom, vertex[1]);
-    footY = bottom + footMm;
+    for (const vertex of vertices) {
+      if (Number.isFinite(vertex[1])) bottom = Math.min(bottom, vertex[1]);
+    }
+    footY = Number.isFinite(bottom) ? bottom + footMm : -Infinity;
   }
   let area = 0;
   let lowest = Infinity;
@@ -49,15 +62,18 @@ export function overhangArea(
     const ny = (uz * vx - ux * vz) * flip[index];
     const nz = (ux * vy - uy * vx) * flip[index];
     const length = Math.hypot(nx, ny, nz);
-    if (length < 1e-12) return;
+    if (!Number.isFinite(length) || length < 1e-12) return;
+    const downward = -ny / length;
+    const countsForSteepest = length / 2 >= 1e-4 && downward > steepest;
+    if (downward <= limit && !countsForSteepest) return;
     let share = 1;
-    if (visibleShare && -ny / length > 1e-3) {
+    if (visibleShare && downward > 1e-3) {
       share = visibleShare([vertices[face[0]], vertices[face[1]], vertices[face[2]]], [nx / length, ny / length, nz / length], index);
       if (share <= 0) return;
     }
     // A sliver a boolean leaves (a ten-thousandth of a square millimetre) may face anywhere; it is not what prints.
-    if (length / 2 >= 1e-4) steepest = Math.max(steepest, -ny / length);
-    if (-ny / length <= limit) return;
+    if (countsForSteepest) steepest = downward;
+    if (downward <= limit) return;
     area += (length / 2) * share;
     lowest = Math.min(lowest, ay, by, cy);
   });

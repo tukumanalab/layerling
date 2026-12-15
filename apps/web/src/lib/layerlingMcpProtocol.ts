@@ -1,7 +1,10 @@
+import type { PlacementWorkplane } from "@/lib/placementWorkplane";
 import type { GridSize, GroupResizeMode, ShapeKind, TagBack, WorkplaneShape, WorkplaneWorkspaceSettings } from "@/types/layerling";
 
 export const LAYERLING_MCP_ROUTE = "/api/layerling-mcp";
 export const LAYERLING_MCP_STALE_MS = 15_000;
+/** The same for an editor that works on a command: several of the once-a-minute heartbeats of a hidden tab. */
+export const LAYERLING_MCP_BUSY_STALE_MS = 300_000;
 export const LAYERLING_MCP_HEARTBEAT_MS = 5_000;
 export const LAYERLING_MCP_LONG_POLL_TIMEOUT_MS = 25_000;
 export const LAYERLING_MCP_POLL_RETRY_MS = 1_000;
@@ -78,6 +81,7 @@ export type LayerlingMcpShapeSummary = {
   textFullCircle?: boolean;
   textEdge?: WorkplaneShape["textEdge"] | null;
   textKeyring?: WorkplaneShape["textKeyring"];
+  textKeyring2?: WorkplaneShape["textKeyring2"];
   /** The text on a name tag's or an icon tag's back, on its bottom layer; `textBackFill` marks the part that fills it. */
   textBack?: TagBack;
   textBackFill?: boolean;
@@ -284,6 +288,12 @@ export type LayerlingMcpHeartbeatPayload = {
   editor: Omit<LayerlingMcpEditorSummary, "lastSeen">;
 };
 
+/** The editor's page is being closed or reloaded. */
+export type LayerlingMcpLeavePayload = {
+  type: "leave";
+  editorId: string;
+};
+
 export type LayerlingMcpPollPayload = {
   type: "poll";
   editorId: string;
@@ -306,6 +316,84 @@ export type LayerlingMcpDispatchPayload = {
 
 export type LayerlingMcpApiPayload =
   | LayerlingMcpHeartbeatPayload
+  | LayerlingMcpLeavePayload
   | LayerlingMcpPollPayload
   | LayerlingMcpResultPayload
   | LayerlingMcpDispatchPayload;
+
+/**
+ * Validates an explicit MCP id / ids parameter. Left out (undefined or null) returns [] so the caller can apply its
+ * own default (selection, all items, or a required-parameter error); an empty array or any non-string / blank entry is
+ * refused so malformed parameters never quietly act on the whole project or current selection.
+ */
+export function mcpExplicitIds(value: unknown, label = "object ids", name = "ids"): string[] {
+  if (value === undefined || value === null) return [];
+  const list: unknown[] = Array.isArray(value) ? value : [value];
+  if (list.length === 0 || list.some((entry) => typeof entry !== "string" || entry.length === 0)) {
+    throw new Error(`${name} must be a list of ${label}, and not an empty one`);
+  }
+  return list as string[];
+}
+
+/** Validates an explicit MCP object id / ids parameter against the current pool of objects. */
+export function mcpResolveObjectIds<T extends { id: string }>(value: unknown, pool: readonly T[], name = "ids"): string[] {
+  const ids = mcpExplicitIds(value, "object ids", name);
+  if (ids.length === 0) return [];
+  const known = new Set(pool.map((shape) => shape.id));
+  const unknownId = ids.find((entry) => !known.has(entry));
+  if (unknownId !== undefined) throw new Error(`No object with the id ${unknownId}`);
+  return ids;
+}
+
+/**
+ * Resolves a single MCP target object: when id is omitted (undefined or null), falls back to the single selected
+ * object; when id is given, requires it to be a non-empty string matching an object in `pool` instead of falling back.
+ */
+export function mcpResolveTargetShape<T extends { id: string }>(
+  id: unknown,
+  pool: readonly T[],
+  selectedIds: readonly string[],
+): T | null {
+  if (id === undefined || id === null) {
+    return selectedIds.length === 1 ? pool.find((shape) => shape.id === selectedIds[0]) ?? null : null;
+  }
+  if (typeof id !== "string" || id.length === 0) {
+    throw new Error(`No object with the id ${String(id)}`);
+  }
+  const found = pool.find((shape) => shape.id === id) ?? null;
+  if (!found) throw new Error(`No object with the id ${id}`);
+  return found;
+}
+
+export type LayerlingMcpLiveProjectRefs = {
+  projectInfo: { projectId: string | null; projectName: string; projectCreatedAt: number };
+  projectModifiedAt: number;
+  snapGrid: GridSize;
+  placementElevation: number;
+  placementWorkplane: PlacementWorkplane;
+};
+
+export type LayerlingMcpHistoryViewPlacement = {
+  placementElevation: number;
+  placementWorkplane: PlacementWorkplane;
+} | null;
+
+/**
+ * Resolves live project metadata, snap grid, and active workplane from editor refs for MCP export/save handlers so
+ * `rename_project`, `set_grid`, and `set_workplane` changes take effect immediately without stale React closures.
+ */
+export function mcpLiveProjectSaveFields(
+  refs: LayerlingMcpLiveProjectRefs,
+  view: LayerlingMcpHistoryViewPlacement = null,
+) {
+  const workplane = view ? view.placementWorkplane : refs.placementWorkplane;
+  return {
+    projectName: refs.projectInfo.projectName,
+    createdAt: refs.projectInfo.projectCreatedAt,
+    modifiedAt: refs.projectModifiedAt,
+    snapGrid: refs.snapGrid,
+    placementElevation: view ? view.placementElevation : refs.placementElevation,
+    placementWorkplane: workplane,
+    sketchPlacementWorkplane: workplane,
+  };
+}
