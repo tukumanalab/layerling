@@ -309,15 +309,15 @@ IKEA Skådis の有孔ボードに合います。5 × 15 mm のスロットが 4
 
 シートのプロパティにある {{ui:prop.tClipSeatHole}} を使うともっと簡単です。{{ui:prop.tClipSeatWall}} をその場所のパーツの厚みに合わせ、シートの背面をパーツの背面にそろえて置き、両方を一度グループ化します。シートが丸穴をパーツに自動で開けるので、先に穴を作る必要はありません。
 
-## VESA plate
+## VESA プレート
 
-The {{ui:shape.vesaPlate}} (shape library, under {{ui:library.section.systems}}) is a flat plate with the four holes of the VESA MIS-D (FDMI) mounting pattern that monitors and displays carry on their back: 75 × 75 mm or 100 × 100 mm, measured from centre to centre, for M4 screws. A new plate starts with the 75 mm pattern; {{ui:vesaPlate.pattern}} in the settings switches to 100, and the plate grows or shrinks by the difference so the margin round the holes stays. The plate lies flat as it prints.
+{{ui:shape.vesaPlate}}（シェイプライブラリの{{ui:library.section.systems}}にあります）は、モニターやディスプレイの裏面にある VESA MIS-D（FDMI）規格の 4 つのねじ穴をあけた平らなプレートです。穴の中心どうしの間隔は 75 × 75 mm または 100 × 100 mm で、M4 ねじ用です。新しく置いたプレートは 75 mm の間隔から始まり、設定の{{ui:vesaPlate.pattern}}で 100 に切り替えると、穴のまわりの余白を保ったまま差のぶんだけプレートが広がったり縮んだりします。プレートはプリントするときそのままの平らな向きで置かれます。
 
-- {{ui:prop.width}} and {{ui:prop.length}} are the plate's size, {{ui:vesaPlate.thickness}} its thickness (5 mm to begin with). A new plate reaches 10 mm past the outer holes: 95 × 95 mm for 75, 120 × 120 mm for 100.
-- {{ui:vesaPlate.hole}} starts at 4.5 mm, an M4 screw with some room for the print. For M3 try 3.4 mm, for M5 5.5 mm; printers differ, so print one plate and check the screws before you print the big part.
-- {{ui:vesaPlate.corner}} rounds the four corners, never so far that a hole is left with less than 2 mm of plate.
+- {{ui:prop.width}}と{{ui:prop.length}}がプレートの大きさ、{{ui:vesaPlate.thickness}}が厚さ（はじめは 5 mm）です。新しく作ったプレートは外側の穴の中心から 10 mm ずつ余白があり、75 mm 用は 95 × 95 mm、100 mm 用は 120 × 120 mm になります。
+- {{ui:vesaPlate.hole}}ははじめ 4.5 mm で、M4 ねじが 3D プリントでも入りやすいように少しゆとりを持たせています。M3 ねじなら 3.4 mm、M5 ねじなら 5.5 mm を試してください。プリンターによって仕上がりが変わるため、大きなパーツをプリントする前にまず 1 枚プレートをプリントしてねじが通るか確かめてください。
+- {{ui:vesaPlate.corner}}は 4 つの角を丸めます。ただし穴のまわりに少なくとも 2 mm のプレートが残るように、それ以上は丸まりません。
 
-The holes always sit on the exact pattern about the middle of the plate, however large it is. A plate smaller than the pattern plus the hole and 4 mm each way stays closed, and the line under {{ui:vesaPlate.hole}} says how large it has to be. Draw whatever the plate should carry on it and combine the two, or copy the plate for an adapter between two mounts.
+プレートをどの大きさにしても、穴はいつもプレートの真ん中を基準に正確な位置に並びます。穴の間隔に穴の直径と両側 4 mm ずつを足した大きさより小さいプレートは穴のない板のままになり、{{ui:vesaPlate.hole}}の下の行に必要な大きさが表示されます。プレートの上に取り付けたい部品を作ってグループ化したり、プレートをコピーして 2 つのマウントをつなぐアダプターにしたりできます。
 
 ## ヒンジ
 
